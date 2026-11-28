@@ -41,7 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
-• Nuevo cubo: pulsa Alt + Q o mantén pulsado el botón del menú principal (también en móvil) para abrirlo en medio de la pantalla con el fondo desenfocado. Gíralo con el ratón o el dedo (siempre se acomoda de frente en una cara), toca el cubo para ver qué cara te tocó (se cierra solo) o usa el botón de regresar de arriba a la izquierda. El cubo toma el color de tu burbuja con la claridad del control «Tono (oscuro, color, blanco)», el texto de cada cara siempre se ve derecho y detrás se ve tu fondo de pantalla: difuminado en nivel Medio y Alta, nítido en Baja. Si el fondo es un video, continúa por donde iba (sin volver al principio) y el de la página principal se pausa mientras el cubo está abierto. El botón de regresar es negro con blur.
+• Nuevo cubo: pulsa Alt + Q o mantén pulsado 1 s el botón del menú principal (también en móvil) para abrirlo en medio de la pantalla con el fondo desenfocado. Gíralo con el ratón o el dedo (siempre se acomoda de frente en una cara), toca el cubo para elegir la cara (si no tiene chat guardado, guarda el chat actual en ella y te avisa; si ya tiene uno, te lleva a él sin recargar la página; la cara se comprueba al instante, aunque el cubo aún esté girando) o usa el botón de regresar de arriba a la izquierda. El cubo toma el color de tu burbuja con la claridad del control «Tono (oscuro, color, blanco)», el texto de cada cara siempre se ve derecho y detrás se ve tu fondo de pantalla: difuminado en nivel Medio y Alta, nítido en Baja. Si el fondo es un video, continúa por donde iba (sin volver al principio) y el de la página principal se pausa mientras el cubo está abierto. El botón de regresar es negro con blur.
 • El botón de contraer/expandir de las respuestas de Gemini ahora es solo la flechita, sin fondo (igual que el de tus burbujas), y tu burbuja y la respuesta quedan más cerca.
 • Arreglo en móvil: las esquinas de arriba de la burbuja de respuesta ya no se recortan (el acercamiento a tu burbuja se aplica a toda la respuesta, no a la burbuja).
 • Respuestas largas de Gemini: se contraen desde 100 px, quedan a 100 px con animación de 0,7 s, y una respuesta expandida que sale por completo de la pantalla vuelve a quedar contraída al regresar. La separación entre bloques (cada consulta con su respuesta) se ajusta con --tg-sep-bloques.
@@ -10038,11 +10038,17 @@ model-response .response-container {
 
   // ============================================================================================
   // CUBO (Alt + Q o mantener pulsado el botón del menú principal)
-  // - Pulsa Alt + Q, o mantén pulsado ~0,6 s el botón del menú principal (también en móvil): aparece un cubo 3D en medio de la pantalla con tu fondo de pantalla detrás (difuminado en Medio y Alta, nítido en Baja; si es un video, continúa por donde iba y el de la página se pausa mientras el cubo está abierto).
+  // - Pulsa Alt + Q, o mantén pulsado ~1 s el botón del menú principal (también en móvil): aparece un cubo 3D en medio de la pantalla con tu fondo de pantalla detrás (difuminado en Medio y Alta, nítido en Baja; si es un video, continúa por donde iba y el de la página se pausa mientras el cubo está abierto).
   // - Cubo sin estrellas: el número de cada cara se ve siempre derecho (gira de 90 en 90 grados si la cara queda volteada).
   // - Se gira con el ratón o el dedo y siempre se acomoda de frente en una cara. También con las flechas del teclado.
   // - Botón redondo de regresar arriba a la izquierda (o Escape, o Alt + Q otra vez).
-  // - Un clic limpio sobre el cubo muestra qué cara te tocó y quita el cubo.
+  // - Un clic limpio sobre el cubo quita el cubo y usa la cara que te tocó. La cara se comprueba AL INSTANTE: si el cubo aún está girando
+  //   (entrada) o acomodándose, se toma la cara hacia la que va, sin esperar a que termine.
+  //   · Cara SIN acceso directo: guarda el enlace del chat actual en esa cara y avisa con una notificación
+  //     («Se ha guardado {chat} en la cara {X} del cubo»). Si no hay un chat abierto, avisa de que abras uno.
+  //   · Cara CON acceso directo: te lleva a ese chat sin recargar la página (navegación SPA, igual que los borradores).
+  //   · Las caras se guardan en localStorage (lectura al instante) y en las preferencias (geminiCuboCaras).
+  //     window.tgCuboBorrarCara('A') libera una cara (sin argumento, todas).
   // - Sin innerHTML (Trusted Types): todo se construye con createElement / createElementNS.
   // - window.tgAbrirCubo() lo abre desde código (por ejemplo desde Dart).
   // ============================================================================================
@@ -10096,12 +10102,7 @@ model-response .response-container {
           'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
         '#tg-cubo.tgc-baja .tgc-back{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000;}' +
         '#tg-cubo .tgc-back:hover{background:rgba(0, 0, 0, 0.5);}' +
-        '#tg-cubo .tgc-back svg{width:22px;height:22px;display:block;}' +
-        '#tg-cubo-toast{position:fixed;top:50%;left:50%;z-index:2147483001;transform:translate(-50%,-50%) scale(.9);padding:16px 26px;border-radius:16px;background:rgba(0,0,0,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);' +
-          'border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);color:#fff;font:700 22px "Trebuchet MS","Segoe UI",system-ui,sans-serif;letter-spacing:.02em;text-align:center;' +
-          'opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;}' +
-        '#tg-cubo-toast.tgc-show{opacity:1;transform:translate(-50%,-50%) scale(1);}' +
-        'html.tg-blur-baja #tg-cubo-toast{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;}';
+        '#tg-cubo .tgc-back svg{width:22px;height:22px;display:block;}';
       (document.head || document.documentElement).appendChild(e);
     }
 
@@ -10168,16 +10169,60 @@ model-response .response-container {
       return ETIQUETAS[idx];
     }
 
-    // ---------- aviso "Te tocó la cara X" (vive aparte: sigue visible mientras el cubo se va) ----------
-    let toastT1 = null, toastT2 = null;
-    function avisoCara(etiqueta) {
-      let t = document.getElementById('tg-cubo-toast');
-      if (!t) { t = document.createElement('div'); t.id = 'tg-cubo-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); (document.body || document.documentElement).appendChild(t); }
-      t.textContent = 'Te tocó la cara ' + etiqueta;
-      void t.offsetHeight;
-      t.classList.add('tgc-show');
-      clearTimeout(toastT1); clearTimeout(toastT2);
-      toastT1 = setTimeout(() => { t.classList.remove('tgc-show'); toastT2 = setTimeout(() => t.remove(), 260); }, 1500);
+    // ---------- caras con acceso directo: cada cara guarda el enlace de un chat ----------
+    const CARAS_LS = 'tgCuboCaras', CARAS_PREF = 'geminiCuboCaras';
+    let carasCache = null;
+    const idDeUrlCubo = (u) => { const m = String(u || '').match(/\/app\/([^/?#]+)/); return m ? m[1] : ''; };
+    function leerCaras() {
+      if (carasCache) return carasCache;
+      let c = {};
+      try { const p = JSON.parse(localStorage.getItem(CARAS_LS) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) c = p; } catch (e) { c = {}; }
+      return (carasCache = c);
+    }
+    function guardarCaras(c) {
+      carasCache = c;
+      try { localStorage.setItem(CARAS_LS, JSON.stringify(c)); } catch (e) { /* sin localStorage */ }
+      try { prefsGuardar({ [CARAS_PREF]: c }); } catch (e) { /* sin preferencias */ }
+    }
+    // si localStorage está vacío (WebView nuevo o borrado), se recuperan las caras de las preferencias
+    try {
+      prefsLeer([CARAS_PREF], (r) => {
+        const p = r && r[CARAS_PREF];
+        if (p && typeof p === 'object' && !Array.isArray(p) && Object.keys(p).length && !Object.keys(leerCaras()).length) guardarCaras(p);
+      });
+    } catch (e) { /* sin preferencias */ }
+
+    // nombre del chat: el de la lista lateral; si no está dibujada, el recordado; si no, el inicio de la primera pregunta
+    function tituloChatActual(id) {
+      let t = '';
+      try {
+        document.querySelectorAll('gem-nav-list-item[data-test-id="conversation"] a[href*="/app/"]').forEach((a) => {
+          if (!t && idDeUrlCubo(a.getAttribute('href')) === id) t = (a.getAttribute('aria-label') || a.textContent || '').replace(/\s+/g, ' ').trim();
+        });
+      } catch (e) { /* sin lista */ }
+      if (!t) { try { t = (JSON.parse(localStorage.getItem('tgTitulosChats') || '{}') || {})[id] || ''; } catch (e) { /* sin títulos */ } }
+      if (!t) { const q = document.querySelector('#chat-history user-query'); if (q) t = (q.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40); }
+      return t || 'este chat';
+    }
+    // abrir un chat sin recargar: navegación SPA (pushState + popstate), con respaldo si la SPA no navegó (igual que los borradores)
+    function irAChat(href) {
+      let u; try { u = new URL(href, location.href); } catch (e) { return; }
+      if (u.origin !== location.origin) { location.assign(u.href); return; }
+      const destino = u.pathname + u.search;
+      if (destino === location.pathname + location.search) return; // ya estás en ese chat
+      history.pushState(history.state, '', destino);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+      setTimeout(() => { if (location.pathname + location.search === destino && enEstadoCero()) location.assign(u.href); }, 3500);
+    }
+    function usarCara(et) {
+      const caras = leerCaras(), g = caras[et];
+      if (g && g.u) { irAChat(g.u); return; }             // la cara ya tiene acceso directo
+      const id = idDeUrlCubo(location.pathname);
+      if (!id) { notificar({ id: 'tg-cubo-cara', titulo: 'Cubo', texto: 'Abre un chat para guardarlo en la cara ' + et + ' del cubo', duracion: 4000 }); return; }
+      const nombre = tituloChatActual(id);
+      const nuevas = Object.assign({}, caras); nuevas[et] = { u: location.pathname + location.search, t: nombre, f: Date.now() };
+      guardarCaras(nuevas);
+      notificar({ id: 'tg-cubo-cara', titulo: 'Cubo', texto: 'Se ha guardado ' + nombre + ' en la cara ' + et + ' del cubo', duracion: 4000 });
     }
 
     // ---------- abrir / cerrar ----------
@@ -10235,7 +10280,7 @@ model-response .response-container {
       const reduce = sinMovimiento();
       const est = { cerrando: false };
       let q = norm(mul(ejeAngulo(1, 0, 0, -0.61), mul(ejeAngulo(0, 1, 0, -Math.PI / 4), ejeAngulo(1, 0, 0, Math.PI / 2))));
-      let anim = null, tiltTimer = null, dragging = false, movedDist = 0, estabaGirando = false, sobreCubo = false, last = null, vx = 0, vy = 0;
+      let anim = null, tiltTimer = null, dragging = false, movedDist = 0, estabaGirando = false, sobreCubo = false, last = null, vx = 0, vy = 0, objetivo = null; // objetivo: orientación hacia la que va el cubo (entrada o acomodo)
       const K = 0.0085, Y_SENS = 0.75;           // sensibilidad del giro (antes 0.0085 y 0.75): más baja = más cómodo y preciso
       const BLOQUEO_EJE = false, ZONA_MUERTA = 2, EJE_OTRO = 0.2; // EJE_OTRO: cuánto se mueve el eje contrario al que arrastras (0 = nada, 1 = libre)
       const INERCIA = 320, INERCIA_MAX = 260;     // empuje al soltar (antes 320 y 260): ya no se pasa de la cara que querías
@@ -10272,6 +10317,7 @@ model-response .response-container {
       function acomodar(destino, ms, inclinarTras) {
         if (anim) cancelAnimationFrame(anim);
         limpiarTilt();
+        objetivo = destino; // se sabe al instante qué cara le va a tocar, sin esperar a que termine de girar
         const desde = q, t0 = performance.now(), dur = reduce ? 1 : ms;
         (function paso(now) {
           if (est.cerrando) { anim = null; return; }
@@ -10342,8 +10388,8 @@ model-response .response-container {
         aplicarArrastre(tope(vx), tope(vy));
         const recto = masCercano(q);
         q = guardado;
-        // clic limpio sobre el cubo (que ya estaba quieto): dice qué cara te tocó y quita el cubo
-        if (sobreCubo && !estabaGirando && movedDist < 8) { avisoCara(etiquetaFrente(recto)); cerrar(); return; }
+            // clic limpio sobre el cubo: se comprueba AL INSTANTE la cara que le toca (si aún gira o se acomoda, la cara hacia la que va) y se usa
+        if (sobreCubo && movedDist < 8) { const cara = etiquetaFrente(estabaGirando && objetivo ? masCercano(objetivo) : recto); cerrar(); usarCara(cara); return; }
         acomodar(recto, 480, 250);
         estabaGirando = false;
       }
@@ -10367,6 +10413,7 @@ model-response .response-container {
 
       // entrada: gira 360 grados conservando la inclinación isométrica final
       const finalQ = q;
+      objetivo = finalQ;
       const qEntrada = (e) => norm(mul(finalQ, ejeAngulo(0, 0, -1, -Math.PI * 2 * (1 - e))));
       if (reduce) render();
       else {
@@ -10391,7 +10438,7 @@ model-response .response-container {
       }
     }, true);
 
-    // ---------- mantener pulsado el botón del menú principal (≈0,6 s): sirve también en móvil ----------
+    // ---------- mantener pulsado el botón del menú principal (≈1 s): sirve también en móvil ----------
     const SEL_MENU = 'button[aria-label="Menú principal"], button[aria-label="Main menu"]';
     let pulsT = null, pulsX = 0, pulsY = 0, suprimirClic = 0;
     const cancelarPuls = () => { if (pulsT) { clearTimeout(pulsT); pulsT = null; } };
@@ -10400,7 +10447,7 @@ model-response .response-container {
       if (e.button || abierto || pantallaBloqueada || !esMenu(e)) return;
       cancelarPuls();
       pulsX = e.clientX; pulsY = e.clientY;
-      pulsT = setTimeout(() => { pulsT = null; suprimirClic = performance.now() + 1000; abrir(); }, 600);
+      pulsT = setTimeout(() => { pulsT = null; suprimirClic = performance.now() + 1000; abrir(); }, 1000);
     }, true);
     document.addEventListener('pointermove', (e) => { if (pulsT && Math.hypot(e.clientX - pulsX, e.clientY - pulsY) > 10) cancelarPuls(); }, true);
     document.addEventListener('pointerup', cancelarPuls, true);
@@ -10418,6 +10465,12 @@ model-response .response-container {
       ultimaSacudidaCubo = ahora;
       try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { /* sin vibración */ }
       abrir();
+    };
+    window.tgCuboBorrarCara = function (et) { // libera una cara (por ejemplo 'A' o '3'); sin argumento libera todas
+      const c = Object.assign({}, leerCaras());
+      if (et === undefined || et === null) Object.keys(c).forEach((k) => { delete c[k]; });
+      else delete c[String(et).toUpperCase()];
+      guardarCaras(c);
     };
   })();
 
