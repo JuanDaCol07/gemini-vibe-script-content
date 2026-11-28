@@ -10062,7 +10062,9 @@ model-response .response-container {
           'transition:background .28s ease,backdrop-filter .28s ease,-webkit-backdrop-filter .28s ease;touch-action:none;user-select:none;-webkit-user-select:none;' +
           '-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;}' +
         '@media (min-width:900px){#tg-cubo{--size:clamp(240px,30vw,350px);}}' +
-                '#tg-cubo:not(.tgc-baja) .tgc-fondo{filter:blur(30px);transform:scale(1.06);}' +
+                '#tg-cubo .tgc-velo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .28s ease;}' +
+        '#tg-cubo.tgc-on .tgc-velo{opacity:1;}' +
+        '#tg-cubo:not(.tgc-baja) .tgc-velo{backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);}' +
         '#tg-cubo .tgc-fondo{position:absolute;inset:0;isolation:isolate;overflow:hidden;background-color:#0b0b0f;background-size:cover;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity .28s ease;}' +
         '#tg-cubo.tgc-on .tgc-fondo{opacity:1;}' +
         '#tg-cubo .tgc-stage{position:absolute;inset:0;display:grid;place-items:center;perspective:1500px;cursor:grab;outline:none;transition:opacity .22s ease;}' +
@@ -10074,7 +10076,7 @@ model-response .response-container {
         '#tg-cubo .tgc-press{transform-style:preserve-3d;transition:transform .14s ease-out;}' +
         '#tg-cubo .tgc-stage.tgc-pressed .tgc-press{transform:scale(.95);}' +
         '#tg-cubo .tgc-cube{position:relative;width:var(--size);height:var(--size);transform-style:preserve-3d;will-change:transform;}' +
-        '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 60%);border:3px solid var(--edge);border-radius:4%;backface-visibility:hidden;overflow:hidden;}' +
+        '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 60%);border:0;border-radius:0;backface-visibility:hidden;overflow:hidden;}' +
         '#tg-cubo .tgc-label{position:absolute;inset:0;display:grid;place-items:center;color:var(--tgc-txt,#fff);font-weight:800;font-size:calc(var(--size) * .46);line-height:1;pointer-events:none;' +
           'text-shadow:var(--tgc-sh,0 3px 14px rgba(0,0,0,.4));transition:transform .3s ease;transform-origin:50% 50%;}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-label{transition:none;}}' +
@@ -10208,6 +10210,8 @@ model-response .response-container {
       // detrás del cubo se ve solo tu fondo de pantalla (imagen o video): difuminado en Medio y Alta, nítido en Baja
       const fondo = document.createElement('div'); fondo.className = 'tgc-fondo';
       root.insertBefore(fondo, root.firstChild);
+      const velo = document.createElement('div'); velo.className = 'tgc-velo'; // 2.ª capa: el blur (solo en Medio y Alta) va encima del fondo
+      root.insertBefore(velo, stage);
       let vid = null; // video de la página principal: se pausa mientras el cubo está abierto (ahorra recursos) y el del cubo continúa por donde iba
       const principal = fondoGeminiTipo === 'video' && fondoGeminiActual ? document.querySelector('#tg-fondo-video video.tg-medio-video') : null;
       ponerMedio(fondo, fondoGeminiActual, fondoGeminiTipo);
@@ -10227,9 +10231,9 @@ model-response .response-container {
       const est = { cerrando: false };
       let q = norm(mul(ejeAngulo(1, 0, 0, -0.61), mul(ejeAngulo(0, 1, 0, -Math.PI / 4), ejeAngulo(1, 0, 0, Math.PI / 2))));
       let anim = null, tiltTimer = null, dragging = false, movedDist = 0, estabaGirando = false, sobreCubo = false, last = null, vx = 0, vy = 0;
-      const K = 0.0055, Y_SENS = 0.6;           // sensibilidad del giro (antes 0.0085 y 0.75): más baja = más cómodo y preciso
-      const BLOQUEO_EJE = true, ZONA_MUERTA = 6; // el giro se fija al eje dominante (horizontal o vertical) tras ZONA_MUERTA px: evita giros en diagonal no deseados
-      const INERCIA = 100, INERCIA_MAX = 70;     // empuje al soltar (antes 320 y 260): ya no se pasa de la cara que querías
+      const K = 0.0085, Y_SENS = 0.75;           // sensibilidad del giro (antes 0.0085 y 0.75): más baja = más cómodo y preciso
+      const BLOQUEO_EJE = true, ZONA_MUERTA = 2, EJE_OTRO = 0.2; // EJE_OTRO: cuánto se mueve el eje contrario al que arrastras (0 = nada, 1 = libre)
+      const INERCIA = 320, INERCIA_MAX = 260;     // empuje al soltar (antes 320 y 260): ya no se pasa de la cara que querías
       let eje = null, acX = 0, acY = 0;
 
       // si una cara queda volteada (de lado o de cabeza), su texto gira a la posición derecha más cercana (de 90 en 90 grados)
@@ -10309,7 +10313,7 @@ model-response .response-container {
             eje = Math.abs(acX) >= Math.abs(acY) ? 'x' : 'y';
             dx = acX; dy = acY; // el movimiento acumulado se aplica de una vez, sin salto
           }
-          if (eje === 'x') { dy = 0; vy = 0; } else { dx = 0; vx = 0; }
+          if (eje === 'x') { dy *= EJE_OTRO; vy *= EJE_OTRO; } else { dx *= EJE_OTRO; vx *= EJE_OTRO; } // el eje contrario se mueve, pero solo un poquito
         }
         aplicarArrastre(dx, dy); render();
       });
