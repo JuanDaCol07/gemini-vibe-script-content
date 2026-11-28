@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 28; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 31; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Nuevo cubo de estrellas: pulsa Alt + Q o mantén pulsado el botón del menú principal (también en móvil) para abrirlo en medio de la pantalla con el fondo desenfocado. Gíralo con el ratón o el dedo (siempre se acomoda de frente en una cara), toca el cubo para ver qué cara te tocó (se cierra solo) o usa el botón de regresar de arriba a la izquierda. El cubo toma el tono oscuro del color de tu burbuja y el fondo y el botón son negros con blur, como el resto de la interfaz.
 • El botón de contraer/expandir de las respuestas de Gemini ahora es solo la flechita, sin fondo (igual que el de tus burbujas), y tu burbuja y la respuesta quedan más cerca.
 • Arreglo en móvil: las esquinas de arriba de la burbuja de respuesta ya no se recortan (el acercamiento a tu burbuja se aplica a toda la respuesta, no a la burbuja).
 • Respuestas largas de Gemini: se contraen desde 100 px, quedan a 100 px con animación de 0,7 s, y una respuesta expandida que sale por completo de la pantalla vuelve a quedar contraída al regresar. La separación entre bloques (cada consulta con su respuesta) se ajusta con --tg-sep-bloques.
@@ -10031,6 +10032,362 @@ model-response .response-container {
     } catch (e) { /* nada */ }
     setInterval(tick, 500);
     document.addEventListener('tg-bloqueo-cambio', () => { if (!pantallaBloqueada) tick(); });
+  })();
+
+  // ============================================================================================
+  // CUBO DE ESTRELLAS (Alt + Q o mantener pulsado el botón del menú principal)
+  // - Pulsa Alt + Q, o mantén pulsado ~0,6 s el botón del menú principal (también en móvil): aparece un cubo 3D en medio de la pantalla con el fondo desenfocado (en nivel Baja, sin blur).
+  // - Se gira con el ratón o el dedo y siempre se acomoda de frente en una cara. También con las flechas del teclado.
+  // - Botón redondo de regresar arriba a la izquierda (o Escape, o Alt + Q otra vez).
+  // - Un clic limpio sobre el cubo muestra qué cara te tocó y quita el cubo.
+  // - Sin innerHTML (Trusted Types): todo se construye con createElement / createElementNS.
+  // - window.tgAbrirCubo() lo abre desde código (por ejemplo desde Dart).
+  // ============================================================================================
+  (function () {
+    const COLORES = ['#ff4d6d', '#ffd23f', '#3ddc84', '#ff8a1f', '#2ee6ff', '#d28bff'];
+    /* Coincide con COLORES: 0=rosada(A), 1=amarilla(2), 2=verde(B), 3=naranja(4), 4=azul(3), 5=roja(1) */
+    const ETIQUETAS = ['A', '2', 'B', '4', '3', '1'];
+    const NORMALES = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, 1, 0], [0, -1, 0]];
+    const NS = 'http://www.w3.org/2000/svg';
+    const H = Math.PI / 2;
+
+    // ---------- estilos (una sola vez) ----------
+    function estilos() {
+      if (document.getElementById('tg-cubo-estilos')) return;
+      const e = document.createElement('style'); e.id = 'tg-cubo-estilos';
+      e.textContent =
+        '#tg-cubo,#tg-cubo *{box-sizing:border-box;}' +
+        '#tg-cubo{position:fixed;inset:0;z-index:2147483000;overflow:hidden;--size:clamp(220px,42vmin,380px);--edge:#8fb4ff;background:rgba(0,0,0,0);' +
+          'transition:background .28s ease,backdrop-filter .28s ease,-webkit-backdrop-filter .28s ease;touch-action:none;user-select:none;-webkit-user-select:none;' +
+          '-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;}' +
+        '@media (min-width:900px){#tg-cubo{--size:clamp(240px,30vw,350px);}}' +
+        '#tg-cubo.tgc-on{background:rgba(0,0,0,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}' +
+        '#tg-cubo.tgc-baja.tgc-on{background:rgba(0,0,0,.94);backdrop-filter:none;-webkit-backdrop-filter:none;}' +
+        '#tg-cubo .tgc-stage{position:absolute;inset:0;display:grid;place-items:center;perspective:1500px;cursor:grab;outline:none;transition:opacity .22s ease;}' +
+        '#tg-cubo .tgc-stage.tgc-drag{cursor:grabbing;}' +
+        '#tg-cubo.tgc-off .tgc-stage{opacity:0;}' +
+        '#tg-cubo .tgc-enter{transform-style:preserve-3d;animation:tgc-rise 1.8s;}' +
+        '@keyframes tgc-rise{0%{transform:translateY(50vh) scale(0);}40%{transform:translateY(-2vh) scale(.97);}100%{transform:translateY(0) scale(1);}}' +
+        '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-enter{animation:none;}}' +
+        '#tg-cubo .tgc-press{transform-style:preserve-3d;transition:transform .14s ease-out;}' +
+        '#tg-cubo .tgc-stage.tgc-pressed .tgc-press{transform:scale(.95);}' +
+        '#tg-cubo .tgc-cube{position:relative;width:var(--size);height:var(--size);transform-style:preserve-3d;will-change:transform;}' +
+        '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 60%);border:3px solid var(--edge);border-radius:4%;backface-visibility:hidden;overflow:hidden;}' +
+        '#tg-cubo .tgc-face svg{width:100%;height:100%;display:block;}' +
+        '#tg-cubo .tgc-label{position:absolute;top:10%;left:12%;padding:4px 11px;border-radius:999px;background:var(--tgc-lab,rgba(11,29,98,.78));border:1px solid rgba(255,255,255,.35);color:#fff;' +
+          'font-weight:700;font-size:calc(var(--size) * .055);line-height:1.1;pointer-events:none;text-shadow:0 2px 6px rgba(0,0,0,.45);}' +
+        '#tg-cubo .tgc-f0{transform:rotateY(0deg) translateZ(calc(var(--size) / 2));}' +
+        '#tg-cubo .tgc-f1{transform:rotateY(90deg) translateZ(calc(var(--size) / 2));}' +
+        '#tg-cubo .tgc-f2{transform:rotateY(180deg) translateZ(calc(var(--size) / 2));}' +
+        '#tg-cubo .tgc-f3{transform:rotateY(-90deg) translateZ(calc(var(--size) / 2));}' +
+        '#tg-cubo .tgc-f4{transform:rotateX(90deg) translateZ(calc(var(--size) / 2));}' +
+        '#tg-cubo .tgc-f5{transform:rotateX(-90deg) translateZ(calc(var(--size) / 2));}' +
+        '#tg-cubo .tgc-f1 .tgc-label{transform:rotate(-90deg);}' +
+        '#tg-cubo .tgc-f2 .tgc-label{transform:rotate(180deg);}' +
+        '#tg-cubo .tgc-f3 .tgc-label{transform:rotate(90deg);}' +
+        '#tg-cubo .tgc-f4 .tgc-label{transform:rotate(180deg) scaleY(-1);}' +
+        '#tg-cubo .tgc-f5 .tgc-label{transform:rotate(180deg);}' +
+        '#tg-cubo .tgc-hint{position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom,0px));text-align:center;color:#dbe7ff;font-size:15px;letter-spacing:.02em;' +
+          'pointer-events:none;transition:opacity .6s;text-shadow:0 2px 8px rgba(0,0,0,.5);}' +
+        '#tg-cubo .tgc-hint.tgc-off{opacity:0;}' +
+        '#tg-cubo .tgc-back{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);left:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;' +
+          'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
+        '#tg-cubo.tgc-baja .tgc-back{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000;}' +
+        '#tg-cubo .tgc-back:hover{background:rgba(0,0,0,.8);}' +
+        '#tg-cubo .tgc-back svg{width:22px;height:22px;display:block;}' +
+        '#tg-cubo-toast{position:fixed;top:50%;left:50%;z-index:2147483001;transform:translate(-50%,-50%) scale(.9);padding:16px 26px;border-radius:16px;background:rgba(0,0,0,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);' +
+          'border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);color:#fff;font:700 22px "Trebuchet MS","Segoe UI",system-ui,sans-serif;letter-spacing:.02em;text-align:center;' +
+          'opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;}' +
+        '#tg-cubo-toast.tgc-show{opacity:1;transform:translate(-50%,-50%) scale(1);}' +
+        'html.tg-blur-baja #tg-cubo-toast{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;}';
+      (document.head || document.documentElement).appendChild(e);
+    }
+
+    // ---------- DOM de las caras con estrellas ----------
+    function rng(seed) {
+      return function () {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    function puntosEstrella(cx, cy, R, rot) {
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? R * 0.42 : R, a = rot + i * Math.PI / 5 - Math.PI / 2;
+        pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
+      }
+      return pts.join(' ');
+    }
+    function poligono(puntos, relleno) {
+      const p = document.createElementNS(NS, 'polygon');
+      p.setAttribute('points', puntos); p.setAttribute('fill', relleno);
+      return p;
+    }
+    function svgCara(i) {
+      const rand = rng(i * 977 + 13), color = COLORES[i];
+      const sv = document.createElementNS(NS, 'svg');
+      sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('aria-hidden', 'true');
+      sv.style.filter = 'drop-shadow(0 0 2px ' + color + ')';
+      const puestas = [{ x: 50, y: 50, r: 30 }];
+      sv.appendChild(poligono(puntosEstrella(50, 50, 25, 0), color));
+      for (let n = 0; n < 60 && puestas.length < 17; n++) {
+        const x = 8 + rand() * 84, y = 8 + rand() * 84, r = 3 + rand() * 4.5;
+        let ok = true;
+        for (let k = 0; k < puestas.length; k++) {
+          const dx = x - puestas[k].x, dy = y - puestas[k].y;
+          if (Math.sqrt(dx * dx + dy * dy) < puestas[k].r + r + 3) { ok = false; break; }
+        }
+        if (!ok) continue;
+        puestas.push({ x: x, y: y, r: r });
+        sv.appendChild(poligono(puntosEstrella(x, y, r, rand() * 1.2), rand() < 0.22 ? '#ffffff' : color));
+      }
+      return sv;
+    }
+    function flechaRegresar() {
+      const sv = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path');
+      sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true');
+      p.setAttribute('d', 'M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'); p.setAttribute('fill', 'currentColor');
+      sv.appendChild(p);
+      return sv;
+    }
+
+    // ---------- cuaterniones [x, y, z, w] ----------
+    function mul(a, b) {
+      return [
+        a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+        a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+        a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+        a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]
+      ];
+    }
+    function norm(q) { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; }
+    function ejeAngulo(x, y, z, a) { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; }
+    function punto(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]; }
+    function slerp(a, b, t) {
+      let d = punto(a, b);
+      if (d < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; d = -d; }
+      if (d > 0.9995) return norm([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t]);
+      const th = Math.acos(d), s = Math.sin(th), w1 = Math.sin((1 - t) * th) / s, w2 = Math.sin(t * th) / s;
+      return [a[0] * w1 + b[0] * w2, a[1] * w1 + b[1] * w2, a[2] * w1 + b[2] * w2, a[3] * w1 + b[3] * w2];
+    }
+    function rotarVec(q, v) {
+      const r = mul(mul(q, [v[0], v[1], v[2], 0]), [-q[0], -q[1], -q[2], q[3]]);
+      return [r[0], r[1], r[2]];
+    }
+    function aMatriz(q) {
+      const x = q[0], y = q[1], z = q[2], w = q[3];
+      const m = [
+        1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0,
+        2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0,
+        2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0,
+        0, 0, 0, 1
+      ];
+      return 'matrix3d(' + m.map((v) => v.toFixed(6)).join(',') + ')';
+    }
+
+    // ---------- las 24 orientaciones en las que una cara queda de frente (+ inclinación hacia abajo) ----------
+    const objetivos = [[0, 0, 0, 1]];
+    const gens = [ejeAngulo(1, 0, 0, H), ejeAngulo(0, 1, 0, H)];
+    for (let g = 0; g < objetivos.length && objetivos.length < 24; g++) {
+      for (let j = 0; j < 2; j++) {
+        const c = norm(mul(gens[j], objetivos[g]));
+        if (!objetivos.some((o) => Math.abs(punto(c, o)) > 0.999)) objetivos.push(c);
+      }
+    }
+    const inclinacionAbajo = ejeAngulo(1, 0, 0, -0.18);
+    function masCercano(q) {
+      let mejor = objetivos[0], bd = -1;
+      for (let i = 0; i < objetivos.length; i++) { const d = Math.abs(punto(q, objetivos[i])); if (d > bd) { bd = d; mejor = objetivos[i]; } }
+      return mejor;
+    }
+    function etiquetaFrente(q) {
+      let idx = 0, bz = -Infinity;
+      for (let i = 0; i < NORMALES.length; i++) { const z = rotarVec(q, NORMALES[i])[2]; if (z > bz) { bz = z; idx = i; } }
+      return ETIQUETAS[idx];
+    }
+
+    // ---------- aviso "Te tocó la cara X" (vive aparte: sigue visible mientras el cubo se va) ----------
+    let toastT1 = null, toastT2 = null;
+    function avisoCara(etiqueta) {
+      let t = document.getElementById('tg-cubo-toast');
+      if (!t) { t = document.createElement('div'); t.id = 'tg-cubo-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); (document.body || document.documentElement).appendChild(t); }
+      t.textContent = 'Te tocó la cara ' + etiqueta;
+      void t.offsetHeight;
+      t.classList.add('tgc-show');
+      clearTimeout(toastT1); clearTimeout(toastT2);
+      toastT1 = setTimeout(() => { t.classList.remove('tgc-show'); toastT2 = setTimeout(() => t.remove(), 260); }, 1500);
+    }
+
+    // ---------- abrir / cerrar ----------
+    let abierto = null;
+    function abrir() {
+      if (abierto || pantallaBloqueada) return;
+      estilos();
+      const root = document.createElement('div'); root.id = 'tg-cubo';
+      if (nivelBlur === 'baja') root.classList.add('tgc-baja');
+      // el cubo toma el tono oscuro del color de tu burbuja (burbuja.h / burbuja.s); la interfaz (fondo y botón) es negra con blur
+      const bh = burbuja.h, bs = burbuja.s;
+      root.style.setProperty('--tgc-c1', 'hsl(' + bh + ',' + bs + '%,24%)');
+      root.style.setProperty('--tgc-c2', 'hsl(' + bh + ',' + bs + '%,11%)');
+      root.style.setProperty('--tgc-lab', 'hsla(' + bh + ',' + bs + '%,9%,.8)');
+      root.style.setProperty('--edge', 'hsl(' + bh + ',' + bs + '%,58%)');
+      const stage = document.createElement('div'); stage.className = 'tgc-stage'; stage.setAttribute('tabindex', '-1');
+      stage.setAttribute('role', 'img'); stage.setAttribute('aria-label', 'Cubo 3D. Arrastra o usa las flechas para girarlo.');
+      const enter = document.createElement('div'); enter.className = 'tgc-enter';
+      const press = document.createElement('div'); press.className = 'tgc-press';
+      const cube = document.createElement('div'); cube.className = 'tgc-cube';
+      for (let i = 0; i < 6; i++) {
+        const f = document.createElement('div'); f.className = 'tgc-face tgc-f' + i;
+        const et = document.createElement('span'); et.className = 'tgc-label'; et.textContent = ETIQUETAS[i];
+        f.appendChild(svgCara(i)); f.appendChild(et); cube.appendChild(f);
+      }
+      press.appendChild(cube); enter.appendChild(press); stage.appendChild(enter);
+      const hint = document.createElement('p'); hint.className = 'tgc-hint'; hint.textContent = 'Arrastrá el cubo para girarlo';
+      const volver = document.createElement('button'); volver.type = 'button'; volver.className = 'tgc-back';
+      volver.setAttribute('aria-label', 'Regresar'); volver.appendChild(flechaRegresar());
+      root.appendChild(stage); root.appendChild(hint); root.appendChild(volver);
+      (document.body || document.documentElement).appendChild(root);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (root.isConnected && !est.cerrando) root.classList.add('tgc-on'); }));
+
+      const reduce = sinMovimiento();
+      const est = { cerrando: false };
+      let q = norm(mul(ejeAngulo(1, 0, 0, -0.61), mul(ejeAngulo(0, 1, 0, -Math.PI / 4), ejeAngulo(1, 0, 0, Math.PI / 2))));
+      let anim = null, tiltTimer = null, dragging = false, movedDist = 0, estabaGirando = false, sobreCubo = false, last = null, vx = 0, vy = 0;
+      const K = 0.0085, Y_SENS = 0.75;
+
+      const render = () => { cube.style.transform = aMatriz(q); };
+      const aplicarArrastre = (dx, dy) => { q = norm(mul(mul(ejeAngulo(0, 1, 0, dx * K), ejeAngulo(1, 0, 0, -dy * K * Y_SENS)), q)); };
+      const limpiarTilt = () => { if (tiltTimer) { clearTimeout(tiltTimer); tiltTimer = null; } };
+      const girando = () => anim !== null || tiltTimer !== null;
+      function acomodar(destino, ms, inclinarTras) {
+        if (anim) cancelAnimationFrame(anim);
+        limpiarTilt();
+        const desde = q, t0 = performance.now(), dur = reduce ? 1 : ms;
+        (function paso(now) {
+          if (est.cerrando) { anim = null; return; }
+          const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+          q = norm(slerp(desde, destino, e));
+          render();
+          if (t < 1) anim = requestAnimationFrame(paso);
+          else {
+            anim = null;
+            if (typeof inclinarTras === 'number') tiltTimer = setTimeout(() => { tiltTimer = null; acomodar(norm(mul(inclinacionAbajo, destino)), 340); }, inclinarTras);
+          }
+        })(t0);
+      }
+      const ocultarHint = () => hint.classList.add('tgc-off');
+
+      function cerrar() {
+        if (est.cerrando) return;
+        est.cerrando = true;
+        if (anim) { cancelAnimationFrame(anim); anim = null; }
+        limpiarTilt();
+        document.removeEventListener('keydown', alTeclear, true);
+        document.removeEventListener('tg-bloqueo-cambio', alBloquear);
+        root.classList.remove('tgc-on'); root.classList.add('tgc-off');
+        setTimeout(() => { root.remove(); if (abierto === est) abierto = null; }, 280);
+      }
+      est.cerrar = cerrar;
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (est.cerrando) return;
+        estabaGirando = girando();
+        if (anim) { cancelAnimationFrame(anim); anim = null; }
+        limpiarTilt();
+        dragging = true; movedDist = 0; vx = vy = 0;
+        sobreCubo = !!(e.target && e.target.closest && e.target.closest('.tgc-cube'));
+        last = { x: e.clientX, y: e.clientY, t: performance.now() };
+        stage.classList.add('tgc-drag', 'tgc-pressed');
+        try { stage.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
+        ocultarHint();
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const now = performance.now(), dt = Math.max(1, now - last.t), dx = e.clientX - last.x, dy = e.clientY - last.y;
+        movedDist += Math.hypot(dx, dy);
+        vx = vx * 0.5 + (dx / dt) * 0.5; vy = vy * 0.5 + (dy / dt) * 0.5;
+        last = { x: e.clientX, y: e.clientY, t: now };
+        aplicarArrastre(dx, dy); render();
+      });
+      function soltar() {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove('tgc-drag', 'tgc-pressed');
+        if (performance.now() - last.t > 120) vx = vy = 0;
+        const guardado = q, tope = (v) => Math.max(-260, Math.min(260, v * 320));
+        aplicarArrastre(tope(vx), tope(vy));
+        const recto = masCercano(q);
+        q = guardado;
+        // clic limpio sobre el cubo (que ya estaba quieto): dice qué cara te tocó y quita el cubo
+        if (sobreCubo && !estabaGirando && movedDist < 8) { avisoCara(etiquetaFrente(recto)); cerrar(); return; }
+        acomodar(recto, 480, 250);
+        estabaGirando = false;
+      }
+      stage.addEventListener('pointerup', soltar);
+      stage.addEventListener('pointercancel', soltar);
+      volver.addEventListener('click', cerrar);
+
+      function alTeclear(e) {
+        if (est.cerrando) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); return; }
+        const mapa = { ArrowLeft: [0, 1, 0, -H], ArrowRight: [0, 1, 0, H], ArrowUp: [1, 0, 0, -H], ArrowDown: [1, 0, 0, H] }, m = mapa[e.key];
+        if (!m || e.ctrlKey || e.altKey || e.metaKey) return;
+        e.preventDefault(); e.stopPropagation();
+        ocultarHint();
+        acomodar(masCercano(norm(mul(ejeAngulo(m[0], m[1], m[2], m[3]), masCercano(q)))), 450, 250);
+      }
+      function alBloquear() { if (pantallaBloqueada) cerrar(); }
+      document.addEventListener('keydown', alTeclear, true);
+      document.addEventListener('tg-bloqueo-cambio', alBloquear);
+      abierto = est;
+
+      // entrada: gira 360 grados conservando la inclinación isométrica final
+      const finalQ = q;
+      const qEntrada = (e) => norm(mul(finalQ, ejeAngulo(0, 0, -1, -Math.PI * 2 * (1 - e))));
+      if (reduce) render();
+      else {
+        q = qEntrada(0); render();
+        const t0 = performance.now();
+        anim = requestAnimationFrame(function paso(now) {
+          if (est.cerrando) { anim = null; return; }
+          const t = Math.max(0, Math.min(1, (now - t0) / 1400)), e = 1 - Math.pow(1 - t, 3);
+          q = qEntrada(e); render();
+          anim = t < 1 ? requestAnimationFrame(paso) : null;
+        });
+      }
+    }
+
+    // ---------- atajo: Alt + Q ----------
+    window.addEventListener('keydown', (e) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.code === 'KeyQ' || (e.key || '').toLowerCase() === 'q') {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (e.repeat) return;
+        if (abierto) abierto.cerrar(); else abrir();
+      }
+    }, true);
+
+    // ---------- mantener pulsado el botón del menú principal (≈0,6 s): sirve también en móvil ----------
+    const SEL_MENU = 'button[aria-label="Menú principal"], button[aria-label="Main menu"]';
+    let pulsT = null, pulsX = 0, pulsY = 0, suprimirClic = 0;
+    const cancelarPuls = () => { if (pulsT) { clearTimeout(pulsT); pulsT = null; } };
+    const esMenu = (e) => !!(e.target && e.target.closest && e.target.closest(SEL_MENU));
+    document.addEventListener('pointerdown', (e) => {
+      if (e.button || abierto || pantallaBloqueada || !esMenu(e)) return;
+      cancelarPuls();
+      pulsX = e.clientX; pulsY = e.clientY;
+      pulsT = setTimeout(() => { pulsT = null; suprimirClic = performance.now() + 1000; abrir(); }, 600);
+    }, true);
+    document.addEventListener('pointermove', (e) => { if (pulsT && Math.hypot(e.clientX - pulsX, e.clientY - pulsY) > 10) cancelarPuls(); }, true);
+    document.addEventListener('pointerup', cancelarPuls, true);
+    document.addEventListener('pointercancel', cancelarPuls, true);
+    document.addEventListener('click', (e) => { // el clic que sigue a la pulsación larga no debe abrir/cerrar el menú
+      if (performance.now() < suprimirClic && esMenu(e)) { e.preventDefault(); e.stopImmediatePropagation(); suprimirClic = 0; }
+    }, true);
+    document.addEventListener('contextmenu', (e) => { if ((pulsT || performance.now() < suprimirClic) && esMenu(e)) e.preventDefault(); }, true);
+    window.tgAbrirCubo = abrir;
   })();
 
   revisarTemaBody();
