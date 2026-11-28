@@ -487,6 +487,8 @@
       // notificaciones (tarjeta y botón X): conservan el blur en Media
       '#tg-notis .tg-noti',
       '#tg-notis .tg-notis-x',
+      // capa de blur del fondo del cubo (Alt + Q): conserva el blur en Media para tener las 2 capas como en Alta
+      '#tg-cubo .tgc-velo',
     ].join(', ');
     const est = document.createElement('style');
     est.id = 'tg-blur-style'; // no está en VIBES_ESTILOS: funciona con Vibes encendido o apagado
@@ -10076,7 +10078,8 @@ model-response .response-container {
         '#tg-cubo .tgc-press{transform-style:preserve-3d;transition:transform .14s ease-out;}' +
         '#tg-cubo .tgc-stage.tgc-pressed .tgc-press{transform:scale(.95);}' +
         '#tg-cubo .tgc-cube{position:relative;width:var(--size);height:var(--size);transform-style:preserve-3d;will-change:transform;}' +
-        '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 60%);border:0;border-radius:0;backface-visibility:hidden;overflow:hidden;}' +
+        '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 100%);border:0;border-radius:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;}' +
+        '#tg-cubo .tgc-sombra{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}' +
         '#tg-cubo .tgc-label{position:absolute;inset:0;display:grid;place-items:center;color:var(--tgc-txt,#fff);font-weight:800;font-size:calc(var(--size) * .46);line-height:1;pointer-events:none;' +
           'text-shadow:var(--tgc-sh,0 3px 14px rgba(0,0,0,.4));transition:transform .3s ease;transform-origin:50% 50%;}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-label{transition:none;}}' +
@@ -10183,11 +10186,12 @@ model-response .response-container {
       if (abierto || pantallaBloqueada) return;
       estilos();
       const root = document.createElement('div'); root.id = 'tg-cubo';
-      if (nivelBlur === 'baja') root.classList.add('tgc-baja');
+      if (nivelBlur === 'baja') root.classList.add('tgc-baja'); else root.classList.add(nivelBlur === 'media' ? 'tgc-media' : 'tgc-alta');
       // el cubo toma el color de tu burbuja y su claridad sigue el slider "Tono (oscuro, color, blanco)" de Personalizar (burbujaL: 12 oscuro … 50 color … 96 blanco)
       const bh = burbuja.h, bs = burbuja.s, bl = burbujaL(burbuja);
-      root.style.setProperty('--tgc-c1', 'hsl(' + bh + ',' + bs + '%,' + bl.toFixed(1) + '%)');
-      root.style.setProperty('--tgc-c2', 'hsl(' + bh + ',' + bs + '%,' + Math.max(4, bl * 0.8).toFixed(1) + '%)');
+      const alfaCubo = nivelBlur === 'alta' ? 0.65 : 1; // solo Alta es semitransparente (Media y Baja: sólido) // transparencia de las caras (Baja: sólido)
+      root.style.setProperty('--tgc-c1', 'hsla(' + bh + ',' + bs + '%,' + bl.toFixed(1) + '%,' + alfaCubo + ')');
+      root.style.setProperty('--tgc-c2', 'hsla(' + bh + ',' + bs + '%,' + Math.max(4, bl * 0.62).toFixed(1) + '%,' + alfaCubo + ')');
       root.style.setProperty('--edge', 'hsl(' + bh + ',' + bs + '%,' + Math.min(98, bl + 22).toFixed(1) + '%)');
       root.style.setProperty('--tgc-txt', burbujaTexto(burbuja));
       root.style.setProperty('--tgc-sh', bl > 68 ? '0 2px 10px rgba(255,255,255,.35)' : '0 3px 14px rgba(0,0,0,.4)');
@@ -10196,10 +10200,11 @@ model-response .response-container {
       const enter = document.createElement('div'); enter.className = 'tgc-enter';
       const press = document.createElement('div'); press.className = 'tgc-press';
       const cube = document.createElement('div'); cube.className = 'tgc-cube';
-      const labs = [], labObj = [null, null, null, null, null, null], labAng = [0, 0, 0, 0, 0, 0];
+      const labs = [], labObj = [null, null, null, null, null, null], labAng = [0, 0, 0, 0, 0, 0], somb = [], sombVal = [-1, -1, -1, -1, -1, -1];
       for (let i = 0; i < 6; i++) {
         const f = document.createElement('div'); f.className = 'tgc-face tgc-f' + i;
         const et = document.createElement('span'); et.className = 'tgc-label'; et.textContent = ETIQUETAS[i];
+        const so = document.createElement('div'); so.className = 'tgc-sombra'; f.appendChild(so); somb.push(so);
         f.appendChild(et); labs.push(et); cube.appendChild(f);
       }
       press.appendChild(cube); enter.appendChild(press); stage.appendChild(enter);
@@ -10232,7 +10237,7 @@ model-response .response-container {
       let q = norm(mul(ejeAngulo(1, 0, 0, -0.61), mul(ejeAngulo(0, 1, 0, -Math.PI / 4), ejeAngulo(1, 0, 0, Math.PI / 2))));
       let anim = null, tiltTimer = null, dragging = false, movedDist = 0, estabaGirando = false, sobreCubo = false, last = null, vx = 0, vy = 0;
       const K = 0.0085, Y_SENS = 0.75;           // sensibilidad del giro (antes 0.0085 y 0.75): más baja = más cómodo y preciso
-      const BLOQUEO_EJE = true, ZONA_MUERTA = 2, EJE_OTRO = 0.2; // EJE_OTRO: cuánto se mueve el eje contrario al que arrastras (0 = nada, 1 = libre)
+      const BLOQUEO_EJE = false, ZONA_MUERTA = 2, EJE_OTRO = 0.2; // EJE_OTRO: cuánto se mueve el eje contrario al que arrastras (0 = nada, 1 = libre)
       const INERCIA = 320, INERCIA_MAX = 260;     // empuje al soltar (antes 320 y 260): ya no se pasa de la cara que querías
       let eje = null, acX = 0, acY = 0;
 
@@ -10249,7 +10254,18 @@ model-response .response-container {
           labAng[i] = a; labs[i].style.transform = 'rotate(' + a + 'deg)';
         }
       }
-      const render = () => { cube.style.transform = aMatriz(q); enderezarEtiquetas(); };
+      // sombra: la luz viene de arriba a la izquierda; cada cara se oscurece según hacia dónde mira (las de la derecha quedan más oscuras) y cambia al girar
+      const LUZ = norm([-0.45, -0.6, 0.66, 0]).slice(0, 3);
+      function sombrear() {
+        const base = nivelBlur === 'alta' ? 0 : 0.1;
+        for (let i = 0; i < 6; i++) {
+          const n = rotarVec(q, NORMALES[i]), d = n[0] * LUZ[0] + n[1] * LUZ[1] + n[2] * LUZ[2];
+          const a = Math.min(0.55, Math.max(0, (0.7 - d) * 0.38) + base); // base = 10 % de oscuridad en todas las caras (en Alta no lleva tinte)
+          if (Math.abs(a - sombVal[i]) < 0.008) continue;
+          sombVal[i] = a; somb[i].style.opacity = a.toFixed(3);
+        }
+      }
+      const render = () => { cube.style.transform = aMatriz(q); enderezarEtiquetas(); sombrear(); };
       const aplicarArrastre = (dx, dy) => { q = norm(mul(mul(ejeAngulo(0, 1, 0, dx * K), ejeAngulo(1, 0, 0, -dy * K * Y_SENS)), q)); };
       const limpiarTilt = () => { if (tiltTimer) { clearTimeout(tiltTimer); tiltTimer = null; } };
       const girando = () => anim !== null || tiltTimer !== null;
