@@ -10227,7 +10227,10 @@ model-response .response-container {
       const est = { cerrando: false };
       let q = norm(mul(ejeAngulo(1, 0, 0, -0.61), mul(ejeAngulo(0, 1, 0, -Math.PI / 4), ejeAngulo(1, 0, 0, Math.PI / 2))));
       let anim = null, tiltTimer = null, dragging = false, movedDist = 0, estabaGirando = false, sobreCubo = false, last = null, vx = 0, vy = 0;
-      const K = 0.0085, Y_SENS = 0.75;
+      const K = 0.0055, Y_SENS = 0.6;           // sensibilidad del giro (antes 0.0085 y 0.75): más baja = más cómodo y preciso
+      const BLOQUEO_EJE = true, ZONA_MUERTA = 6; // el giro se fija al eje dominante (horizontal o vertical) tras ZONA_MUERTA px: evita giros en diagonal no deseados
+      const INERCIA = 100, INERCIA_MAX = 70;     // empuje al soltar (antes 320 y 260): ya no se pasa de la cara que querías
+      let eje = null, acX = 0, acY = 0;
 
       // si una cara queda volteada (de lado o de cabeza), su texto gira a la posición derecha más cercana (de 90 en 90 grados)
       function enderezarEtiquetas() {
@@ -10286,7 +10289,7 @@ model-response .response-container {
         estabaGirando = girando();
         if (anim) { cancelAnimationFrame(anim); anim = null; }
         limpiarTilt();
-        dragging = true; movedDist = 0; vx = vy = 0;
+        dragging = true; movedDist = 0; vx = vy = 0; eje = null; acX = 0; acY = 0;
         sobreCubo = !!(e.target && e.target.closest && e.target.closest('.tgc-cube'));
         last = { x: e.clientX, y: e.clientY, t: performance.now() };
         stage.classList.add('tgc-drag', 'tgc-pressed');
@@ -10299,14 +10302,23 @@ model-response .response-container {
         movedDist += Math.hypot(dx, dy);
         vx = vx * 0.5 + (dx / dt) * 0.5; vy = vy * 0.5 + (dy / dt) * 0.5;
         last = { x: e.clientX, y: e.clientY, t: now };
+        if (BLOQUEO_EJE) {
+          if (!eje) {
+            acX += dx; acY += dy;
+            if (Math.abs(acX) + Math.abs(acY) < ZONA_MUERTA) return; // aún es un toque: no gira
+            eje = Math.abs(acX) >= Math.abs(acY) ? 'x' : 'y';
+            dx = acX; dy = acY; // el movimiento acumulado se aplica de una vez, sin salto
+          }
+          if (eje === 'x') { dy = 0; vy = 0; } else { dx = 0; vx = 0; }
+        }
         aplicarArrastre(dx, dy); render();
       });
       function soltar() {
         if (!dragging) return;
         dragging = false;
         stage.classList.remove('tgc-drag', 'tgc-pressed');
-        if (performance.now() - last.t > 120) vx = vy = 0;
-        const guardado = q, tope = (v) => Math.max(-260, Math.min(260, v * 320));
+        if (performance.now() - last.t > 120 || (BLOQUEO_EJE && !eje)) vx = vy = 0;
+        const guardado = q, tope = (v) => Math.max(-INERCIA_MAX, Math.min(INERCIA_MAX, v * INERCIA));
         aplicarArrastre(tope(vx), tope(vy));
         const recto = masCercano(q);
         q = guardado;
