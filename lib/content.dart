@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' show FrameTiming;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -12,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -267,6 +269,24 @@ class _ContentScreenState extends State<ContentScreen>
       false; // el WebView NO se crea hasta tener scripts y preferencias listos
   bool _avisoMostrado = false;
 
+  // ---- SACUDIR EL TELÉFONO -> ABRIR EL CUBO ----
+  // El acelerómetro detecta la sacudida y se llama a window.tgAbrirCubo() de content.js (el mismo cubo de Alt + Q).
+  // content.js ya ignora la llamada si el cubo está abierto o si la pantalla de bloqueo está activa.
+  static const double _sacudidaUmbralG =
+      2.5; // fuerza (en g, con la gravedad incluida) que cuenta como un golpe de sacudida
+  static const int _sacudidaGolpes =
+      2; // golpes necesarios dentro de la ventana (1 solo = caída o golpe suelto, no cuenta)
+  static const int _sacudidaVentanaMs =
+      800; // ventana en la que se cuentan los golpes
+  static const int _sacudidaEntreGolpesMs =
+      120; // separación mínima entre un golpe y el siguiente
+  static const int _sacudidaEsperaMs =
+      2000; // tras abrir el cubo se ignoran sacudidas este tiempo
+  StreamSubscription<AccelerometerEvent>? _acelerometroSub;
+  final List<int> _golpesSacudida = <int>[];
+  int _sacudidaUltimoGolpe = 0;
+  int _sacudidaBloqueadaHasta = 0;
+
   // ---- AUDIO DE LA BIENVENIDA ----
   // content.js pide por el handler 'audioBienvenida' (play / pause / resume / stop). Se reproduce con audioplayers desde los assets:
   // así no depende del CSP de la página ni de cargar el mp3 como URL dentro del WebView.
@@ -459,6 +479,7 @@ class _ContentScreenState extends State<ContentScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _iniciarMonitorFps();
+    _iniciarSacudida(); // sacudir el teléfono abre el cubo
     _precargarAudioBienvenida(); // la canción se carga mientras la app arranca
     // una sola vez (antes se llamaba en cada build)
     SystemChrome.setSystemUIOverlayStyle(
@@ -677,18 +698,68 @@ class _ContentScreenState extends State<ContentScreen>
         state == AppLifecycleState.hidden) {
       _audioPausadoPorApp = true;
       _audioBienvenida?.pause();
+      _detenerSacudida(); // en segundo plano no se escucha el acelerómetro
     } else if (state == AppLifecycleState.resumed) {
       _audioPausadoPorApp = false;
+      _iniciarSacudida();
       if (_audioIniciado)
         _audioBienvenida
             ?.resume(); // antes de que arranque la canción, volver a la app NO debe hacerla sonar
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // SACUDIR EL TELÉFONO: el acelerómetro llama a window.tgAbrirCubo() (content.js)
+  // ---------------------------------------------------------------------------
+  void _iniciarSacudida() {
+    // solo en teléfono: en Windows / web no hay acelerómetro
+    if (kIsWeb || !(Platform.isAndroid || Platform.isIOS)) return;
+    if (_acelerometroSub != null) return;
+    try {
+      _acelerometroSub =
+          accelerometerEventStream(
+            samplingPeriod: SensorInterval.gameInterval,
+          ).listen(
+            _alAcelerometro,
+            onError: (Object e) {
+              debugPrint('[tg] acelerómetro no disponible: $e');
+              _detenerSacudida();
+            },
+            cancelOnError: true,
+          );
+    } catch (e) {
+      debugPrint('[tg] no se pudo iniciar el acelerómetro: $e');
+    }
+  }
+
+  void _detenerSacudida() {
+    _acelerometroSub?.cancel();
+    _acelerometroSub = null;
+    _golpesSacudida.clear();
+  }
+
+  void _alAcelerometro(AccelerometerEvent e) {
+    final g = math.sqrt(e.x * e.x + e.y * e.y + e.z * e.z) / 9.80665;
+    if (g < _sacudidaUmbralG) return;
+    final ahora = DateTime.now().millisecondsSinceEpoch;
+    if (ahora < _sacudidaBloqueadaHasta) return;
+    if (ahora - _sacudidaUltimoGolpe < _sacudidaEntreGolpesMs) return;
+    _sacudidaUltimoGolpe = ahora;
+    _golpesSacudida.removeWhere((t) => ahora - t > _sacudidaVentanaMs);
+    _golpesSacudida.add(ahora);
+    if (_golpesSacudida.length < _sacudidaGolpes) return;
+    _golpesSacudida.clear();
+    _sacudidaBloqueadaHasta = ahora + _sacudidaEsperaMs;
+    webViewController?.evaluateJavascript(
+      source: 'window.tgAbrirCubo && window.tgAbrirCubo();',
+    );
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _audioFade?.cancel();
+    _detenerSacudida();
     _audioBienvenida?.dispose();
     _tecladoTimer?.cancel();
     _splashSeguro?.cancel();
@@ -706,7 +777,9 @@ class _ContentScreenState extends State<ContentScreen>
     final vista = View.of(context);
     final size = vista.physicalSize / vista.devicePixelRatio;
     // Si la pantalla realmente cambió de orientación o ancho/alto total, actualizamos la referencia fija
-    if (_refAncho > 0 && (_refAncho - size.width).abs() > 1 && (_refAlto - size.height).abs() > 1) {
+    if (_refAncho > 0 &&
+        (_refAncho - size.width).abs() > 1 &&
+        (_refAlto - size.height).abs() > 1) {
       _refAncho = size.width;
       _refAlto = size.height;
     }
@@ -1198,11 +1271,7 @@ class _ContentScreenState extends State<ContentScreen>
       _refAncho = size.width;
       _refAlto = size.height;
     }
-    return SizedBox(
-      width: _refAncho,
-      height: _refAlto,
-      child: web,
-    );
+    return SizedBox(width: _refAncho, height: _refAlto, child: web);
   }
 
   Widget _construirWebView() {

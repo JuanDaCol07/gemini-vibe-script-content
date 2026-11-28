@@ -10409,7 +10409,16 @@ model-response .response-container {
       if (performance.now() < suprimirClic && esMenu(e)) { e.preventDefault(); e.stopImmediatePropagation(); suprimirClic = 0; }
     }, true);
     document.addEventListener('contextmenu', (e) => { if ((pulsT || performance.now() < suprimirClic) && esMenu(e)) e.preventDefault(); }, true);
-    window.tgAbrirCubo = abrir;
+    // desde Dart (al sacudir el teléfono): espera de 500 ms entre sacudidas y vibración corta cuando el cubo realmente se abre
+    let ultimaSacudidaCubo = -1e9;
+    window.tgAbrirCubo = function () {
+      const ahora = performance.now();
+      if (ahora - ultimaSacudidaCubo < 500) return;       // cooldown de 500 ms
+      if (abierto || pantallaBloqueada) return;           // ya abierto o con la pantalla de bloqueo: ni abre ni vibra
+      ultimaSacudidaCubo = ahora;
+      try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { /* sin vibración */ }
+      abrir();
+    };
   })();
 
   revisarTemaBody();
