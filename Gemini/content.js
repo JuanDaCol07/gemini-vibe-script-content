@@ -5850,7 +5850,7 @@ model-response .response-container {
   // preferencias, y pide a Dart (handler 'tgBorrarDatos') limpiar su almacén y reiniciar la app. Si Dart no tiene el handler, solo recarga la página.
   const TG_CLAVES_PREFS = ['geminiAudioBienvenida', 'geminiAudioBienvenidaEdicion', 'geminiAudioBienvenidaNombre', 'geminiAudioBienvenidaOriginal', 'geminiAudioBienvenidaOriginalNombre',
     'geminiBienvenidaActiva', 'geminiBloqueoActivo', 'geminiBlurNivel', 'geminiBurbuja', 'geminiFondo', 'geminiFondoBloqueo', 'geminiFondoBloqueoTipo', 'geminiFondoTipo',
-    'geminiLenis', 'geminiPerfil', 'geminiPinBloqueo', 'geminiSinBlur', 'geminiSinFade', 'geminiTema', 'geminiVibesActivo', 'geminiFixVisto', 'geminiOnboardingVisto'];
+    'geminiLenis', 'geminiPerfil', 'geminiPinBloqueo', 'geminiSinBlur', 'geminiSinFade', 'geminiTema', 'geminiVibesActivo', 'geminiFixVisto', 'geminiOnboardingVisto', 'geminiCuboSens'];
   function tgModoDebug() { try { return ES_APP_FLUTTER && (window.TG_DEBUG === true || window.TG_DEBUG === 'true'); } catch (e) { return false; } }
   function borrarTodosLosDatos() {
     try { Object.keys(localStorage).filter((k) => k.indexOf('tg-') === 0).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* sin localStorage */ }
@@ -5956,6 +5956,18 @@ model-response .response-container {
                 h('button', { class: 'tg-p-btn', type: 'button', 'data-r': 'reset-burbuja' }, SVG_RESET(), 'Restablecer')
               )
             )
+          )
+        ),
+        h('section', { class: 'tg-p-seccion' },
+          h('h3', { class: 'tg-p-titulo' }, 'Cubo'),
+          h('p', { class: 'tg-p-sub' }, 'Qué tanto gira el cubo al arrastrarlo con el dedo o el ratón.'),
+          h('div', { class: 'tg-p-fila' },
+            h('div', { class: 'tg-p-fila-cab' },
+              h('span', null, 'Sensibilidad'),
+              h('span', { class: 'tg-p-valor', 'data-r': 'cubo-sens-valor' })
+            ),
+            h('input', { class: 'tg-p-rango', type: 'range', min: 0, max: 100, step: 1, 'data-r': 'cubo-sens', 'aria-label': 'Sensibilidad del cubo', style: '--ramp:linear-gradient(to right, rgba(255,255,255,0.22), rgba(255,255,255,0.75))' }),
+            h('div', { class: 'tg-p-rampa-eti' }, h('span', null, 'Baja'), h('span', null, 'Alta'))
           )
         ),
         h('section', { class: 'tg-p-seccion' },
@@ -6168,6 +6180,12 @@ model-response .response-container {
     const pintarSwitchBv = () => swBv.setAttribute('aria-checked', bienvenidaActivaGuardada() ? 'true' : 'false');
     swBv.addEventListener('click', () => { guardarBienvenidaActiva(!bienvenidaActivaGuardada()); pintarSwitchBv(); });
     pintarSwitchBv();
+    // ---- sensibilidad del cubo (se aplica al instante, también con el cubo abierto) ----
+    const sliderCubo = q('cubo-sens');
+    const pintarCuboSens = () => { const v = typeof window.tgCuboSens === 'function' ? window.tgCuboSens() : 45; sliderCubo.value = v; q('cubo-sens-valor').textContent = v + ' %'; };
+    sliderCubo.addEventListener('input', () => { if (typeof window.tgCuboSens === 'function') window.tgCuboSens(+sliderCubo.value); pintarCuboSens(); });
+    sliderCubo.addEventListener('change', () => { if (typeof window.tgCuboSens === 'function') window.tgCuboSens(+sliderCubo.value, true); });
+    pintarCuboSens();
     q('reset-bloqueo').addEventListener('click', () => {
       bloqueoFondoPersonalizado = '';
       bloqueoFondoTipo = 'imagen';
@@ -10366,6 +10384,21 @@ model-response .response-container {
     window.tgCuboAjustes = function (o) {
       if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (k in AJ && isFinite(+o[k])) AJ[k] = +o[k]; });
       return Object.assign({}, AJ);
+    };
+    // SENSIBILIDAD (slider de Personalizar > Cubo): 0 a 100 → giro por píxel de 0.0015 a 0.009 (curva exponencial: cada paso se nota igual). Por defecto 45 (≈ la mitad que antes).
+    // Se guarda en localStorage (tgCuboSens) y en las preferencias (geminiCuboSens; content.dart debe tenerla en clavesValidas). window.tgCuboSens() lee; tgCuboSens(v) aplica; tgCuboSens(v, true) además guarda en preferencias.
+    const SENS_LS = 'tgCuboSens', SENS_PREF = 'geminiCuboSens', SENS_DEF = 45;
+    let sensValor = SENS_DEF, sensLocal = false;
+    const aplicarSens = (v) => { sensValor = Math.round(Math.max(0, Math.min(100, +v))); AJ.sens = 0.0015 * Math.pow(6, sensValor / 100); };
+    try { const g = localStorage.getItem(SENS_LS); if (g !== null && g !== '' && isFinite(+g)) { aplicarSens(+g); sensLocal = true; } else aplicarSens(SENS_DEF); } catch (e) { aplicarSens(SENS_DEF); }
+    if (!sensLocal) { try { prefsLeer([SENS_PREF], (r) => { const p = r && r[SENS_PREF]; if (p !== undefined && p !== null && p !== '' && isFinite(+p)) aplicarSens(+p); }); } catch (e) { /* sin preferencias */ } }
+    window.tgCuboSens = function (v, guardar) {
+      if (v !== undefined && v !== null && isFinite(+v)) {
+        aplicarSens(+v); sensLocal = true;
+        try { localStorage.setItem(SENS_LS, String(sensValor)); } catch (e) { /* sin localStorage */ }
+        if (guardar) { try { prefsGuardar({ [SENS_PREF]: sensValor }); } catch (e) { /* sin preferencias */ } }
+      }
+      return sensValor;
     };
     // color del cubo = color de tu burbuja (claridad según el control «Tono»); se pinta al abrir y cada vez que cambias algo en Personalizar
     function pintarColoresCubo(root) {
