@@ -10114,6 +10114,25 @@ model-response .response-container {
         '#tg-cubo.tgc-on .tgc-fondo{opacity:1;}' +
         '#tg-cubo .tgc-stage{position:absolute;inset:0;display:grid;place-items:center;perspective:1500px;cursor:grab;outline:none;transition:opacity .22s ease;}' +
         '#tg-cubo .tgc-stage.tgc-drag{cursor:grabbing;}' +
+        // PEGATINAS (imágenes/GIF sobre una cara): solo se tocan con el editor abierto (tgc-ed-on); el botón invisible se aparta para que no las tape
+        '#tg-cubo .tgc-sonda{position:absolute;width:2px;height:2px;margin:-1px 0 0 -1px;visibility:hidden;pointer-events:none;}' +
+        '#tg-cubo .tgc-peg{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .16s ease;}' +
+        '#tg-cubo .tgc-pegcapa{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%;transition:transform .3s ease;}' + // capa de pegatinas: gira igual que la letra para quedar siempre derecha
+
+        '#tg-cubo .tgc-peg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;}' +
+        '#tg-cubo.tgc-ed-on .tgc-face{overflow:visible;}' + // con el editor abierto las herramientas pueden asomar un poco por el borde de la cara
+        '#tg-cubo.tgc-ed-on .tgc-peg{pointer-events:auto;cursor:grab;}' +
+        '#tg-cubo.tgc-ed-on .tgc-hit{pointer-events:none;}' +
+        '#tg-cubo .tgc-peg.tgc-peg-pres{transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(1.1);cursor:grabbing;transition:transform .12s ease;}' + // al mantenerla pulsada se agranda un poco
+        '#tg-cubo .tgc-peg.tgc-peg-sel::after{content:"";position:absolute;inset:-2px;border:2px dashed rgba(255,255,255,.9);border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none;}' +
+        '#tg-cubo .tgc-peg-herr{position:absolute;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,24,.85);color:#fff;display:grid;place-items:center;cursor:pointer;touch-action:none;animation:tgc-herr .16s ease both;}' +
+        '#tg-cubo .tgc-peg-herr svg{width:16px;height:16px;transform:rotate(calc(var(--r,0deg) * -1));}' + // los iconos se quedan derechos aunque la pegatina esté rotada
+
+        '#tg-cubo .tgc-peg-del{left:-15px;top:-15px;}' + // eliminar: esquina superior izquierda
+        '#tg-cubo .tgc-peg-esc{right:-15px;bottom:-15px;cursor:nwse-resize;}#tg-cubo .tgc-peg-esc svg{transform:rotate(calc(90deg - var(--r,0deg)));}' +
+        '#tg-cubo .tgc-peg-rot{right:-15px;top:-15px;cursor:grab;}' + // rotar: esquina superior derecha
+ // reescalar: esquina inferior derecha
+        '@keyframes tgc-herr{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:scale(1);}}' +
         '#tg-cubo .tgc-enter{pointer-events:none;}' + // el cubo no recibe toques: el pulso y el mantener pulsado los recibe el botón invisible de abajo
         '#tg-cubo .tgc-hit{position:absolute;z-index:1;left:50%;top:50%;width:calc(var(--size) * .9);height:calc(var(--size) * .9);transform:translate(-50%,-50%);appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:transparent;outline:none;cursor:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;}' + // botón INVISIBLE grande en medio del cubo
         '#tg-cubo .tgc-enter{transform-style:preserve-3d;animation:tgc-rise 1.8s;}' +
@@ -10122,6 +10141,7 @@ model-response .response-container {
         '#tg-cubo .tgc-press{transform-style:preserve-3d;transition:transform .14s ease-out;}' +
         '#tg-cubo .tgc-stage.tgc-pressed .tgc-press{transform:scale(.95);}' + // mantenido: se achica
         '#tg-cubo .tgc-press.tgc-pulso,#tg-cubo .tgc-stage.tgc-pressed .tgc-press.tgc-pulso{transform:scale(1.12);transition:transform .32s;}' + // al soltar el clic: se agranda suave…
+        '#tg-cubo .tgc-press.tgc-peg-grande{transform:scale(1.08);transition:transform .25s ease-out;}' + // con una pegatina seleccionada el cubo se agranda un poco
         '#tg-cubo .tgc-press.tgc-vuelve{transition:transform .5s cubic-bezier(.45,0,.25,2);}' + // …y vuelve a su tamaño
         '#tg-cubo.tgc-ed-on .tgc-editar{opacity:0;pointer-events:none;}' + // con la tarjeta de edición abierta, «Editar» se esconde
         '#tg-cubo .tgc-cube{position:relative;width:var(--size);height:var(--size);transform-style:preserve-3d;will-change:transform;}' +
@@ -10180,6 +10200,20 @@ model-response .response-container {
         '#tg-cubo .tgc-op{appearance:none;-webkit-appearance:none;border:0;background:rgba(255,255,255,.08);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px 16px;border-radius:14px;cursor:pointer;text-align:center;white-space:normal;overflow-wrap:anywhere;}' +
         '#tg-cubo .tgc-op:hover{background:rgba(255,255,255,.16);}' +
         '#tg-cubo .tgc-op.tgc-peligro{color:#ff6b6b;}' +
+        // DIÁLOGO de confirmación estilo iOS: tarjeta negra translúcida con blur (como el resto de la interfaz, no con el color del cubo) centrada; fondo difuminado y oscurecido
+        '#tg-cubo .tgc-dlg-fondo{position:absolute;inset:0;z-index:9;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.42);backdrop-filter:blur(10px) saturate(1.2);-webkit-backdrop-filter:blur(10px) saturate(1.2);opacity:0;transition:opacity .2s ease;}' +
+        '#tg-cubo.tgc-baja .tgc-dlg-fondo{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.7);}' +
+        '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on{opacity:1;}' +
+        '#tg-cubo .tgc-dlg{width:min(300px,100%);max-height:100%;overflow:auto;border-radius:16px;text-align:center;color:#fff;background:rgba(0,0,0,.55);' +
+          'backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.5);transform:scale(.92);transition:transform .2s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}' +
+        '#tg-cubo.tgc-baja .tgc-dlg{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.82);}' +
+        '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on .tgc-dlg{transform:scale(1);}' +
+        '#tg-cubo .tgc-dlg-cuerpo{padding:20px 18px 16px;}' +
+        '#tg-cubo .tgc-dlg-t{font-weight:700;font-size:17px;line-height:1.25;}' +
+        '#tg-cubo .tgc-dlg-m{margin-top:6px;font-size:13px;line-height:1.35;opacity:.85;}' +
+        '#tg-cubo .tgc-dlg-b{display:block;width:100%;appearance:none;-webkit-appearance:none;border:0;border-top:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;font:400 17px system-ui,-apple-system,"Segoe UI",sans-serif;padding:13px 12px;cursor:pointer;}' +
+        '#tg-cubo .tgc-dlg-b:hover,#tg-cubo .tgc-dlg-b:focus-visible{background:rgba(255,255,255,.1);outline:0;}' +
+        '#tg-cubo .tgc-dlg-b.tgc-dlg-peligro{color:#ff6b6b;}#tg-cubo .tgc-dlg-b.tgc-dlg-cancel{font-weight:600;}' +
         '#tg-cubo .tgc-mas{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);right:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;' +
           'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
         '#tg-cubo.tgc-baja .tgc-mas{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
@@ -10214,7 +10248,7 @@ model-response .response-container {
         // ventana baja (p. ej. un cuadrito 1:1): se compacta la interfaz para que nada se salga (el tamaño del cubo ya se ajusta solo al alto, ver --tgc-cap)
         '@media (max-height:560px){#tg-cubo{--tgc-res:calc(270px + var(--tgc-st) + env(safe-area-inset-bottom,0px));}' +
           '#tg-cubo .tgc-titulo-t{font-size:16px;}#tg-cubo .tgc-titulo-s{font-size:11px;}' +
-          '#tg-cubo .tgc-editar{height:38px;padding:0 18px;font-size:14px;border-radius:19px;}' +
+          '#tg-cubo .tgc-editar{height:38px;padding:0 18px;font-size:14px;border-radius:19px;}#tg-cubo .tgc-op{padding:10px 14px;font-size:14px;}#tg-cubo .tgc-dlg-cuerpo{padding:14px 16px 12px;}#tg-cubo .tgc-dlg-b{padding:10px 12px;font-size:16px;}' +
           '#tg-cubo .tgc-nav{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px;border-radius:26px;}' +
           '#tg-cubo .tgc-nb{height:36px;border-radius:18px;font-size:16px;}' +
           '#tg-cubo .tgc-sel{left:5px;top:5px;height:36px;border-radius:18px;width:calc((100% - 30px) / 6);}' +
@@ -10306,6 +10340,8 @@ model-response .response-container {
       try { const p = JSON.parse(localStorage.getItem(CARAS_LS) || '{}'); if (p && typeof p === 'object' && !Array.isArray(p)) c = p; } catch (e) { c = {}; }
       return (carasCache = c);
     }
+    // las pegatinas de una cara cuyo acceso se borró con «Solo borrar acceso directo» quedan en c._o[et] (siguen viéndose y vuelven a ser editables al guardar otro chat ahí)
+    function contPeg(et) { const c = leerCaras(); return c[et] || (c._o && c._o[et]) || null; }
     function guardarCaras(c) {
       carasCache = c;
       try { localStorage.setItem(CARAS_LS, JSON.stringify(c)); } catch (e) { /* sin localStorage */ }
@@ -10346,14 +10382,18 @@ model-response .response-container {
       const id = idDeUrlCubo(location.pathname);
       if (!id) { avisoCubo('Abre un chat para guardarlo en la cara ' + et + ' del cubo'); return false; }
       const nombre = tituloChatActual(id);
-      const nuevas = Object.assign({}, leerCaras()); nuevas[et] = { u: location.pathname + location.search, t: nombre, f: Date.now() };
+      const nuevas = Object.assign({}, leerCaras()); const prev = nuevas[et]; nuevas[et] = { u: location.pathname + location.search, t: nombre, f: Date.now() }; if (prev && Array.isArray(prev.s) && prev.s.length) nuevas[et].s = prev.s; // sobrescribir conserva las pegatinas de la cara
+      else if (nuevas._o && nuevas._o[et] && Array.isArray(nuevas._o[et].s) && nuevas._o[et].s.length) { nuevas[et].s = nuevas._o[et].s; nuevas._o = Object.assign({}, nuevas._o); delete nuevas._o[et]; } // recupera las que quedaron al borrar el acceso
       guardarCaras(nuevas);
       avisoCubo('Se ha guardado ' + nombre + ' en la cara ' + et + ' del cubo');
       return true;
     }
-    function eliminarCara(et) {
+    function eliminarCara(et, limpiarPeg) { // limpiarPeg: también se borran las pegatinas; si no, se quedan en la cara
       const c = Object.assign({}, leerCaras());
       if (!c[et]) return;
+      const pegs = Array.isArray(c[et].s) ? c[et].s : [];
+      if (limpiarPeg) pegs.forEach((pg) => { bdBorrar('peg-' + pg.i).catch(() => { /* ya no estaba */ }); }); // se van también las imágenes de sus pegatinas
+      else if (pegs.length) { c._o = Object.assign({}, c._o); c._o[et] = { s: pegs }; }
       delete c[et]; guardarCaras(c);
       avisoCubo('Se ha eliminado el acceso directo de la cara ' + et + ' del cubo');
     }
@@ -10422,14 +10462,18 @@ model-response .response-container {
       const enter = document.createElement('div'); enter.className = 'tgc-enter';
       const press = document.createElement('div'); press.className = 'tgc-press';
       const cube = document.createElement('div'); cube.className = 'tgc-cube';
-      const labs = [], labObj = [null, null, null, null, null, null], labAng = [0, 0, 0, 0, 0, 0], somb = [], sombVal = [-1, -1, -1, -1, -1, -1], nombres = [];
+      const labs = [], labObj = [null, null, null, null, null, null], labAng = [0, 0, 0, 0, 0, 0], somb = [], sombVal = [-1, -1, -1, -1, -1, -1], nombres = [], carasEl = [], capas = [], sondas = [];
       for (let i = 0; i < 6; i++) {
         const f = document.createElement('div'); f.className = 'tgc-face tgc-f' + i;
         const et = document.createElement('span'); et.className = 'tgc-label';
         const letra = document.createElement('span'); letra.textContent = ETIQUETAS[i]; et.appendChild(letra);
         const nom = document.createElement('span'); nom.className = 'tgc-nombre'; et.appendChild(nom); nombres.push(nom); // nombre del chat guardado, o «(Vacío)»
         const so = document.createElement('div'); so.className = 'tgc-sombra'; f.appendChild(so); somb.push(so);
-        f.appendChild(et); labs.push(et); cube.appendChild(f);
+        f.appendChild(et); labs.push(et); cube.appendChild(f); carasEl.push(f);
+        // 3 puntos invisibles (esquina sup. izq., sup. der. e inf. izq.): midiendo dónde caen en pantalla se sabe cómo está girada la cara y se puede mover una pegatina siguiendo al dedo
+        // las pegatinas viven en una capa que gira como la letra (se voltean solas y quedan siempre derechas); las sondas van en esa capa
+        const capa = document.createElement('div'); capa.className = 'tgc-pegcapa'; f.appendChild(capa); capas.push(capa);
+        sondas.push([['0', '0'], ['100%', '0'], ['0', '100%']].map((pt) => { const sd = document.createElement('i'); sd.className = 'tgc-sonda'; sd.style.left = pt[0]; sd.style.top = pt[1]; capa.appendChild(sd); return sd; }));
       }
       press.appendChild(cube); enter.appendChild(press); stage.appendChild(enter);
       // botón INVISIBLE grande en medio del cubo: desde él se ejecutan el pulso y el mantener pulsado (solo si el dedo no arrastra)
@@ -10455,7 +10499,8 @@ model-response .response-container {
       const tarjeta = document.createElement('div'); tarjeta.className = 'tgc-tarjeta';
       const opSobre = document.createElement('button'); opSobre.type = 'button'; opSobre.className = 'tgc-op';
       const opBorrar = document.createElement('button'); opBorrar.type = 'button'; opBorrar.className = 'tgc-op tgc-peligro'; opBorrar.textContent = 'Eliminar acceso directo';
-      tarjeta.appendChild(opSobre); tarjeta.appendChild(opBorrar);
+      const opPeg = document.createElement('button'); opPeg.type = 'button'; opPeg.className = 'tgc-op'; opPeg.textContent = 'Añadir pegatinas';
+      tarjeta.appendChild(opSobre); tarjeta.appendChild(opPeg); tarjeta.appendChild(opBorrar);
       // botón de tres puntos (arriba a la derecha) con un menú contextual: «Menú principal» y «Personalizar»
       const mas = document.createElement('button'); mas.type = 'button'; mas.className = 'tgc-mas'; mas.setAttribute('aria-label', 'Más opciones'); mas.setAttribute('aria-haspopup', 'menu'); mas.appendChild(iconoSvg(ICO_PUNTOS));
       const menu = document.createElement('div'); menu.className = 'tgc-menu'; menu.setAttribute('role', 'menu');
@@ -10514,7 +10559,7 @@ model-response .response-container {
           let a = obj;
           while (a - labAng[i] > 180) a -= 360;
           while (a - labAng[i] < -180) a += 360;
-          labAng[i] = a; labs[i].style.transform = 'rotate(' + a + 'deg)';
+          labAng[i] = a; labs[i].style.transform = 'rotate(' + a + 'deg)'; capas[i].style.transform = 'rotate(' + a + 'deg)';
         }
       }
       // sombra: la luz viene de arriba a la izquierda; cada cara se oscurece según hacia dónde mira (las de la derecha quedan más oscuras) y cambia al girar
@@ -10581,8 +10626,176 @@ model-response .response-container {
         const c = masCercano(qq);
         return Math.abs(punto(qq, c)) < UMBRAL_ENFOQUE ? null : etiquetaFrente(c);
       }
+      // ---- PEGATINAS: imágenes o GIF puestos sobre una cara con acceso directo ----
+      // Datos: caras[et].s = [{ i: id, x, y, w, r }] (x e y = centro, w = ancho; en fracción de la cara; r = giro en grados). La imagen se guarda en IndexedDB ('peg-<id>').
+      // Solo responden con el editor (tarjeta) abierto: tocar una la selecciona (reescalar abajo a la derecha, eliminar arriba a la izquierda), mantenerla pulsada la agranda un poco
+      // y arrastrarla la mueve. El cubo NO gira al tocarlas. Al perder el foco (tocar otra cosa o cerrar el editor) las herramientas desaparecen.
+      const PEG_MAX = 12, PEG_PESO = 8 * 1024 * 1024;
+      const ICO_PAPELERA = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
+      const ICO_ROTAR = 'M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z';
+      const ICO_ESCALAR = 'M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z';
+      const pegEls = {}, pegUrls = {}; let pegSel = null;
       const tarjetaAbierta = () => tarjeta.classList.contains('tgc-abierta');
-      const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta'); nav.classList.remove('tgc-bajada'); root.classList.remove('tgc-ed-on'); };
+      const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta'); nav.classList.remove('tgc-bajada'); root.classList.remove('tgc-ed-on'); deseleccionarPeg(); };
+      function datoPeg(id) { for (let i = 0; i < 6; i++) { const g = contPeg(ETIQUETAS[i]); if (g && Array.isArray(g.s)) { const sp = g.s.find((x) => x.i === id); if (sp) return { s: sp, g: g, i: i }; } } return null; }
+      const guardarPeg = () => guardarCaras(Object.assign({}, leerCaras()));
+      // cómo está la cara en pantalla ahora mismo (sirve aunque esté girada o en perspectiva): vectores del ancho y el alto completos
+      function mapaCara(i) {
+        const c = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+        const o = c(sondas[i][0]), x = c(sondas[i][1]), y = c(sondas[i][2]);
+        return { ex: [x[0] - o[0], x[1] - o[1]], ey: [y[0] - o[0], y[1] - o[1]] };
+      }
+      function aLocal(m, dx, dy) { const det = m.ex[0] * m.ey[1] - m.ex[1] * m.ey[0]; if (Math.abs(det) < 1) return [0, 0]; return [(dx * m.ey[1] - dy * m.ey[0]) / det, (m.ex[0] * dy - m.ex[1] * dx) / det]; }
+      function colocarPeg(sp, el, i) { // aplica ancho, giro y posición dejando la pegatina (ya rotada) siempre dentro de la cara
+        const fw = carasEl[i].offsetWidth || 1;
+        sp.r = isFinite(+sp.r) ? +sp.r : 0;
+        el.style.setProperty('--r', sp.r + 'deg');
+        const rad = sp.r * Math.PI / 180, co = Math.abs(Math.cos(rad)), si = Math.abs(Math.sin(rad));
+        sp.w = Math.max(0.08, Math.min(1, sp.w)); el.style.width = (sp.w * 100) + '%';
+        let h = el.offsetHeight / fw, ex = sp.w * co + h * si, ey = sp.w * si + h * co; // ancho y alto que ocupa girada
+        const m = Math.max(ex, ey);
+        if (m > 1) { sp.w = Math.max(0.08, sp.w / m); el.style.width = (sp.w * 100) + '%'; h = el.offsetHeight / fw; ex = sp.w * co + h * si; ey = sp.w * si + h * co; }
+        const hx = Math.min(0.5, ex / 2), hy = Math.min(0.5, ey / 2);
+        sp.x = Math.max(hx, Math.min(1 - hx, sp.x)); sp.y = Math.max(hy, Math.min(1 - hy, sp.y));
+        el.style.left = (sp.x * 100) + '%'; el.style.top = (sp.y * 100) + '%';
+      }
+      function crearPeg(sp, i) {
+        const el = document.createElement('div'); el.className = 'tgc-peg'; el.dataset.id = sp.i;
+        const im = document.createElement('img'); im.alt = ''; im.draggable = false;
+        im.addEventListener('load', () => { const d = datoPeg(sp.i); if (d && !est.cerrando) colocarPeg(d.s, el, d.i); });
+        el.appendChild(im);
+        if (pegUrls[sp.i]) im.src = pegUrls[sp.i];
+        else bdLeer('peg-' + sp.i).then((b) => { if (!b || est.cerrando) return; pegUrls[sp.i] = URL.createObjectURL(b); im.src = pegUrls[sp.i]; }).catch(() => { /* sin imagen */ });
+        el.addEventListener('pointerdown', (ev) => pegAbajo(ev, sp.i));
+        pegEls[sp.i] = el; capas[i].appendChild(el);
+        colocarPeg(sp, el, i);
+      }
+      function sincronizarPeg() { // deja en cada cara exactamente las pegatinas guardadas
+        for (let i = 0; i < 6; i++) {
+          const ids = {};
+          const g = contPeg(ETIQUETAS[i]);
+          ((g && Array.isArray(g.s)) ? g.s : []).forEach((sp) => { ids[sp.i] = 1; if (!pegEls[sp.i]) crearPeg(sp, i); });
+          Array.from(capas[i].children).forEach((el) => { if (el.classList.contains('tgc-peg') && !ids[el.dataset.id]) { if (pegSel === el.dataset.id) pegSel = null; delete pegEls[el.dataset.id]; el.remove(); } });
+        }
+      }
+      function deseleccionarPeg() {
+        if (pegSel === null) return;
+        const el = pegEls[pegSel]; pegSel = null; press.classList.remove('tgc-peg-grande');
+        if (el) { el.classList.remove('tgc-peg-sel', 'tgc-peg-pres'); Array.from(el.children).forEach((b) => { if (b.classList.contains('tgc-peg-herr')) b.remove(); }); }
+      }
+      function seleccionarPeg(id) {
+        if (pegSel === id) return;
+        deseleccionarPeg();
+        const el = pegEls[id]; if (!el) return;
+        pegSel = id; el.classList.add('tgc-peg-sel'); press.classList.add('tgc-peg-grande');
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'tgc-peg-herr tgc-peg-del'; del.setAttribute('aria-label', 'Eliminar pegatina'); del.appendChild(iconoSvg(ICO_PAPELERA));
+        const esc = document.createElement('button'); esc.type = 'button'; esc.className = 'tgc-peg-herr tgc-peg-esc'; esc.setAttribute('aria-label', 'Cambiar el tamaño de la pegatina'); esc.appendChild(iconoSvg(ICO_ESCALAR));
+        const rot = document.createElement('button'); rot.type = 'button'; rot.className = 'tgc-peg-herr tgc-peg-rot'; rot.setAttribute('aria-label', 'Rotar la pegatina'); rot.appendChild(iconoSvg(ICO_ROTAR));
+        del.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+        del.addEventListener('click', (ev) => { ev.stopPropagation(); eliminarPeg(id); });
+        esc.addEventListener('pointerdown', (ev) => pegEscalar(ev, id));
+        rot.addEventListener('pointerdown', (ev) => pegRotar(ev, id));
+        el.appendChild(del); el.appendChild(rot); el.appendChild(esc);
+      }
+      function eliminarPeg(id) {
+        const d = datoPeg(id); if (!d) return;
+        d.g.s = d.g.s.filter((x) => x.i !== id); if (!d.g.s.length) delete d.g.s;
+        bdBorrar('peg-' + id).catch(() => { /* ya no estaba */ });
+        if (pegUrls[id]) { try { URL.revokeObjectURL(pegUrls[id]); } catch (e) { /* nada */ } delete pegUrls[id]; }
+        deseleccionarPeg(); sincronizarPeg(); guardarPeg();
+      }
+      function pegAbajo(ev, id) { // tocar = seleccionar; mantener = agrandar un poco; arrastrar = mover (el cubo no se entera)
+        if (est.cerrando || !tarjetaAbierta()) return;
+        ev.stopPropagation(); ev.preventDefault();
+        const d = datoPeg(id), el = pegEls[id]; if (!d || !el) return;
+        const lista = d.g.s, k = lista.indexOf(d.s);
+        if (k >= 0 && k < lista.length - 1) { lista.splice(k, 1); lista.push(d.s); el.parentNode.appendChild(el); } // pasa al frente
+        seleccionarPeg(id);
+        el.classList.add('tgc-peg-pres');
+        let ult = { x: ev.clientX, y: ev.clientY };
+        try { el.setPointerCapture(ev.pointerId); } catch (e) { /* sin captura */ }
+        const mover = (e2) => {
+          if (e2.pointerId !== ev.pointerId) return;
+          const dx = e2.clientX - ult.x, dy = e2.clientY - ult.y; ult = { x: e2.clientX, y: e2.clientY };
+          if (!dx && !dy) return;
+          const f = aLocal(mapaCara(d.i), dx, dy); d.s.x += f[0]; d.s.y += f[1]; colocarPeg(d.s, el, d.i);
+        };
+        const fin = (e2) => {
+          if (e2.pointerId !== ev.pointerId) return;
+          el.removeEventListener('pointermove', mover); el.removeEventListener('pointerup', fin); el.removeEventListener('pointercancel', fin);
+          el.classList.remove('tgc-peg-pres'); guardarPeg();
+        };
+        el.addEventListener('pointermove', mover); el.addEventListener('pointerup', fin); el.addEventListener('pointercancel', fin);
+      }
+      function pegRotar(ev, id) { // rotar desde la esquina superior derecha: sigue al dedo alrededor del centro (se pega a 0°, 90°, 180° y 270° si pasas cerca)
+        ev.stopPropagation(); ev.preventDefault();
+        const d = datoPeg(id), el = pegEls[id], btn = ev.currentTarget; if (!d || !el) return;
+        el.classList.add('tgc-peg-pres');
+        const centro = () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+        const ang = (x, y) => { const c = centro(); return Math.atan2(y - c[1], x - c[0]) * 180 / Math.PI; };
+        const a0 = ang(ev.clientX, ev.clientY), r0 = isFinite(+d.s.r) ? +d.s.r : 0;
+        try { btn.setPointerCapture(ev.pointerId); } catch (e) { /* sin captura */ }
+        const mover = (e2) => {
+          if (e2.pointerId !== ev.pointerId) return;
+          let r = r0 + (ang(e2.clientX, e2.clientY) - a0);
+          r = ((r % 360) + 540) % 360 - 180; // entre -180 y 180
+          for (const t of [-180, -90, 0, 90, 180]) { if (Math.abs(r - t) < 4) { r = t; break; } }
+          d.s.r = Math.round(r * 10) / 10; colocarPeg(d.s, el, d.i);
+        };
+        const fin = (e2) => {
+          if (e2.pointerId !== ev.pointerId) return;
+          btn.removeEventListener('pointermove', mover); btn.removeEventListener('pointerup', fin); btn.removeEventListener('pointercancel', fin);
+          el.classList.remove('tgc-peg-pres'); guardarPeg();
+        };
+        btn.addEventListener('pointermove', mover); btn.addEventListener('pointerup', fin); btn.addEventListener('pointercancel', fin);
+      }
+      function pegEscalar(ev, id) { // reescalar desde la esquina inferior derecha: el tamaño sigue a la distancia del dedo al centro
+        ev.stopPropagation(); ev.preventDefault();
+        const d = datoPeg(id), el = pegEls[id], btn = ev.currentTarget; if (!d || !el) return;
+        el.classList.add('tgc-peg-pres');
+        const centro = () => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+        const c0 = centro(), d0 = Math.hypot(ev.clientX - c0[0], ev.clientY - c0[1]) || 1, w0 = d.s.w;
+        try { btn.setPointerCapture(ev.pointerId); } catch (e) { /* sin captura */ }
+        const mover = (e2) => {
+          if (e2.pointerId !== ev.pointerId) return;
+          const c = centro(), dist = Math.hypot(e2.clientX - c[0], e2.clientY - c[1]);
+          d.s.w = w0 * dist / d0; colocarPeg(d.s, el, d.i);
+        };
+        const fin = (e2) => {
+          if (e2.pointerId !== ev.pointerId) return;
+          btn.removeEventListener('pointermove', mover); btn.removeEventListener('pointerup', fin); btn.removeEventListener('pointercancel', fin);
+          el.classList.remove('tgc-peg-pres'); guardarPeg();
+        };
+        btn.addEventListener('pointermove', mover); btn.addEventListener('pointerup', fin); btn.addEventListener('pointercancel', fin);
+      }
+      // tocar cualquier cosa que no sea una pegatina quita el foco (y con él las herramientas)
+      root.addEventListener('pointerdown', (e) => { if (pegSel !== null && !(e.target && e.target.closest && e.target.closest('.tgc-peg'))) deseleccionarPeg(); }, true);
+      // botón «Añadir pegatinas»: imágenes o GIF (los GIF se mueven tal cual); hasta 8 MB cada una y 12 por cara
+      const archivoPeg = document.createElement('input'); archivoPeg.type = 'file'; archivoPeg.accept = 'image/*'; archivoPeg.multiple = true; archivoPeg.hidden = true; root.appendChild(archivoPeg);
+      opPeg.addEventListener('click', () => { if (est.cerrando) return; archivoPeg.value = ''; archivoPeg.click(); });
+      archivoPeg.addEventListener('change', async () => {
+        const archivos = Array.from(archivoPeg.files || []); archivoPeg.value = '';
+        const et = caraEnfoque(), g0 = et ? leerCaras()[et] : null;
+        if (!g0 || est.cerrando) return;
+        const i = ETIQUETAS.indexOf(et);
+        let nuevoId = null, k = 0, noImg = false;
+        for (const f of archivos) {
+          if (!/^image\//.test(f.type || '')) { noImg = true; continue; }
+          if (f.size > PEG_PESO) { avisoCubo('«' + f.name + '» pesa más de 8 MB'); continue; }
+          const gAct = leerCaras()[et];
+          if (!gAct || (Array.isArray(gAct.s) ? gAct.s.length : 0) >= PEG_MAX) { avisoCubo('Máximo ' + PEG_MAX + ' pegatinas por cara'); break; }
+          const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+          try { await bdGuardar('peg-' + id, f); } catch (e) { avisoCubo('No se pudo guardar la pegatina'); continue; }
+          const todas = Object.assign({}, leerCaras()), gg = Object.assign({}, todas[et]);
+          gg.s = (gg.s || []).concat([{ i: id, x: 0.5 + ((k % 5) - 2) * 0.06, y: 0.5 + ((k % 5) - 2) * 0.06, w: 0.38 }]); todas[et] = gg; guardarCaras(todas);
+          nuevoId = id; k++;
+        }
+        if (noImg) avisoCubo('Solo se pueden añadir imágenes o GIF');
+        if (est.cerrando) return;
+        sincronizarPeg();
+        if (nuevoId && pegEls[nuevoId]) { if (!tarjetaAbierta()) return; seleccionarPeg(nuevoId); }
+      });
+      sincronizarPeg();
       function actualizarTitulo(forzar) {
         const et = caraEnfoque(), g = et ? leerCaras()[et] : null;
         const clave = (et || '-') + '|' + (g ? g.u + '|' + g.t : '');
@@ -10612,7 +10825,28 @@ model-response .response-container {
       }
       editar.addEventListener('click', () => { if (est.cerrando) return; if (tarjetaAbierta()) cerrarTarjeta(); else abrirTarjeta(); });
       opSobre.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et) return; cerrarTarjeta(); guardarEnCara(et); actualizarTitulo(true); }); // te quedas en el cubo
-      opBorrar.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et) return; cerrarTarjeta(); eliminarCara(et); actualizarTitulo(true); });
+      // ---- confirmación al eliminar: alerta estilo iOS (tarjeta con blur centrada, fondo difuminado y tintado con el color de la interfaz) ----
+      let dlg = null;
+      function cerrarDialogo() { if (!dlg) return; const d = dlg; dlg = null; d.classList.remove('tgc-dlg-on'); setTimeout(() => d.remove(), reduce ? 0 : 200); }
+      function preguntarBorrar(et) {
+        if (dlg || est.cerrando) return;
+        const g = leerCaras()[et], hayPeg = !!(g && Array.isArray(g.s) && g.s.length);
+        const fondoD = document.createElement('div'); fondoD.className = 'tgc-dlg-fondo';
+        const caja = document.createElement('div'); caja.className = 'tgc-dlg'; caja.setAttribute('role', 'alertdialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'tgc-dlg-t'); caja.setAttribute('aria-describedby', 'tgc-dlg-m');
+        const cuerpo = document.createElement('div'); cuerpo.className = 'tgc-dlg-cuerpo';
+        const tt = document.createElement('div'); tt.className = 'tgc-dlg-t'; tt.id = 'tgc-dlg-t'; tt.textContent = '¿Deseas eliminar este acceso directo?';
+        const mm = document.createElement('div'); mm.className = 'tgc-dlg-m'; mm.id = 'tgc-dlg-m'; mm.textContent = 'Tendrás que volver a buscar el chat, abrir el cubo de accesos directos y enlazarlo aquí después.';
+        cuerpo.appendChild(tt); cuerpo.appendChild(mm); caja.appendChild(cuerpo);
+        const boton = (texto, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-dlg-b' + (cls ? ' ' + cls : ''); b.textContent = texto; b.addEventListener('click', () => { if (est.cerrando) return; fn(); }); caja.appendChild(b); return b; };
+        const borrar = (limpiar) => { cerrarDialogo(); cerrarTarjeta(); eliminarCara(et, limpiar); sincronizarPeg(); actualizarTitulo(true); };
+        if (hayPeg) boton('Borrar y limpiar pegatinas', 'tgc-dlg-peligro', () => borrar(true)); // solo aparece si la cara tiene pegatinas
+        boton('Solo borrar acceso directo', 'tgc-dlg-peligro', () => borrar(false));
+        const cancelar = boton('Cancelar', 'tgc-dlg-cancel', cerrarDialogo);
+        fondoD.appendChild(caja); root.appendChild(fondoD); dlg = fondoD;
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (dlg === fondoD) fondoD.classList.add('tgc-dlg-on'); }));
+        try { cancelar.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
+      }
+      opBorrar.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et || !leerCaras()[et]) return; preguntarBorrar(et); });
       const menuAbierto = () => menu.classList.contains('tgc-abierto') || lista.classList.contains('tgc-abierto');
       const cerrarMenu = () => { menu.classList.remove('tgc-abierto'); lista.classList.remove('tgc-abierto'); };
       function alternarLista() {
@@ -10650,7 +10884,7 @@ model-response .response-container {
           try { sincronizarVideos(); } catch (e) { /* sin videos */ }
         }
         root.classList.remove('tgc-on'); root.classList.add('tgc-off');
-        setTimeout(() => { ponerMedio(fondo, '', 'imagen'); root.remove(); if (abierto === est) abierto = null; }, reduce ? 280 : 920); // el fondo se va cuando el cubo ya bajó (0,6 s + 0,28 s de fade)
+        setTimeout(() => { Object.keys(pegUrls).forEach((kk) => { try { URL.revokeObjectURL(pegUrls[kk]); } catch (e) { /* nada */ } }); ponerMedio(fondo, '', 'imagen'); root.remove(); if (abierto === est) abierto = null; }, reduce ? 280 : 920); // el fondo se va cuando el cubo ya bajó (0,6 s + 0,28 s de fade)
       }
       est.cerrar = cerrar;
 
@@ -10766,6 +11000,7 @@ model-response .response-container {
       function alTeclear(e) {
         if (est.cerrando) return;
         if (document.getElementById('tg-personalizar-backdrop')) return; // con Personalizar abierto, el teclado es del panel (Esc, flechas de los controles…)
+        if (dlg) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarDialogo(); } else if (/^Arrow/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } return; } // con el diálogo abierto, Esc lo cancela y el cubo no se mueve
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (tarjetaAbierta() || menuAbierto()) { cerrarTarjeta(); cerrarMenu(); } else cerrar(); return; }
         const mapa = { ArrowLeft: [0, 1, 0, -H], ArrowRight: [0, 1, 0, H], ArrowUp: [1, 0, 0, -H], ArrowDown: [1, 0, 0, H] }, m = mapa[e.key];
         if (!m || e.ctrlKey || e.altKey || e.metaKey) return;
