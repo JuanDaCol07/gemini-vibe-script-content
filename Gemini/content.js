@@ -607,7 +607,17 @@
     try { localStorage.setItem(BIENVENIDA_CLAVE_LS, v ? '1' : '0'); } catch (e) { /* sin localStorage */ }
     prefsGuardar({ geminiBienvenidaActiva: !!v });
   }
-  const MOSTRAR_BIENVENIDA = bienvenidaActivaGuardada() && vibesOn;
+  // REFRESCO: al refrescar la página NO sale la bienvenida de INICIO; la de ACTUALIZACIÓN sí (si hay un fix nuevo por ver, BIENVENIDA_PENDIENTE no depende de esto).
+  // Se detecta con el tipo de navegación ("reload") y con una marca de sessionStorage (esta pestaña / WebView ya había cargado la página en esta sesión).
+  // Una pestaña nueva o abrir la app de nuevo (sesión nueva) sigue mostrando la bienvenida de inicio.
+  const SESION_LS = 'tg-sesion-iniciada';
+  const ES_RECARGA = (function () {
+    let r = false;
+    try { const n = performance.getEntriesByType('navigation')[0]; if (n && n.type === 'reload') r = true; } catch (e) { /* sin navigation timing */ }
+    try { if (sessionStorage.getItem(SESION_LS) === '1') r = true; sessionStorage.setItem(SESION_LS, '1'); } catch (e) { /* sin sessionStorage */ }
+    return r;
+  })();
+  const MOSTRAR_BIENVENIDA = bienvenidaActivaGuardada() && vibesOn && !ES_RECARGA;
 
   // ============================================================================================
   // FIX VISTO (pantalla de bienvenida tras actualizar)
@@ -10075,10 +10085,10 @@ model-response .response-container {
       const e = document.createElement('style'); e.id = 'tg-cubo-estilos';
       e.textContent =
         '#tg-cubo,#tg-cubo *{box-sizing:border-box;}' +
-        '#tg-cubo{position:fixed;inset:0;z-index:2147482999;overflow:hidden;--size:clamp(220px,42vmin,380px);--edge:#8fb4ff;background:rgba(0,0,0,0);' +
+        '#tg-cubo{position:fixed;inset:0;z-index:2147482999;overflow:hidden;--tgc-st:max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px));--tgc-h:100vh;--tgc-res:calc(300px + var(--tgc-st) + env(safe-area-inset-bottom,0px));--tgc-cap:max(110px,calc((var(--tgc-h) - var(--tgc-res)) / 1.3));--size:min(clamp(220px,42vmin,380px),var(--tgc-cap));--edge:#8fb4ff;background:rgba(0,0,0,0);' +
           'transition:background .28s ease,backdrop-filter .28s ease,-webkit-backdrop-filter .28s ease;touch-action:none;user-select:none;-webkit-user-select:none;' +
           '-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;}' +
-        '@media (min-width:900px){#tg-cubo{--size:clamp(240px,30vw,350px);}}' +
+        '@media (min-width:900px){#tg-cubo{--size:min(clamp(240px,30vw,350px),var(--tgc-cap));}}' +
                 '#tg-cubo .tgc-velo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .28s ease;}' +
         '#tg-cubo.tgc-on .tgc-velo{opacity:1;}' +
         '#tg-cubo:not(.tgc-baja) .tgc-velo{backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);}' +
@@ -10086,6 +10096,8 @@ model-response .response-container {
         '#tg-cubo.tgc-on .tgc-fondo{opacity:1;}' +
         '#tg-cubo .tgc-stage{position:absolute;inset:0;display:grid;place-items:center;perspective:1500px;cursor:grab;outline:none;transition:opacity .22s ease;}' +
         '#tg-cubo .tgc-stage.tgc-drag{cursor:grabbing;}' +
+        '#tg-cubo .tgc-enter{pointer-events:none;}' + // el cubo no recibe toques: el pulso y el mantener pulsado los recibe el botón invisible de abajo
+        '#tg-cubo .tgc-hit{position:absolute;z-index:1;left:50%;top:50%;width:calc(var(--size) * .9);height:calc(var(--size) * .9);transform:translate(-50%,-50%);appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:transparent;outline:none;cursor:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;}' + // botón INVISIBLE grande en medio del cubo
         '#tg-cubo .tgc-enter{transform-style:preserve-3d;animation:tgc-rise 1.8s;}' +
         '@keyframes tgc-rise{0%{transform:translateY(50vh) scale(0);}40%{transform:translateY(-2vh) scale(.97);}100%{transform:translateY(0) scale(1);}}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-enter{animation:none;}}' +
@@ -10124,7 +10136,7 @@ model-response .response-container {
         '#tg-cubo .tgc-back:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-back svg{width:22px;height:22px;display:block;}' +
         '#tg-cubo .tgc-cab{position:absolute;z-index:1;left:84px;right:84px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);height:44px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:700;font-size:17px;letter-spacing:.01em;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.6);}' +
-        '#tg-cubo .tgc-titulo{position:absolute;z-index:1;left:20px;right:20px;bottom:calc(50% + var(--size) / 2 * 1.3 + 16px);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;pointer-events:none;transition:opacity .22s ease;}' +
+        '#tg-cubo .tgc-titulo{position:absolute;z-index:1;left:64px;right:64px;bottom:calc(50% + var(--size) / 2 * 1.3 + 16px);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;pointer-events:none;transition:opacity .22s ease;}' +
         // etiqueta del nombre: Alta y Media = resplandor con blur; Baja = sin filtros (más ligero), con fondo translúcido y opacidad
         '#tg-cubo:not(.tgc-baja) .tgc-titulo{filter:drop-shadow(0 2px 5px rgba(0,0,0,.9)) drop-shadow(0 0 28px rgba(0,0,0,.85)) drop-shadow(0 0 44px rgba(0,0,0,.6));}' +
         '#tg-cubo:not(.tgc-baja) .tgc-titulo.tgc-brillo{animation:tgc-brillo .9s ease-out;}' +
@@ -10180,7 +10192,15 @@ model-response .response-container {
         '#tg-cubo.tgc-off .tgc-fondo,#tg-cubo.tgc-off .tgc-velo{transition-delay:.6s;}' +
         '@keyframes tgc-sale{to{transform:translateY(70vh) rotate(-360deg) scale(0);}}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo.tgc-off .tgc-enter{animation:none;}#tg-cubo.tgc-off .tgc-stage{opacity:0;}#tg-cubo.tgc-off .tgc-fondo,#tg-cubo.tgc-off .tgc-velo{transition-delay:0s;}}' +
-        '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-titulo-c.tgc-nuevo{animation:none;}#tg-cubo .tgc-titulo,#tg-cubo .tgc-editar,#tg-cubo .tgc-tarjeta,#tg-cubo .tgc-menu{transition:none;}}';
+        '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-titulo-c.tgc-nuevo{animation:none;}#tg-cubo .tgc-titulo,#tg-cubo .tgc-editar,#tg-cubo .tgc-tarjeta,#tg-cubo .tgc-menu{transition:none;}}' +
+        // ventana baja (p. ej. un cuadrito 1:1): se compacta la interfaz para que nada se salga (el tamaño del cubo ya se ajusta solo al alto, ver --tgc-cap)
+        '@media (max-height:560px){#tg-cubo{--tgc-res:calc(270px + var(--tgc-st) + env(safe-area-inset-bottom,0px));}' +
+          '#tg-cubo .tgc-titulo-t{font-size:16px;}#tg-cubo .tgc-titulo-s{font-size:11px;}' +
+          '#tg-cubo .tgc-editar{height:38px;padding:0 18px;font-size:14px;border-radius:19px;}' +
+          '#tg-cubo .tgc-nav{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px;border-radius:26px;}' +
+          '#tg-cubo .tgc-nb{height:36px;border-radius:18px;font-size:16px;}' +
+          '#tg-cubo .tgc-sel{left:5px;top:5px;height:36px;border-radius:18px;width:calc((100% - 30px) / 6);}' +
+          '#tg-cubo .tgc-tarjeta{bottom:calc(10px + env(safe-area-inset-bottom,0px));}}';
       (document.head || document.documentElement).appendChild(e);
     }
 
@@ -10379,6 +10399,8 @@ model-response .response-container {
         f.appendChild(et); labs.push(et); cube.appendChild(f);
       }
       press.appendChild(cube); enter.appendChild(press); stage.appendChild(enter);
+      // botón INVISIBLE grande en medio del cubo: desde él se ejecutan el pulso y el mantener pulsado (solo si el dedo no arrastra)
+      const hit = document.createElement('button'); hit.type = 'button'; hit.className = 'tgc-hit'; hit.tabIndex = -1; hit.setAttribute('aria-label', 'Usar la cara enfocada del cubo'); stage.appendChild(hit);
       // barra de navegación de abajo: primero sube la barra y luego sus botones, uno por uno
       const nav = document.createElement('div'); nav.className = 'tgc-nav'; nav.setAttribute('role', 'group'); nav.setAttribute('aria-label', 'Caras del cubo');
       const sel = document.createElement('div'); sel.className = 'tgc-sel'; nav.appendChild(sel); // selector gris: se desliza hasta la cara enfocada
@@ -10437,6 +10459,9 @@ model-response .response-container {
         }
       }
       (document.body || document.documentElement).appendChild(root);
+      // alto real disponible (ventana pequeña, barra del navegador móvil…): el CSS calcula el tamaño del cubo y la interfaz con él
+      const ajustarAlto = () => { try { const h = root.clientHeight || window.innerHeight; if (h) root.style.setProperty('--tgc-h', h + 'px'); } catch (e) { /* sin medida */ } };
+      ajustarAlto(); window.addEventListener('resize', ajustarAlto);
       requestAnimationFrame(() => requestAnimationFrame(() => { if (root.isConnected && !est.cerrando) root.classList.add('tgc-on'); }));
 
       const reduce = sinMovimiento();
@@ -10583,7 +10608,7 @@ model-response .response-container {
         if (anim) { cancelAnimationFrame(anim); anim = null; }
         limpiarTilt();
         document.removeEventListener('keydown', alTeclear, true);
-        document.removeEventListener('tg-bloqueo-cambio', alBloquear);
+        document.removeEventListener('tg-bloqueo-cambio', alBloquear); window.removeEventListener('resize', ajustarAlto);
         document.removeEventListener('tg-cubo-estilo', alEstilo); document.removeEventListener('tg-fondos-cambiados', alFondo);
         if (rafE) cancelAnimationFrame(rafE); if (rafF) cancelAnimationFrame(rafF); clearTimeout(tSyncFondo); clearTimeout(largoT);
         if (vid) { // el video de la página continúa donde lo dejó el del cubo (sin volver al principio)
@@ -10634,7 +10659,7 @@ model-response .response-container {
         cerroTarjeta = tarjetaAbierta() || menuAbierto(); cerrarTarjeta(); cerrarMenu(); // un toque con la tarjeta o el menú abiertos solo los cierra
         // la animación en curso (entrada o acomodo) NO se corta al tocar: solo cuando empieza un arrastre de verdad (un toque no mueve nada)
         dragging = true; moviendo = false; movedDist = 0; vx = vy = 0; eje = null; acX = 0; acY = 0;
-        sobreCubo = !!(e.target && e.target.closest && e.target.closest('.tgc-cube'));
+        sobreCubo = e.target === hit; // solo cuenta el botón invisible del centro
         last = { x: e.clientX, y: e.clientY, t: performance.now() };
         largoHecho = false; clearTimeout(largoT); largoT = null;
         if (sobreCubo && !cerroTarjeta) largoT = setTimeout(() => { // mantener 300 ms sin mover: abre el editor de la cara enfocada (si tiene chat guardado)
