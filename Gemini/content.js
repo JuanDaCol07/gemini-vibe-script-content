@@ -3043,6 +3043,7 @@ logo.animate([
       raiz.style.removeProperty('--tg-burbuja-bg');
       raiz.style.removeProperty('--tg-burbuja-texto');
     }
+    document.dispatchEvent(new Event('tg-cubo-estilo')); // si el cubo está abierto, toma el color / nivel de blur nuevo al instante
   }
   function aplicarBurbuja(guardar) {
     burbujaPers = true;
@@ -10089,7 +10090,10 @@ model-response .response-container {
         '@keyframes tgc-rise{0%{transform:translateY(50vh) scale(0);}40%{transform:translateY(-2vh) scale(.97);}100%{transform:translateY(0) scale(1);}}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-enter{animation:none;}}' +
         '#tg-cubo .tgc-press{transform-style:preserve-3d;transition:transform .14s ease-out;}' +
-        '#tg-cubo .tgc-stage.tgc-pressed .tgc-press{transform:scale(.95);}' +
+        '#tg-cubo .tgc-stage.tgc-pressed .tgc-press{transform:scale(.95);}' + // mantenido: se achica
+        '#tg-cubo .tgc-press.tgc-pulso,#tg-cubo .tgc-stage.tgc-pressed .tgc-press.tgc-pulso{transform:scale(1.12);transition:transform .32s;}' + // al soltar el clic: se agranda suave…
+        '#tg-cubo .tgc-press.tgc-vuelve{transition:transform .5s cubic-bezier(.45,0,.25,2);}' + // …y vuelve a su tamaño
+        '#tg-cubo.tgc-ed-on .tgc-editar{opacity:0;pointer-events:none;}' + // con la tarjeta de edición abierta, «Editar» se esconde
         '#tg-cubo .tgc-cube{position:relative;width:var(--size);height:var(--size);transform-style:preserve-3d;will-change:transform;}' +
         '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 100%);border:0;border-radius:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;}' +
         '#tg-cubo .tgc-sombra{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}' +
@@ -10120,7 +10124,15 @@ model-response .response-container {
         '#tg-cubo .tgc-back:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-back svg{width:22px;height:22px;display:block;}' +
         '#tg-cubo .tgc-cab{position:absolute;z-index:1;left:84px;right:84px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);height:44px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:700;font-size:17px;letter-spacing:.01em;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.6);}' +
-        '#tg-cubo .tgc-titulo{position:absolute;z-index:1;left:20px;right:20px;bottom:calc(50% + var(--size) / 2 * 1.3 + 16px);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;pointer-events:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.9)) drop-shadow(0 0 28px rgba(0,0,0,.85)) drop-shadow(0 0 44px rgba(0,0,0,.6));transition:opacity .22s ease;}' +
+        '#tg-cubo .tgc-titulo{position:absolute;z-index:1;left:20px;right:20px;bottom:calc(50% + var(--size) / 2 * 1.3 + 16px);display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;pointer-events:none;transition:opacity .22s ease;}' +
+        // etiqueta del nombre: Alta y Media = resplandor con blur; Baja = sin filtros (más ligero), con fondo translúcido y opacidad
+        '#tg-cubo:not(.tgc-baja) .tgc-titulo{filter:drop-shadow(0 2px 5px rgba(0,0,0,.9)) drop-shadow(0 0 28px rgba(0,0,0,.85)) drop-shadow(0 0 44px rgba(0,0,0,.6));}' +
+        '#tg-cubo:not(.tgc-baja) .tgc-titulo.tgc-brillo{animation:tgc-brillo .9s ease-out;}' +
+        '@keyframes tgc-brillo{0%{filter:drop-shadow(0 0 0 rgba(255,255,255,0));}30%{filter:drop-shadow(0 0 10px rgba(255,255,255,.95)) drop-shadow(0 0 30px rgba(255,255,255,.65)) drop-shadow(0 0 46px rgba(255,255,255,.4));}100%{filter:drop-shadow(0 2px 5px rgba(0,0,0,.9)) drop-shadow(0 0 28px rgba(0,0,0,.85)) drop-shadow(0 0 44px rgba(0,0,0,.6));}}' +
+        '#tg-cubo.tgc-baja .tgc-titulo-c{background:rgba(0,0,0,.55);border-radius:14px;padding:6px 16px;}' +
+        '#tg-cubo.tgc-baja .tgc-titulo.tgc-brillo{animation:tgc-brillo-b .9s ease-out;}' +
+        '@keyframes tgc-brillo-b{0%{opacity:.3;}35%{opacity:1;}100%{opacity:1;}}' +
+        '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-titulo.tgc-brillo{animation:none;}}' +
         '#tg-cubo .tgc-titulo-c{display:flex;flex-direction:column;align-items:center;max-width:100%;}' +
         '#tg-cubo .tgc-titulo-c.tgc-nuevo{animation:tgc-tit-in .22s ease-out;}' +
         '#tg-cubo .tgc-titulo.tgc-oculto{opacity:0;}' + // sin cara enfocada (cubo en diagonal): no hay título
@@ -10294,11 +10306,12 @@ model-response .response-container {
     const avisoCubo = (texto) => notificar({ id: 'tg-cubo-cara', titulo: 'Cubo', texto: texto, duracion: 4000 });
     function guardarEnCara(et) { // guarda (o sobrescribe) el chat actual en la cara
       const id = idDeUrlCubo(location.pathname);
-      if (!id) { avisoCubo('Abre un chat para guardarlo en la cara ' + et + ' del cubo'); return; }
+      if (!id) { avisoCubo('Abre un chat para guardarlo en la cara ' + et + ' del cubo'); return false; }
       const nombre = tituloChatActual(id);
       const nuevas = Object.assign({}, leerCaras()); nuevas[et] = { u: location.pathname + location.search, t: nombre, f: Date.now() };
       guardarCaras(nuevas);
       avisoCubo('Se ha guardado ' + nombre + ' en la cara ' + et + ' del cubo');
+      return true;
     }
     function eliminarCara(et) {
       const c = Object.assign({}, leerCaras());
@@ -10308,8 +10321,8 @@ model-response .response-container {
     }
     function usarCara(et) {
       const g = leerCaras()[et];
-      if (g && g.u) irAChat(g.u);                          // la cara ya tiene acceso directo
-      else guardarEnCara(et);
+      if (g && g.u) { irAChat(g.u); return false; }        // la cara ya tiene acceso directo
+      return guardarEnCara(et);
     }
 
     // «Menú principal»: navegación SPA (sin recargar la página); si la SPA no navegó y aún se ve un chat, se recarga como respaldo
@@ -10326,12 +10339,16 @@ model-response .response-container {
 
     // ---------- abrir / cerrar ----------
     let abierto = null;
-    function abrir() {
-      if (abierto || pantallaBloqueada) return;
-      estilos();
-      const root = document.createElement('div'); root.id = 'tg-cubo';
-      if (nivelBlur === 'baja') root.classList.add('tgc-baja'); else root.classList.add(nivelBlur === 'media' ? 'tgc-media' : 'tgc-alta');
-      // el cubo toma el color de tu burbuja y su claridad sigue el slider "Tono (oscuro, color, blanco)" de Personalizar (burbujaL: 12 oscuro … 50 color … 96 blanco)
+    // movimiento del cubo, ajustable EN VIVO desde la consola (también con el cubo abierto): tgCuboAjustes({ sens: 0.006 }); sin argumentos solo muestra los valores
+    //   sens = giro por píxel (más bajo = menos sensible) · sensY = giro vertical respecto al horizontal · acel = ayuda extra al arrastrar rápido (0 = ninguna)
+    //   suavizado = 0.1 (muy suave/lento) … 1 (sin suavizado, directo) · inercia / inerciaMax = empuje al soltar · acomodo = ms que tarda en acomodarse de frente
+    const AJ = { sens: 0.0068, sensY: 0.8, acel: 0.5, suavizado: 0.55, inercia: 300, inerciaMax: 240, acomodo: 420 };
+    window.tgCuboAjustes = function (o) {
+      if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (k in AJ && isFinite(+o[k])) AJ[k] = +o[k]; });
+      return Object.assign({}, AJ);
+    };
+    // color del cubo = color de tu burbuja (claridad según el control «Tono»); se pinta al abrir y cada vez que cambias algo en Personalizar
+    function pintarColoresCubo(root) {
       const bh = burbuja.h, bs = burbuja.s, bl = burbujaL(burbuja);
       const alfaCubo = nivelBlur === 'baja' ? 1 : 0.65; // Media y Alta semitransparentes; Baja: caras sólidas
       root.style.setProperty('--tgc-c1', 'hsla(' + bh + ',' + bs + '%,' + bl.toFixed(1) + '%,' + alfaCubo + ')');
@@ -10339,6 +10356,14 @@ model-response .response-container {
       root.style.setProperty('--edge', 'hsl(' + bh + ',' + bs + '%,' + Math.min(98, bl + 22).toFixed(1) + '%)');
       root.style.setProperty('--tgc-txt', burbujaTexto(burbuja));
       root.style.setProperty('--tgc-sh', bl > 68 ? '0 2px 10px rgba(255,255,255,.35)' : '0 3px 14px rgba(0,0,0,.4)');
+    }
+    function abrir() {
+      if (abierto || pantallaBloqueada) return;
+      estilos();
+      const root = document.createElement('div'); root.id = 'tg-cubo';
+      if (nivelBlur === 'baja') root.classList.add('tgc-baja'); else root.classList.add(nivelBlur === 'media' ? 'tgc-media' : 'tgc-alta');
+      // el cubo toma el color de tu burbuja y su claridad sigue el slider "Tono (oscuro, color, blanco)" de Personalizar (burbujaL: 12 oscuro … 50 color … 96 blanco)
+      pintarColoresCubo(root);
       const stage = document.createElement('div'); stage.className = 'tgc-stage'; stage.setAttribute('tabindex', '-1');
       stage.setAttribute('role', 'img'); stage.setAttribute('aria-label', 'Cubo 3D. Arrastra o usa las flechas para girarlo.');
       const enter = document.createElement('div'); enter.className = 'tgc-enter';
@@ -10418,10 +10443,8 @@ model-response .response-container {
       const est = { cerrando: false };
       let q = norm(mul(ejeAngulo(1, 0, 0, -0.61), mul(ejeAngulo(0, 1, 0, -Math.PI / 4), ejeAngulo(1, 0, 0, Math.PI / 2))));
       let anim = null, tiltTimer = null, dragging = false, movedDist = 0, moviendo = false, sobreCubo = false, cerroTarjeta = false, last = null, vx = 0, vy = 0, objetivo = null; // objetivo: orientación hacia la que va el cubo (entrada o acomodo)
-      const K = 0.0085, Y_SENS = 0.75;           // sensibilidad del giro (antes 0.0085 y 0.75): más baja = más cómodo y preciso
       const BLOQUEO_EJE = false, ZONA_MUERTA = 2, EJE_OTRO = 0.2; // EJE_OTRO: cuánto se mueve el eje contrario al que arrastras (0 = nada, 1 = libre)
-      const INERCIA = 320, INERCIA_MAX = 260;     // empuje al soltar (antes 320 y 260): ya no se pasa de la cara que querías
-      let eje = null, acX = 0, acY = 0;
+      let eje = null, acX = 0, acY = 0, pendX = 0, pendY = 0, rafArr = null;
 
       // si una cara queda volteada (de lado o de cabeza), su texto gira a la posición derecha más cercana (de 90 en 90 grados)
       function enderezarEtiquetas() {
@@ -10448,7 +10471,20 @@ model-response .response-container {
         }
       }
       const render = () => { cube.style.transform = aMatriz(q); enderezarEtiquetas(); sombrear(); };
-      const aplicarArrastre = (dx, dy) => { q = norm(mul(mul(ejeAngulo(0, 1, 0, dx * K), ejeAngulo(1, 0, 0, -dy * K * Y_SENS)), q)); };
+      const aplicarArrastre = (dx, dy) => { q = norm(mul(mul(ejeAngulo(0, 1, 0, dx * AJ.sens), ejeAngulo(1, 0, 0, -dy * AJ.sens * AJ.sensY)), q)); };
+      // el giro sigue al dedo con suavizado: cada fotograma aplica una parte de lo pendiente (sin perder nada), así no se siente tosco ni a tirones
+      function pasoArrastre() {
+        rafArr = null;
+        if (est.cerrando) { pendX = pendY = 0; return; }
+        const f = Math.max(0.05, Math.min(1, AJ.suavizado));
+        let ax = pendX * f, ay = pendY * f;
+        if (Math.abs(pendX) < 0.05) ax = pendX;
+        if (Math.abs(pendY) < 0.05) ay = pendY;
+        pendX -= ax; pendY -= ay;
+        aplicarArrastre(ax, ay); render(); actualizarTitulo();
+        if (Math.abs(pendX) > 0.05 || Math.abs(pendY) > 0.05) rafArr = requestAnimationFrame(pasoArrastre); else pendX = pendY = 0;
+      }
+      function vaciarArrastre() { if (rafArr) { cancelAnimationFrame(rafArr); rafArr = null; } if (pendX || pendY) { aplicarArrastre(pendX, pendY); pendX = pendY = 0; } }
       const limpiarTilt = () => { if (tiltTimer) { clearTimeout(tiltTimer); tiltTimer = null; } };
       function acomodar(destino, ms, inclinarTras) {
         if (anim) cancelAnimationFrame(anim);
@@ -10488,7 +10524,7 @@ model-response .response-container {
         return Math.abs(punto(qq, c)) < UMBRAL_ENFOQUE ? null : etiquetaFrente(c);
       }
       const tarjetaAbierta = () => tarjeta.classList.contains('tgc-abierta');
-      const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta'); nav.classList.remove('tgc-bajada'); };
+      const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta'); nav.classList.remove('tgc-bajada'); root.classList.remove('tgc-ed-on'); };
       function actualizarTitulo(forzar) {
         const et = caraEnfoque(), g = et ? leerCaras()[et] : null;
         const clave = (et || '-') + '|' + (g ? g.u + '|' + g.t : '');
@@ -10514,7 +10550,7 @@ model-response .response-container {
         const puede = !!chat && idDeUrlCubo(g.u) !== chat.id; // sobrescribir solo si hay un chat abierto y es distinto al guardado
         opSobre.style.display = puede ? '' : 'none';
         opSobre.textContent = 'Sobrescribir con "' + (chat ? chat.nombre : '') + '"';
-        cerrarMenu(); tarjeta.classList.add('tgc-abierta'); nav.classList.add('tgc-bajada'); // la barra baja para dejar sitio a la tarjeta
+        cerrarMenu(); tarjeta.classList.add('tgc-abierta'); nav.classList.add('tgc-bajada'); root.classList.add('tgc-ed-on'); // la barra baja para dejar sitio a la tarjeta y «Editar» se esconde
       }
       editar.addEventListener('click', () => { if (est.cerrando) return; if (tarjetaAbierta()) cerrarTarjeta(); else abrirTarjeta(); });
       opSobre.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et) return; cerrarTarjeta(); guardarEnCara(et); actualizarTitulo(true); }); // te quedas en el cubo
@@ -10539,7 +10575,7 @@ model-response .response-container {
       guard.addEventListener('click', alternarLista); globo.addEventListener('click', alternarLista);
       mas.addEventListener('click', () => { if (est.cerrando) return; if (menu.classList.contains('tgc-abierto')) cerrarMenu(); else { cerrarTarjeta(); cerrarMenu(); menu.classList.add('tgc-abierto'); } });
       miCasa.addEventListener('click', () => { if (est.cerrando) return; cerrar(); irAlMenuPrincipal(); });
-      miPers.addEventListener('click', () => { if (est.cerrando) return; cerrar(); try { abrirPanelPersonalizar(); } catch (e) { console.warn('[tg] no se pudo abrir Personalizar:', e); } });
+      miPers.addEventListener('click', () => { if (est.cerrando) return; cerrarMenu(); try { abrirPanelPersonalizar(); } catch (e) { console.warn('[tg] no se pudo abrir Personalizar:', e); } });
 
       function cerrar() {
         if (est.cerrando) return;
@@ -10548,6 +10584,8 @@ model-response .response-container {
         limpiarTilt();
         document.removeEventListener('keydown', alTeclear, true);
         document.removeEventListener('tg-bloqueo-cambio', alBloquear);
+        document.removeEventListener('tg-cubo-estilo', alEstilo); document.removeEventListener('tg-fondos-cambiados', alFondo);
+        if (rafE) cancelAnimationFrame(rafE); if (rafF) cancelAnimationFrame(rafF); clearTimeout(tSyncFondo); clearTimeout(largoT);
         if (vid) { // el video de la página continúa donde lo dejó el del cubo (sin volver al principio)
           try { if (vid.cv && isFinite(vid.cv.currentTime)) vid.principal.currentTime = vid.cv.currentTime; } catch (e) { /* sin ajustar */ }
           vid.principal._tgQuiere = vid.quiere;
@@ -10558,6 +10596,39 @@ model-response .response-container {
       }
       est.cerrar = cerrar;
 
+      // ---- en vivo: lo que cambies en Personalizar (color/tono de burbuja, nivel de blur, fondo) se ve al momento en el cubo ----
+      let rafE = null, rafF = null, tSyncFondo = null;
+      function sincronizarEstilo() {
+        if (est.cerrando) return;
+        root.classList.toggle('tgc-baja', nivelBlur === 'baja'); root.classList.toggle('tgc-media', nivelBlur === 'media'); root.classList.toggle('tgc-alta', nivelBlur === 'alta');
+        pintarColoresCubo(root);
+        sombVal.fill(-1); sombrear(); // las sombras de las caras dependen del nivel
+      }
+      function sincronizarFondo() {
+        if (est.cerrando) return;
+        ponerMedio(fondo, fondoGeminiActual, fondoGeminiTipo); // si no cambió, no hace nada (el video no se reinicia)
+        const nuevo = fondoGeminiTipo === 'video' && fondoGeminiActual ? document.querySelector('#tg-fondo-video video.tg-medio-video') : null;
+        if (nuevo) {
+          if (!vid || vid.principal !== nuevo) { vid = { principal: nuevo, cv: fondo.querySelector('video.tg-medio-video'), quiere: nuevo._tgQuiere }; nuevo._tgQuiere = false; try { nuevo.pause(); } catch (e) { /* sin pausa */ } } // el video nuevo de la página también espera mientras el cubo está abierto
+        } else vid = null;
+      }
+      const alEstilo = () => { if (rafE || est.cerrando) return; rafE = requestAnimationFrame(() => { rafE = null; sincronizarEstilo(); }); };
+      const alFondo = () => { // el video nuevo de la página puede tardar un poco en existir: se revisa otra vez enseguida
+        if (est.cerrando) return;
+        if (!rafF) rafF = requestAnimationFrame(() => { rafF = null; sincronizarFondo(); });
+        clearTimeout(tSyncFondo); tSyncFondo = setTimeout(sincronizarFondo, 450);
+      };
+      document.addEventListener('tg-cubo-estilo', alEstilo); document.addEventListener('tg-fondos-cambiados', alFondo);
+
+      let tPulso = null, largoT = null, largoHecho = false;
+      const pulsarCubo = () => { // agranda suave y vuelve; parte del tamaño que tenga (si lo mantenías, de ahí)
+        if (reduce) return;
+        clearTimeout(tPulso); press.classList.remove('tgc-vuelve'); press.classList.add('tgc-pulso');
+        tPulso = setTimeout(() => { press.classList.remove('tgc-pulso'); press.classList.add('tgc-vuelve'); tPulso = setTimeout(() => press.classList.remove('tgc-vuelve'), 520); }, 320);
+      };
+      const brillarTitulo = () => { if (reduce) return; titulo.classList.remove('tgc-brillo'); void titulo.offsetWidth; titulo.classList.add('tgc-brillo'); };
+      titulo.addEventListener('animationend', (e) => { if (e.target === titulo) titulo.classList.remove('tgc-brillo'); });
+
       stage.addEventListener('pointerdown', (e) => {
         if (est.cerrando) return;
         cerroTarjeta = tarjetaAbierta() || menuAbierto(); cerrarTarjeta(); cerrarMenu(); // un toque con la tarjeta o el menú abiertos solo los cierra
@@ -10565,6 +10636,14 @@ model-response .response-container {
         dragging = true; moviendo = false; movedDist = 0; vx = vy = 0; eje = null; acX = 0; acY = 0;
         sobreCubo = !!(e.target && e.target.closest && e.target.closest('.tgc-cube'));
         last = { x: e.clientX, y: e.clientY, t: performance.now() };
+        largoHecho = false; clearTimeout(largoT); largoT = null;
+        if (sobreCubo && !cerroTarjeta) largoT = setTimeout(() => { // mantener 300 ms sin mover: abre el editor de la cara enfocada (si tiene chat guardado)
+          largoT = null;
+          if (!dragging || moviendo || est.cerrando) return;
+          const ef = caraEnfoque();
+          if (!ef || !leerCaras()[ef]) return;
+          largoHecho = true; abrirTarjeta(); pulsarCubo(); // el editor aparece con el pulso de agrandado (aunque el dedo siga encima)
+        }, 300);
         stage.classList.add('tgc-drag', 'tgc-pressed');
         try { stage.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
       });
@@ -10578,7 +10657,7 @@ model-response .response-container {
         if (!moviendo) {
           acX += dx; acY += dy;
           if (Math.abs(acX) + Math.abs(acY) < 3) return; // aún es un toque: no gira ni se corta la animación
-          moviendo = true; dx = acX; dy = acY;            // empieza el arrastre: lo acumulado se aplica de una vez, sin salto
+          moviendo = true; clearTimeout(largoT); largoT = null; dx = acX; dy = acY;            // empieza el arrastre: lo acumulado se aplica de una vez, sin salto
           if (anim) { cancelAnimationFrame(anim); anim = null; }
           limpiarTilt();
         }
@@ -10591,22 +10670,36 @@ model-response .response-container {
           }
           if (eje === 'x') { dy *= EJE_OTRO; vy *= EJE_OTRO; } else { dx *= EJE_OTRO; vx *= EJE_OTRO; } // el eje contrario se mueve, pero solo un poquito
         }
-        aplicarArrastre(dx, dy); render(); actualizarTitulo();
+        const gan = 1 + AJ.acel * Math.min(1, Math.hypot(vx, vy) / 1.2); // arrastre lento = preciso; rápido = un poco más de giro
+        pendX += dx * gan; pendY += dy * gan;
+        if (!rafArr) rafArr = requestAnimationFrame(pasoArrastre);
       });
       function soltar(cancelado) {
         if (!dragging) return;
         dragging = false;
+        clearTimeout(largoT); largoT = null;
+        const fueLargo = largoHecho; largoHecho = false;
         stage.classList.remove('tgc-drag', 'tgc-pressed');
-        if (!moviendo) { // fue un toque: no se mueve nada. Solo cuenta si hay una cara enfocada (si aún gira, la cara hacia la que va); en diagonal no hace nada
-          if (!cancelado && sobreCubo && !cerroTarjeta) { const cara = caraEnfoque(); if (cara) { cerrar(); const g = leerCaras()[cara]; if (g && g.u) setTimeout(() => usarCara(cara), reduce ? 0 : 600); else usarCara(cara); } } // el chat empieza a cargar cuando el cubo ya bajó (0,6 s)
+        if (!moviendo) {
+          if (fueLargo) return; // el editor ya se abrió al mantener: soltar no hace nada más // fue un toque: no se mueve nada. Solo cuenta si hay una cara enfocada (si aún gira, la cara hacia la que va); en diagonal no hace nada
+          if (!cancelado && sobreCubo && !cerroTarjeta) {
+            const cara = caraEnfoque();
+            if (cara) {
+              pulsarCubo(); // el cubo se agranda y vuelve a su tamaño
+              const g = leerCaras()[cara];
+              if (g && g.u) setTimeout(() => { if (est.cerrando) return; cerrar(); setTimeout(() => usarCara(cara), reduce ? 0 : 600); }, reduce ? 0 : 320); // con chat guardado: tras el pulso baja el cubo y el chat empieza a cargar
+              else if (usarCara(cara)) { actualizarTitulo(true); brillarTitulo(); } // cara vacía: guarda el chat y TE QUEDAS en el cubo
+            }
+          }
           return;
         }
         if (performance.now() - last.t > 120 || (BLOQUEO_EJE && !eje)) vx = vy = 0;
-        const guardado = q, tope = (v) => Math.max(-INERCIA_MAX, Math.min(INERCIA_MAX, v * INERCIA));
+        vaciarArrastre();
+        const guardado = q, tope = (v) => Math.max(-AJ.inerciaMax, Math.min(AJ.inerciaMax, v * AJ.inercia));
         aplicarArrastre(tope(vx), tope(vy));
         const recto = masCercano(q);
         q = guardado;
-        acomodar(recto, 480, 250);
+        acomodar(recto, AJ.acomodo, 250);
       }
       stage.addEventListener('pointerup', () => soltar(false));
       stage.addEventListener('pointercancel', () => soltar(true));
@@ -10614,6 +10707,7 @@ model-response .response-container {
 
       function alTeclear(e) {
         if (est.cerrando) return;
+        if (document.getElementById('tg-personalizar-backdrop')) return; // con Personalizar abierto, el teclado es del panel (Esc, flechas de los controles…)
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (tarjetaAbierta() || menuAbierto()) { cerrarTarjeta(); cerrarMenu(); } else cerrar(); return; }
         const mapa = { ArrowLeft: [0, 1, 0, -H], ArrowRight: [0, 1, 0, H], ArrowUp: [1, 0, 0, -H], ArrowDown: [1, 0, 0, H] }, m = mapa[e.key];
         if (!m || e.ctrlKey || e.altKey || e.metaKey) return;
