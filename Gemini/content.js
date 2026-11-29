@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 44; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 45; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -10616,7 +10616,7 @@ model-response .response-container {
     }, true);
 
     // ---------- mantener pulsado el botón del menú principal (200 ms): sirve también en móvil ----------
-    const SEL_MENU = 'button[aria-label="Menú principal"], button[aria-label="Main menu"]';
+    const SEL_MENU = 'button[aria-label="Menú principal"], button[aria-label="Main menu"], button[aria-label^="Abrir el menú para ver las acciones de la conversación"], button[aria-label^="Open menu for conversation actions"]'; // menú principal y los tres puntos de la conversación
     let pulsT = null, pulsX = 0, pulsY = 0, suprimirClic = 0;
     const cancelarPuls = () => { if (pulsT) { clearTimeout(pulsT); pulsT = null; } };
     const esMenu = (e) => !!(e.target && e.target.closest && e.target.closest(SEL_MENU));
