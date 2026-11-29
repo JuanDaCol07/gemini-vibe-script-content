@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 35; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 37; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,7 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
-• Nuevo cubo: pulsa Alt + Q o mantén pulsado 1 s el botón del menú principal (también en móvil) para abrirlo en medio de la pantalla con el fondo desenfocado. Gíralo con el ratón o el dedo (siempre se acomoda de frente en una cara), toca el cubo para elegir la cara (si no tiene chat guardado, guarda el chat actual en ella y te avisa; si ya tiene uno, te lleva a él sin recargar la página; la cara se comprueba al instante, aunque el cubo aún esté girando; arriba dice «Accesos Directos», encima del cubo ves el nombre del chat de la cara enfocada y debajo un botón «Editar» para sobrescribirla o eliminarla sin salir del cubo; cada cara muestra debajo de su letra el nombre de su chat o «(Vacío)»; arriba a la derecha, un botón de tres puntos abre un menú con «Menú principal» y «Personalizar»; con el cubo en diagonal, como al abrirlo, no hay cara enfocada y tocarlo no hace nada) o usa el botón de regresar de arriba a la izquierda. El cubo toma el color de tu burbuja con la claridad del control «Tono (oscuro, color, blanco)», el texto de cada cara siempre se ve derecho y detrás se ve tu fondo de pantalla: difuminado en nivel Medio y Alta, nítido en Baja. Si el fondo es un video, continúa por donde iba (sin volver al principio) y el de la página principal se pausa mientras el cubo está abierto. El botón de regresar es negro con blur.
+• Nuevo cubo: pulsa Alt + Q o mantén pulsado un instante el botón del menú principal (también en móvil) para abrirlo en medio de la pantalla con el fondo desenfocado. Gíralo con el ratón o el dedo (siempre se acomoda de frente en una cara), toca el cubo para elegir la cara (si no tiene chat guardado, guarda el chat actual en ella y te avisa; si ya tiene uno, te lleva a él sin recargar la página; la cara se comprueba al instante, aunque el cubo aún esté girando; arriba dice «Accesos Directos», encima del cubo ves el nombre del chat de la cara enfocada y debajo un botón «Editar» para sobrescribirla o eliminarla sin salir del cubo; cada cara muestra debajo de su letra el nombre de su chat o «(Vacío)»; arriba a la derecha, un botón de tres puntos abre un menú con «Menú principal» y «Personalizar»; con el cubo en diagonal, como al abrirlo, no hay cara enfocada y tocarlo no hace nada) o usa el botón de regresar de arriba a la izquierda. El cubo toma el color de tu burbuja con la claridad del control «Tono (oscuro, color, blanco)», el texto de cada cara siempre se ve derecho y detrás se ve tu fondo de pantalla: difuminado en nivel Medio y Alta, nítido en Baja. Si el fondo es un video, continúa por donde iba (sin volver al principio) y el de la página principal se pausa mientras el cubo está abierto. El botón de regresar es negro con blur.
 • El botón de contraer/expandir de las respuestas de Gemini ahora es solo la flechita, sin fondo (igual que el de tus burbujas), y tu burbuja y la respuesta quedan más cerca.
 • Arreglo en móvil: las esquinas de arriba de la burbuja de respuesta ya no se recortan (el acercamiento a tu burbuja se aplica a toda la respuesta, no a la burbuja).
 • Respuestas largas de Gemini: se contraen desde 100 px, quedan a 100 px con animación de 0,7 s, y una respuesta expandida que sale por completo de la pantalla vuelve a quedar contraída al regresar. La separación entre bloques (cada consulta con su respuesta) se ajusta con --tg-sep-bloques.
@@ -10038,7 +10038,7 @@ model-response .response-container {
 
   // ============================================================================================
   // CUBO (Alt + Q o mantener pulsado el botón del menú principal)
-  // - Pulsa Alt + Q, o mantén pulsado ~1 s el botón del menú principal (también en móvil): aparece un cubo 3D en medio de la pantalla con tu fondo de pantalla detrás (difuminado en Medio y Alta, nítido en Baja; si es un video, continúa por donde iba y el de la página se pausa mientras el cubo está abierto).
+  // - Pulsa Alt + Q, o mantén pulsado 200 ms el botón del menú principal (también en móvil): aparece un cubo 3D en medio de la pantalla con tu fondo de pantalla detrás (difuminado en Medio y Alta, nítido en Baja; si es un video, continúa por donde iba y el de la página se pausa mientras el cubo está abierto).
   // - Cubo sin estrellas: el número de cada cara se ve siempre derecho (gira de 90 en 90 grados si la cara queda volteada).
   // - Se gira con el ratón o el dedo y siempre se acomoda de frente en una cara. También con las flechas del teclado.
   // - Botón redondo de regresar arriba a la izquierda (o Escape, o Alt + Q otra vez).
@@ -10108,7 +10108,7 @@ model-response .response-container {
         '#tg-cubo .tgc-hint.tgc-off{opacity:0;}' +
         '#tg-cubo .tgc-back{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);left:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;' +
           'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
-        '#tg-cubo.tgc-baja .tgc-back{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000;}' +
+        '#tg-cubo.tgc-baja .tgc-back{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-back:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-back svg{width:22px;height:22px;display:block;}' +
         '#tg-cubo .tgc-cab{position:absolute;z-index:1;left:84px;right:84px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);height:44px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-weight:700;font-size:17px;letter-spacing:.01em;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.6);}' +
@@ -10121,24 +10121,24 @@ model-response .response-container {
         '#tg-cubo .tgc-titulo-s{margin-top:2px;font-size:12px;opacity:.85;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
         '#tg-cubo .tgc-editar{position:absolute;z-index:2;left:50%;top:calc(50% + var(--size) / 2 * 1.3 + 16px);transform:translateX(-50%);height:44px;padding:0 22px;border-radius:22px;transition:opacity .22s ease;' +
           'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;}' +
-        '#tg-cubo.tgc-baja .tgc-editar{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000;}' +
+        '#tg-cubo.tgc-baja .tgc-editar{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-editar:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-tarjeta{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translate(-50%,16px);opacity:0;pointer-events:none;padding:8px;border-radius:20px;display:flex;flex-direction:column;gap:6px;' +
           'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .2s ease,transform .2s ease;}' +
         '#tg-cubo .tgc-tarjeta.tgc-abierta{opacity:1;transform:translate(-50%,0);pointer-events:auto;}' +
-        '#tg-cubo.tgc-baja .tgc-tarjeta{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;}' +
+        '#tg-cubo.tgc-baja .tgc-tarjeta{background:rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;}' +
         '#tg-cubo .tgc-op{appearance:none;-webkit-appearance:none;border:0;background:rgba(255,255,255,.08);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px 16px;border-radius:14px;cursor:pointer;text-align:center;white-space:normal;overflow-wrap:anywhere;}' +
         '#tg-cubo .tgc-op:hover{background:rgba(255,255,255,.16);}' +
         '#tg-cubo .tgc-op.tgc-peligro{color:#ff6b6b;}' +
         '#tg-cubo .tgc-mas{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);right:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;' +
           'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
-        '#tg-cubo.tgc-baja .tgc-mas{backdrop-filter:none;-webkit-backdrop-filter:none;background:#000;}' +
+        '#tg-cubo.tgc-baja .tgc-mas{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-mas:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-mas svg{width:22px;height:22px;display:block;}' +
         '#tg-cubo .tgc-menu{position:absolute;z-index:4;right:14px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 64px);min-width:210px;padding:6px;border-radius:16px;display:flex;flex-direction:column;gap:2px;transform-origin:100% 0;transform:scale(.92);opacity:0;pointer-events:none;' +
           'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .16s ease,transform .16s ease;}' +
         '#tg-cubo .tgc-menu.tgc-abierto{opacity:1;transform:none;pointer-events:auto;}' +
-        '#tg-cubo.tgc-baja .tgc-menu{background:#000;backdrop-filter:none;-webkit-backdrop-filter:none;}' +
+        '#tg-cubo.tgc-baja .tgc-menu{background:rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;}' +
         '#tg-cubo .tgc-mi{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;cursor:pointer;text-align:left;}' +
         '#tg-cubo .tgc-mi:hover{background:rgba(255,255,255,.12);}' +
         '#tg-cubo .tgc-mi svg{width:22px;height:22px;flex:none;display:block;}' +
@@ -10308,7 +10308,7 @@ model-response .response-container {
       if (nivelBlur === 'baja') root.classList.add('tgc-baja'); else root.classList.add(nivelBlur === 'media' ? 'tgc-media' : 'tgc-alta');
       // el cubo toma el color de tu burbuja y su claridad sigue el slider "Tono (oscuro, color, blanco)" de Personalizar (burbujaL: 12 oscuro … 50 color … 96 blanco)
       const bh = burbuja.h, bs = burbuja.s, bl = burbujaL(burbuja);
-      const alfaCubo = nivelBlur === 'alta' ? 0.65 : 1; // solo Alta es semitransparente (Media y Baja: sólido) // transparencia de las caras (Baja: sólido)
+      const alfaCubo = nivelBlur === 'baja' ? 1 : 0.65; // Media y Alta semitransparentes; Baja: caras sólidas
       root.style.setProperty('--tgc-c1', 'hsla(' + bh + ',' + bs + '%,' + bl.toFixed(1) + '%,' + alfaCubo + ')');
       root.style.setProperty('--tgc-c2', 'hsla(' + bh + ',' + bs + '%,' + Math.max(4, bl * 0.62).toFixed(1) + '%,' + alfaCubo + ')');
       root.style.setProperty('--edge', 'hsl(' + bh + ',' + bs + '%,' + Math.min(98, bl + 22).toFixed(1) + '%)');
@@ -10394,10 +10394,10 @@ model-response .response-container {
       // sombra: la luz viene de arriba a la izquierda; cada cara se oscurece según hacia dónde mira (las de la derecha quedan más oscuras) y cambia al girar
       const LUZ = norm([-0.45, -0.6, 0.66, 0]).slice(0, 3);
       function sombrear() {
-        const base = nivelBlur === 'alta' ? 0 : 0.1;
+        const base = nivelBlur === 'baja' ? 0.1 : 0;
         for (let i = 0; i < 6; i++) {
           const n = rotarVec(q, NORMALES[i]), d = n[0] * LUZ[0] + n[1] * LUZ[1] + n[2] * LUZ[2];
-          const a = Math.min(0.55, Math.max(0, (0.7 - d) * 0.38) + base); // base = 10 % de oscuridad en todas las caras (en Alta no lleva tinte)
+          const a = Math.min(0.55, Math.max(0, (0.7 - d) * 0.38) + base); // base = 10 % de oscuridad en todas las caras (en Media y Alta no lleva tinte)
           if (Math.abs(a - sombVal[i]) < 0.008) continue;
           sombVal[i] = a; somb[i].style.opacity = a.toFixed(3);
         }
@@ -10584,7 +10584,7 @@ model-response .response-container {
       }
     }, true);
 
-    // ---------- mantener pulsado el botón del menú principal (≈1 s): sirve también en móvil ----------
+    // ---------- mantener pulsado el botón del menú principal (200 ms): sirve también en móvil ----------
     const SEL_MENU = 'button[aria-label="Menú principal"], button[aria-label="Main menu"]';
     let pulsT = null, pulsX = 0, pulsY = 0, suprimirClic = 0;
     const cancelarPuls = () => { if (pulsT) { clearTimeout(pulsT); pulsT = null; } };
@@ -10593,7 +10593,7 @@ model-response .response-container {
       if (e.button || abierto || pantallaBloqueada || !esMenu(e)) return;
       cancelarPuls();
       pulsX = e.clientX; pulsY = e.clientY;
-      pulsT = setTimeout(() => { pulsT = null; suprimirClic = performance.now() + 1000; abrir(); }, 1000);
+      pulsT = setTimeout(() => { pulsT = null; suprimirClic = performance.now() + 1000; abrir(); }, 200);
     }, true);
     document.addEventListener('pointermove', (e) => { if (pulsT && Math.hypot(e.clientX - pulsX, e.clientY - pulsY) > 10) cancelarPuls(); }, true);
     document.addEventListener('pointerup', cancelarPuls, true);
@@ -10602,11 +10602,11 @@ model-response .response-container {
       if (performance.now() < suprimirClic && esMenu(e)) { e.preventDefault(); e.stopImmediatePropagation(); suprimirClic = 0; }
     }, true);
     document.addEventListener('contextmenu', (e) => { if ((pulsT || performance.now() < suprimirClic) && esMenu(e)) e.preventDefault(); }, true);
-    // desde Dart (al sacudir el teléfono): espera de 500 ms entre sacudidas y vibración corta cuando el cubo realmente se abre
+    // desde Dart (al sacudir el teléfono): espera de 1 s entre sacudidas y vibración corta cuando el cubo realmente se abre
     let ultimaSacudidaCubo = -1e9;
     window.tgAbrirCubo = function () {
       const ahora = performance.now();
-      if (ahora - ultimaSacudidaCubo < 500) return;       // cooldown de 500 ms
+      if (ahora - ultimaSacudidaCubo < 1000) return;      // cooldown de 1 s
       if (abierto || pantallaBloqueada) return;           // ya abierto o con la pantalla de bloqueo: ni abre ni vibra
       ultimaSacudidaCubo = ahora;
       try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) { /* sin vibración */ }
