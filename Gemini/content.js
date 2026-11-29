@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 45; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 47; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -10151,6 +10151,16 @@ model-response .response-container {
         '#tg-cubo .tgc-mi:hover{background:rgba(255,255,255,.12);}' +
         '#tg-cubo .tgc-mi svg{width:22px;height:22px;flex:none;display:block;}' +
         '#tg-cubo.tgc-off .tgc-cab,#tg-cubo.tgc-off .tgc-titulo,#tg-cubo.tgc-off .tgc-editar,#tg-cubo.tgc-off .tgc-tarjeta,#tg-cubo.tgc-off .tgc-nav,#tg-cubo.tgc-off .tgc-menu{opacity:0;}' +
+        // conversaciones guardadas: botón con cubo isométrico (debajo de los tres puntos), su globo de diálogo y su menú
+        '#tg-cubo .tgc-mas.tgc-guard{top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 66px);transition:opacity .3s ease;}' +
+        '#tg-cubo .tgc-globo{position:absolute;z-index:2;right:68px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 66px);width:max-content;max-width:min(240px,calc(100% - 82px));min-height:44px;padding:6px 14px;border:0;border-radius:18px;line-height:1.3;text-align:center;background:#fff;color:#111;font:600 13px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:opacity .2s ease;}' +
+        '#tg-cubo .tgc-globo::after{content:"";position:absolute;right:-6px;top:calc(50% - 6px);border-left:7px solid #fff;border-top:6px solid transparent;border-bottom:6px solid transparent;}' +
+        '#tg-cubo .tgc-globo.tgc-oculto,#tg-cubo.tgc-off .tgc-globo{opacity:0;pointer-events:none;}' +
+        '#tg-cubo .tgc-menu.tgc-lista{top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 118px);width:min(280px,calc(100% - 28px));max-height:calc(100% - 220px);overflow-y:auto;touch-action:pan-y;}' +
+        '#tg-cubo .tgc-lista .tgc-mi{flex:none;}' +
+        '#tg-cubo .tgc-letra{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(255,255,255,.18);font-weight:800;}' +
+        '#tg-cubo .tgc-lista .tgc-txt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
+        '#tg-cubo .tgc-vacio{padding:12px 14px;color:#fff;font:500 14px system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;}' +
         // salida: el cubo baja girando como engranaje hacia la izquierda; los botones de arriba y el resto se desvanecen
         '#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab{transition:opacity .3s ease;}' +
         '#tg-cubo.tgc-off .tgc-back,#tg-cubo.tgc-off .tgc-mas{opacity:0;pointer-events:none;}' +
@@ -10371,6 +10381,18 @@ model-response .response-container {
       const menu = document.createElement('div'); menu.className = 'tgc-menu'; menu.setAttribute('role', 'menu');
       const itemMenu = (ico, texto) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-mi'; b.setAttribute('role', 'menuitem'); b.appendChild(iconoSvg(ico)); const t = document.createElement('span'); t.textContent = texto; b.appendChild(t); menu.appendChild(b); return b; };
       const miCasa = itemMenu(ICO_CASA, 'Menú principal'), miPers = itemMenu(ICO_BROCHA, 'Personalizar');
+      const guard = document.createElement('button'); guard.type = 'button'; guard.className = 'tgc-mas tgc-guard'; guard.setAttribute('aria-label', 'Conversaciones guardadas'); guard.setAttribute('aria-haspopup', 'menu');
+      guard.appendChild(iconoSvg('M12 2l9 5-9 5-9-5zM2.5 8.6l8.5 4.8V22l-8.5-4.8zM21.5 8.6L13 13.4V22l8.5-4.8z')); // cubo isométrico
+      const globo = document.createElement('button'); globo.type = 'button'; globo.className = 'tgc-globo'; globo.textContent = 'Mira todas tus conversaciones guardadas aquí en el acceso';
+      const lista = document.createElement('div'); lista.className = 'tgc-menu tgc-lista'; lista.setAttribute('role', 'menu');
+      root.appendChild(guard); root.appendChild(lista);
+      // el globo sale una sola vez en la vida (queda anotado en localStorage) y se va a los 5 s
+      let globoVisto = false;
+      try { globoVisto = localStorage.getItem('tgCuboGloboVisto') === '1'; localStorage.setItem('tgCuboGloboVisto', '1'); } catch (e) { /* sin localStorage */ }
+      if (!globoVisto) {
+        root.appendChild(globo);
+        setTimeout(() => { globo.classList.add('tgc-oculto'); setTimeout(() => globo.remove(), 250); }, 5000);
+      }
       root.appendChild(stage); root.appendChild(nav); root.appendChild(cab); root.appendChild(titulo); root.appendChild(volver); root.appendChild(mas); root.appendChild(editar); root.appendChild(tarjeta); root.appendChild(menu);
       // detrás del cubo se ve solo tu fondo de pantalla (imagen o video): difuminado en Medio y Alta, nítido en Baja
       const fondo = document.createElement('div'); fondo.className = 'tgc-fondo';
@@ -10497,9 +10519,25 @@ model-response .response-container {
       editar.addEventListener('click', () => { if (est.cerrando) return; if (tarjetaAbierta()) cerrarTarjeta(); else abrirTarjeta(); });
       opSobre.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et) return; cerrarTarjeta(); guardarEnCara(et); actualizarTitulo(true); }); // te quedas en el cubo
       opBorrar.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et) return; cerrarTarjeta(); eliminarCara(et); actualizarTitulo(true); });
-      const menuAbierto = () => menu.classList.contains('tgc-abierto');
-      const cerrarMenu = () => menu.classList.remove('tgc-abierto');
-      mas.addEventListener('click', () => { if (est.cerrando) return; if (menuAbierto()) cerrarMenu(); else { cerrarTarjeta(); menu.classList.add('tgc-abierto'); } });
+      const menuAbierto = () => menu.classList.contains('tgc-abierto') || lista.classList.contains('tgc-abierto');
+      const cerrarMenu = () => { menu.classList.remove('tgc-abierto'); lista.classList.remove('tgc-abierto'); };
+      function alternarLista() {
+        if (est.cerrando) return;
+        if (lista.classList.contains('tgc-abierto')) { cerrarMenu(); return; }
+        cerrarTarjeta(); cerrarMenu();
+        lista.textContent = '';
+        const todas = leerCaras();
+        ['A', 'B', '1', '2', '3', '4'].filter((et) => todas[et]).forEach((et) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-mi'; b.setAttribute('role', 'menuitem');
+          const l = document.createElement('span'); l.className = 'tgc-letra'; l.textContent = et;
+          const t = document.createElement('span'); t.className = 'tgc-txt'; t.textContent = todas[et].t || 'Chat guardado';
+          b.appendChild(l); b.appendChild(t); b.addEventListener('click', () => irACara(et)); lista.appendChild(b);
+        });
+        if (!lista.firstChild) { const v = document.createElement('div'); v.className = 'tgc-vacio'; v.textContent = 'Aún no hay conversaciones guardadas'; lista.appendChild(v); }
+        lista.classList.add('tgc-abierto'); globo.remove();
+      }
+      guard.addEventListener('click', alternarLista); globo.addEventListener('click', alternarLista);
+      mas.addEventListener('click', () => { if (est.cerrando) return; if (menu.classList.contains('tgc-abierto')) cerrarMenu(); else { cerrarTarjeta(); cerrarMenu(); menu.classList.add('tgc-abierto'); } });
       miCasa.addEventListener('click', () => { if (est.cerrando) return; cerrar(); irAlMenuPrincipal(); });
       miPers.addEventListener('click', () => { if (est.cerrando) return; cerrar(); try { abrirPanelPersonalizar(); } catch (e) { console.warn('[tg] no se pudo abrir Personalizar:', e); } });
 
