@@ -10133,6 +10133,25 @@ model-response .response-container {
         '#tg-cubo .tgc-peg-rot{right:-15px;top:-15px;cursor:grab;}' + // rotar: esquina superior derecha
  // reescalar: esquina inferior derecha
         '@keyframes tgc-herr{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:scale(1);}}' +
+        // con la hoja de «mover» abierta, el cubo vuelve a recibir toques (para girarlo y confirmar) y las pegatinas no
+        '#tg-cubo.tgc-mover .tgc-hit{pointer-events:auto;}#tg-cubo.tgc-mover .tgc-peg{pointer-events:none;}' +
+        '#tg-cubo.tgc-mover{--tgc-res:calc(450px + var(--tgc-st) + env(safe-area-inset-bottom,0px));}' + // deja sitio al título de 3 líneas y a la hoja de abajo
+        // MOVER O INTERCAMBIAR: la tarjeta baja y se oscurece, y encima sale una hoja estilo iOS (3 caras a la vista, el resto con scroll, y «Cancelar» aparte)
+        '#tg-cubo .tgc-tarjeta{transition:opacity .2s ease,transform .25s ease,filter .25s ease;}' +
+        '#tg-cubo .tgc-tarjeta.tgc-sub{transform:translate(-50%,26px) scale(.95);filter:brightness(.4);pointer-events:none;}' +
+        '#tg-cubo .tgc-hoja{position:absolute;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translate(-50%,24px);opacity:0;pointer-events:none;display:flex;flex-direction:column;gap:8px;color:#fff;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif;transition:opacity .22s ease,transform .25s ease;}' +
+        '#tg-cubo .tgc-hoja.tgc-hoja-on{opacity:1;transform:translate(-50%,0);pointer-events:auto;}' +
+        '#tg-cubo .tgc-hoja-caja,#tg-cubo .tgc-hoja-cancel{border-radius:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);overflow:hidden;}' +
+        '#tg-cubo.tgc-baja .tgc-hoja-caja,#tg-cubo.tgc-baja .tgc-hoja-cancel{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.8);}' +
+        '#tg-cubo .tgc-hoja-lista{max-height:calc(var(--tgc-fila,44px) * 3.4);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;}' + // 3 filas a la vista (+ un asomo de la siguiente para que se note el scroll)
+        '#tg-cubo .tgc-hoja-op{display:flex;align-items:center;gap:12px;width:100%;height:var(--tgc-fila,44px);padding:0 16px;appearance:none;-webkit-appearance:none;border:0;border-top:1px solid rgba(255,255,255,.14);background:transparent;color:#fff;font:400 16px system-ui,-apple-system,\"Segoe UI\",sans-serif;text-align:left;cursor:pointer;}' +
+        '#tg-cubo .tgc-hoja-op:first-child{border-top:0;}#tg-cubo .tgc-hoja-op:hover{background:rgba(255,255,255,.1);}#tg-cubo .tgc-hoja-op.tgc-hoja-act{background:rgba(255,255,255,.18);}' +
+        '#tg-cubo .tgc-hoja-l{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);font-weight:700;font-size:14px;}' +
+        '#tg-cubo .tgc-hoja-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92;}' +
+        '#tg-cubo .tgc-hoja-cancel{display:block;width:100%;height:46px;padding:0;appearance:none;-webkit-appearance:none;color:#fff;font:600 16px system-ui,-apple-system,\"Segoe UI\",sans-serif;cursor:pointer;}#tg-cubo .tgc-hoja-cancel:hover{background-color:rgba(40,40,40,.7);}' +
+        // título del modo mover: subtítulo largo (hasta 3 líneas) y una pista más abajo, justo antes del cubo
+        '#tg-cubo .tgc-titulo-s.tgc-largo{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;text-align:center;font-size:13px;opacity:.92;}' +
+        '#tg-cubo .tgc-titulo-u{margin-top:8px;padding:5px 14px;border-radius:14px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.22);font-size:13px;font-weight:600;max-width:100%;text-align:center;overflow-wrap:anywhere;}' +
         '#tg-cubo .tgc-enter{pointer-events:none;}' + // el cubo no recibe toques: el pulso y el mantener pulsado los recibe el botón invisible de abajo
         '#tg-cubo .tgc-hit{position:absolute;z-index:1;left:50%;top:50%;width:calc(var(--size) * .9);height:calc(var(--size) * .9);transform:translate(-50%,-50%);appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:transparent;outline:none;cursor:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;}' + // botón INVISIBLE grande en medio del cubo
         '#tg-cubo .tgc-enter{transform-style:preserve-3d;animation:tgc-rise 1.8s;}' +
@@ -10213,7 +10232,17 @@ model-response .response-container {
         '#tg-cubo .tgc-dlg-m{margin-top:6px;font-size:13px;line-height:1.35;opacity:.85;}' +
         '#tg-cubo .tgc-dlg-b{display:block;width:100%;appearance:none;-webkit-appearance:none;border:0;border-top:1px solid rgba(255,255,255,.16);background:transparent;color:inherit;font:400 17px system-ui,-apple-system,"Segoe UI",sans-serif;padding:13px 12px;cursor:pointer;}' +
         '#tg-cubo .tgc-dlg-b:hover,#tg-cubo .tgc-dlg-b:focus-visible{background:rgba(255,255,255,.1);outline:0;}' +
-        '#tg-cubo .tgc-dlg-b.tgc-dlg-peligro{color:#ff6b6b;}#tg-cubo .tgc-dlg-b.tgc-dlg-cancel{font-weight:600;}' +
+        '#tg-cubo .tgc-dlg-b.tgc-dlg-peligro{color:#ff6b6b;}#tg-cubo .tgc-dlg-b.tgc-dlg-cancel{font-weight:600;}#tg-cubo .tgc-dlg-b:disabled{opacity:.45;cursor:default;}' +
+        // vista previa 3D del cubo que se va a importar (gira sola; se puede arrastrar para girarla)
+        '#tg-cubo .tgc-prev{position:relative;height:176px;margin:6px 0 2px;perspective:620px;touch-action:none;cursor:grab;display:grid;place-items:center;}' +
+        '#tg-cubo .tgc-prev:active{cursor:grabbing;}' +
+        '#tg-cubo .tgc-prev-cubo{--ps:112px;position:relative;width:var(--ps);height:var(--ps);transform-style:preserve-3d;}' +
+        '#tg-cubo .tgc-prev-f{position:absolute;inset:0;overflow:hidden;box-sizing:border-box;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1px solid var(--edge,#8fb4ff);background:linear-gradient(135deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62));display:grid;place-content:center;justify-items:center;text-align:center;color:var(--tgc-txt,#fff);}' +
+        '#tg-cubo .tgc-pf0{transform:rotateY(0deg) translateZ(calc(var(--ps) / 2));}#tg-cubo .tgc-pf1{transform:rotateY(90deg) translateZ(calc(var(--ps) / 2));}#tg-cubo .tgc-pf2{transform:rotateY(180deg) translateZ(calc(var(--ps) / 2));}' +
+        '#tg-cubo .tgc-pf3{transform:rotateY(-90deg) translateZ(calc(var(--ps) / 2));}#tg-cubo .tgc-pf4{transform:rotateX(90deg) translateZ(calc(var(--ps) / 2));}#tg-cubo .tgc-pf5{transform:rotateX(-90deg) translateZ(calc(var(--ps) / 2));}' +
+        '#tg-cubo .tgc-prev-l{font-weight:800;font-size:calc(var(--ps) * .42);line-height:1;}' +
+        '#tg-cubo .tgc-prev-n{margin-top:4px;padding:0 6px;max-width:100%;font-size:calc(var(--ps) * .1);font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}' +
+        '#tg-cubo .tgc-prev-p{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));}#tg-cubo .tgc-prev-p img{display:block;width:100%;height:auto;pointer-events:none;}' +
         '#tg-cubo .tgc-mas{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);right:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;' +
           'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
         '#tg-cubo.tgc-baja .tgc-mas{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
@@ -10248,7 +10277,7 @@ model-response .response-container {
         // ventana baja (p. ej. un cuadrito 1:1): se compacta la interfaz para que nada se salga (el tamaño del cubo ya se ajusta solo al alto, ver --tgc-cap)
         '@media (max-height:560px){#tg-cubo{--tgc-res:calc(270px + var(--tgc-st) + env(safe-area-inset-bottom,0px));}' +
           '#tg-cubo .tgc-titulo-t{font-size:16px;}#tg-cubo .tgc-titulo-s{font-size:11px;}' +
-          '#tg-cubo .tgc-editar{height:38px;padding:0 18px;font-size:14px;border-radius:19px;}#tg-cubo .tgc-op{padding:10px 14px;font-size:14px;}#tg-cubo .tgc-dlg-cuerpo{padding:14px 16px 12px;}#tg-cubo .tgc-dlg-b{padding:10px 12px;font-size:16px;}' +
+          '#tg-cubo .tgc-editar{height:38px;padding:0 18px;font-size:14px;border-radius:19px;}#tg-cubo .tgc-op{padding:10px 14px;font-size:14px;}#tg-cubo{--tgc-fila:40px;}#tg-cubo .tgc-prev{height:128px;}#tg-cubo .tgc-prev-cubo{--ps:80px;}#tg-cubo .tgc-dlg-cuerpo{padding:14px 16px 12px;}#tg-cubo .tgc-dlg-b{padding:10px 12px;font-size:16px;}' +
           '#tg-cubo .tgc-nav{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px;border-radius:26px;}' +
           '#tg-cubo .tgc-nb{height:36px;border-radius:18px;font-size:16px;}' +
           '#tg-cubo .tgc-sel{left:5px;top:5px;height:36px;border-radius:18px;width:calc((100% - 30px) / 6);}' +
@@ -10273,6 +10302,9 @@ model-response .response-container {
     }
     const ICO_PUNTOS = 'M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z';
     const ICO_CASA = 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z';
+    const ICO_CUBO = 'M12 2l9 5-9 5-9-5zM2.5 8.6l8.5 4.8V22l-8.5-4.8zM21.5 8.6L13 13.4V22l8.5-4.8z';
+    const ICO_EXPORTAR = 'M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z';
+    const ICO_IMPORTAR = 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z';
     const ICO_BROCHA = 'M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3zm13.71-9.37l-1.34-1.34c-.39-.39-1.02-.39-1.41 0L9 12.25 11.75 15l8.96-8.96c.39-.39.39-1.02 0-1.41z';
 
     // ---------- cuaterniones [x, y, z, w] ----------
@@ -10388,6 +10420,83 @@ model-response .response-container {
       avisoCubo('Se ha guardado ' + nombre + ' en la cara ' + et + ' del cubo');
       return true;
     }
+    // ---- ARCHIVO .gvc (exportar / importar el cubo entero) ----
+    // Texto: «GVC1:<gz|js>:<crc32 en hex>:<base64>». El base64 es un JSON (comprimido con gzip si el navegador puede) con { formato, version, creado, caras, huerfanas, pegatinas }.
+    // `pegatinas` guarda cada imagen/GIF en base64, así que el archivo lleva TODO: accesos directos (chats), pegatinas y sus imágenes. Se descodifica con decodificarGVC().
+    const GVC_TIPOS = ['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif', 'image/bmp', 'image/svg+xml'];
+    const GVC_MAX_PEG = 12, GVC_PESO = 8 * 1024 * 1024, GVC_MAX_ARCHIVO = 160 * 1024 * 1024;
+    const GVC_TABLA = (function () { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+    function gvcCrc32(bytes) { let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = GVC_TABLA[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+    function bytesABase64(bytes) { let r = ''; const CH = 0x8000; for (let i = 0; i < bytes.length; i += CH) r += String.fromCharCode.apply(null, bytes.subarray(i, i + CH)); return btoa(r); }
+    function base64ABytes(b64) { const bin = atob(b64), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+    function blobABase64(blob) { return new Promise((ok, fallo) => { const r = new FileReader(); r.onload = () => { const t = String(r.result); ok(t.slice(t.indexOf(',') + 1)); }; r.onerror = () => fallo(r.error); r.readAsDataURL(blob); }); }
+    async function gvcFlujo(flujo, bytes) { const w = flujo.writable.getWriter(); w.write(bytes); w.close(); return new Uint8Array(await new Response(flujo.readable).arrayBuffer()); }
+    async function codificarGVC(datos) {
+      let bytes = new TextEncoder().encode(JSON.stringify(datos)), modo = 'js';
+      if (typeof CompressionStream === 'function') { try { bytes = await gvcFlujo(new CompressionStream('gzip'), bytes); modo = 'gz'; } catch (e) { bytes = new TextEncoder().encode(JSON.stringify(datos)); modo = 'js'; } }
+      return 'GVC1:' + modo + ':' + gvcCrc32(bytes).toString(16).padStart(8, '0') + ':' + bytesABase64(bytes);
+    }
+    async function decodificarGVC(texto) {
+      const t = String(texto).replace(/^\uFEFF/, '').trim();
+      const p1 = t.indexOf(':'), p2 = t.indexOf(':', p1 + 1), p3 = t.indexOf(':', p2 + 1);
+      if (p1 !== 4 || t.slice(0, 4) !== 'GVC1' || p2 < 0 || p3 < 0) throw new Error('cabecera');
+      const modo = t.slice(p1 + 1, p2), suma = t.slice(p2 + 1, p3);
+      let bytes = base64ABytes(t.slice(p3 + 1).replace(/\s+/g, ''));
+      if (gvcCrc32(bytes).toString(16).padStart(8, '0') !== suma) throw new Error('corrupto');
+      if (modo === 'gz') { if (typeof DecompressionStream !== 'function') throw new Error('sin-gzip'); bytes = await gvcFlujo(new DecompressionStream('gzip'), bytes); }
+      else if (modo !== 'js') throw new Error('modo');
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+    // comprueba y limpia lo que trae el archivo (no se fía de nada): devuelve { caras, huerfanas, pegatinas: { id: { blob } } }
+    function validarGVC(d) {
+      if (!d || typeof d !== 'object' || d.formato !== 'gemini-vibes-cubo') throw new Error('formato');
+      if (!(+d.version >= 1) || +d.version > 1) throw new Error('version');
+      const num = (v, a, b, def) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : def; };
+      const src = (d.pegatinas && typeof d.pegatinas === 'object') ? d.pegatinas : {}, todas = {};
+      Object.keys(src).forEach((id) => {
+        const pg = src[id];
+        if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || !pg || typeof pg.datos !== 'string' || GVC_TIPOS.indexOf(pg.tipo) < 0) return;
+        let bytes; try { bytes = base64ABytes(pg.datos); } catch (e) { return; }
+        if (!bytes.length || bytes.length > GVC_PESO) return;
+        todas[id] = new Blob([bytes], { type: pg.tipo });
+      });
+      const lista = (l) => (Array.isArray(l) ? l : []).filter((sp) => sp && typeof sp.i === 'string' && todas[sp.i]).slice(0, GVC_MAX_PEG).map((sp) => ({ i: sp.i, x: num(sp.x, 0, 1, 0.5), y: num(sp.y, 0, 1, 0.5), w: num(sp.w, 0.08, 1, 0.38), r: num(sp.r, -180, 180, 0) }));
+      const sc = (d.caras && typeof d.caras === 'object') ? d.caras : {}, so = (d.huerfanas && typeof d.huerfanas === 'object') ? d.huerfanas : {};
+      const caras = {}, huerfanas = {}, usadas = {};
+      ETIQUETAS.forEach((et) => {
+        const r = sc[et];
+        if (r && typeof r === 'object' && typeof r.u === 'string' && r.u.length <= 2000 && r.u.charAt(0) === '/' && r.u.charAt(1) !== '/') { // solo rutas de esta misma página
+          const c = { u: r.u, t: String(r.t == null ? '' : r.t).slice(0, 200), f: num(r.f, 0, 8.64e15, Date.now()) };
+          const l = lista(r.s); if (l.length) { c.s = l; l.forEach((sp) => { usadas[sp.i] = 1; }); }
+          caras[et] = c;
+        }
+        const o = so[et];
+        if (o && typeof o === 'object') { const l = lista(o.s); if (l.length) { huerfanas[et] = { s: l }; l.forEach((sp) => { usadas[sp.i] = 1; }); } }
+      });
+      if (!Object.keys(caras).length && !Object.keys(huerfanas).length) throw new Error('vacio');
+      const pegatinas = {}; Object.keys(usadas).forEach((id) => { pegatinas[id] = { blob: todas[id] }; });
+      return { caras: caras, huerfanas: huerfanas, pegatinas: pegatinas };
+    }
+    // entrega el archivo: 1) app con el manejador 'guardarArchivoCubo' (nombre, base64) → true; 2) compartir como archivo (móvil); 3) descarga normal
+    async function entregarArchivoGVC(nombre, texto) {
+      const fl = window.flutter_inappwebview;
+      if (ES_APP_FLUTTER && fl && fl.callHandler) { try { const r = await fl.callHandler('guardarArchivoCubo', nombre, bytesABase64(new TextEncoder().encode(texto))); if (r === true) return 'app'; } catch (e) { /* sin manejador */ } }
+      const blob = new Blob([texto], { type: 'application/octet-stream' });
+      if (ES_APP_FLUTTER) { try { const f = new File([blob], nombre, { type: 'application/octet-stream' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nombre }); return 'compartido'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancelado'; } }
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = nombre; a.style.display = 'none'; (document.body || document.documentElement).appendChild(a); a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
+      return 'descarga';
+    }
+    function intercambiarCaras(a, b) { // intercambia TODO lo de dos caras: el acceso directo con sus pegatinas (si una está vacía, es un «mover»); lo mismo con las pegatinas que quedaron en una cara vacía
+      const c = Object.assign({}, leerCaras()); c._o = Object.assign({}, c._o);
+      const ra = c[a], rb = c[b], oa = c._o[a], ob = c._o[b];
+      if (rb) c[a] = rb; else delete c[a];
+      if (ra) c[b] = ra; else delete c[b];
+      if (ob) c._o[a] = ob; else delete c._o[a];
+      if (oa) c._o[b] = oa; else delete c._o[b];
+      guardarCaras(c);
+    }
     function eliminarCara(et, limpiarPeg) { // limpiarPeg: también se borran las pegatinas; si no, se quedan en la cara
       const c = Object.assign({}, leerCaras());
       if (!c[et]) return;
@@ -10493,19 +10602,25 @@ model-response .response-container {
       const titulo = document.createElement('div'); titulo.className = 'tgc-titulo tgc-oculto';
       const tTxt = document.createElement('div'); tTxt.className = 'tgc-titulo-t';
       const tSub = document.createElement('div'); tSub.className = 'tgc-titulo-s';
-      const tCont = document.createElement('div'); tCont.className = 'tgc-titulo-c'; tCont.appendChild(tTxt); tCont.appendChild(tSub); titulo.appendChild(tCont);
+      const tHint = document.createElement('div'); tHint.className = 'tgc-titulo-u'; tHint.style.display = 'none'; // pista del modo mover (antes del cubo, debajo de título y subtítulo)
+      const tCont = document.createElement('div'); tCont.className = 'tgc-titulo-c'; tCont.appendChild(tTxt); tCont.appendChild(tSub); tCont.appendChild(tHint); titulo.appendChild(tCont);
       const cab = document.createElement('div'); cab.className = 'tgc-cab'; cab.textContent = 'Accesos Directos'; // encabezado fijo de arriba
       const editar = document.createElement('button'); editar.type = 'button'; editar.className = 'tgc-editar'; editar.textContent = 'Editar'; editar.style.display = 'none';
       const tarjeta = document.createElement('div'); tarjeta.className = 'tgc-tarjeta';
       const opSobre = document.createElement('button'); opSobre.type = 'button'; opSobre.className = 'tgc-op';
       const opBorrar = document.createElement('button'); opBorrar.type = 'button'; opBorrar.className = 'tgc-op tgc-peligro'; opBorrar.textContent = 'Eliminar acceso directo';
       const opPeg = document.createElement('button'); opPeg.type = 'button'; opPeg.className = 'tgc-op'; opPeg.textContent = 'Añadir pegatinas';
-      tarjeta.appendChild(opSobre); tarjeta.appendChild(opPeg); tarjeta.appendChild(opBorrar);
+      const opMover = document.createElement('button'); opMover.type = 'button'; opMover.className = 'tgc-op'; opMover.textContent = 'Mover o intercambiar acceso directo';
+      tarjeta.appendChild(opSobre); tarjeta.appendChild(opPeg); tarjeta.appendChild(opMover); tarjeta.appendChild(opBorrar);
       // botón de tres puntos (arriba a la derecha) con un menú contextual: «Menú principal» y «Personalizar»
       const mas = document.createElement('button'); mas.type = 'button'; mas.className = 'tgc-mas'; mas.setAttribute('aria-label', 'Más opciones'); mas.setAttribute('aria-haspopup', 'menu'); mas.appendChild(iconoSvg(ICO_PUNTOS));
       const menu = document.createElement('div'); menu.className = 'tgc-menu'; menu.setAttribute('role', 'menu');
       const itemMenu = (ico, texto) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-mi'; b.setAttribute('role', 'menuitem'); b.appendChild(iconoSvg(ico)); const t = document.createElement('span'); t.textContent = texto; b.appendChild(t); menu.appendChild(b); return b; };
-      const miCasa = itemMenu(ICO_CASA, 'Menú principal'), miPers = itemMenu(ICO_BROCHA, 'Personalizar');
+      const miCasa = itemMenu(ICO_CASA, 'Menú principal'), miPers = itemMenu(ICO_BROCHA, 'Personalizar'), miCubo = itemMenu(ICO_CUBO, 'Cubo');
+      // «Cubo» abre otro menú contextual con «Exportar Cubo» e «Importar Cubo» (archivo .gvc)
+      const menuCubo = document.createElement('div'); menuCubo.className = 'tgc-menu'; menuCubo.setAttribute('role', 'menu');
+      const itemCubo = (ico, texto) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-mi'; b.setAttribute('role', 'menuitem'); b.appendChild(iconoSvg(ico)); const t = document.createElement('span'); t.textContent = texto; b.appendChild(t); menuCubo.appendChild(b); return b; };
+      const miExp = itemCubo(ICO_EXPORTAR, 'Exportar Cubo'), miImp = itemCubo(ICO_IMPORTAR, 'Importar Cubo');
       const guard = document.createElement('button'); guard.type = 'button'; guard.className = 'tgc-mas tgc-guard'; guard.setAttribute('aria-label', 'Conversaciones guardadas'); guard.setAttribute('aria-haspopup', 'menu');
       guard.appendChild(iconoSvg('M12 2l9 5-9 5-9-5zM2.5 8.6l8.5 4.8V22l-8.5-4.8zM21.5 8.6L13 13.4V22l8.5-4.8z')); // cubo isométrico
       const globo = document.createElement('button'); globo.type = 'button'; globo.className = 'tgc-globo'; globo.textContent = 'Mira todas tus conversaciones guardadas aquí en el acceso';
@@ -10518,7 +10633,7 @@ model-response .response-container {
         root.appendChild(globo);
         setTimeout(() => { globo.classList.add('tgc-oculto'); setTimeout(() => globo.remove(), 250); }, 5000);
       }
-      root.appendChild(stage); root.appendChild(nav); root.appendChild(cab); root.appendChild(titulo); root.appendChild(volver); root.appendChild(mas); root.appendChild(editar); root.appendChild(tarjeta); root.appendChild(menu);
+      root.appendChild(stage); root.appendChild(nav); root.appendChild(cab); root.appendChild(titulo); root.appendChild(volver); root.appendChild(mas); root.appendChild(editar); root.appendChild(tarjeta); root.appendChild(menu); root.appendChild(menuCubo);
       // detrás del cubo se ve solo tu fondo de pantalla (imagen o video): difuminado en Medio y Alta, nítido en Baja
       const fondo = document.createElement('div'); fondo.className = 'tgc-fondo';
       root.insertBefore(fondo, root.firstChild);
@@ -10619,7 +10734,7 @@ model-response .response-container {
       // ---- título, «Editar» y tarjeta: siguen a la cara que está enfocada (la que se usaría al tocar el cubo) ----
       const chatId = idDeUrlCubo(location.pathname);
       const chat = chatId ? { id: chatId, nombre: tituloChatActual(chatId) } : null; // chat abierto al abrir el cubo (puede no haber)
-      let caraTit = null;
+      let caraTit = null, moverEt = null, hoja = null, volviendoA = null, nombreMover = ''; // moverEt: cara de origen mientras se elige con qué cara intercambiarla (hoja abierta)
       const UMBRAL_ENFOQUE = Math.cos(10 * Math.PI / 180); // |punto| de cuaterniones: la cara cuenta como enfocada si está a menos de ~20° de quedar de frente (el reposo inclinado, ~10°, sí)
       function caraEnfoque() { // null = posición intermedia (p. ej. la diagonal del inicio): no hay cara enfocada, no se guarda nada y el toque no hace nada
         const qq = dragging || !objetivo ? q : objetivo; // mientras gira o se acomoda: la orientación hacia la que va
@@ -10636,7 +10751,7 @@ model-response .response-container {
       const ICO_ESCALAR = 'M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z';
       const pegEls = {}, pegUrls = {}; let pegSel = null;
       const tarjetaAbierta = () => tarjeta.classList.contains('tgc-abierta');
-      const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta'); nav.classList.remove('tgc-bajada'); root.classList.remove('tgc-ed-on'); deseleccionarPeg(); };
+      const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta', 'tgc-sub'); nav.classList.remove('tgc-bajada'); root.classList.remove('tgc-ed-on'); deseleccionarPeg(); };
       function datoPeg(id) { for (let i = 0; i < 6; i++) { const g = contPeg(ETIQUETAS[i]); if (g && Array.isArray(g.s)) { const sp = g.s.find((x) => x.i === id); if (sp) return { s: sp, g: g, i: i }; } } return null; }
       const guardarPeg = () => guardarCaras(Object.assign({}, leerCaras()));
       // cómo está la cara en pantalla ahora mismo (sirve aunque esté girada o en perspectiva): vectores del ancho y el alto completos
@@ -10670,12 +10785,17 @@ model-response .response-container {
         pegEls[sp.i] = el; capas[i].appendChild(el);
         colocarPeg(sp, el, i);
       }
-      function sincronizarPeg() { // deja en cada cara exactamente las pegatinas guardadas
+      function sincronizarPeg() { // deja en cada cara exactamente las pegatinas guardadas (primero se quitan las que sobran en todas las caras y luego se crean las que faltan: así también se pueden cambiar de cara)
+        const idsCara = [];
         for (let i = 0; i < 6; i++) {
-          const ids = {};
-          const g = contPeg(ETIQUETAS[i]);
-          ((g && Array.isArray(g.s)) ? g.s : []).forEach((sp) => { ids[sp.i] = 1; if (!pegEls[sp.i]) crearPeg(sp, i); });
+          const ids = {}, g = contPeg(ETIQUETAS[i]);
+          ((g && Array.isArray(g.s)) ? g.s : []).forEach((sp) => { ids[sp.i] = 1; });
+          idsCara.push(ids);
           Array.from(capas[i].children).forEach((el) => { if (el.classList.contains('tgc-peg') && !ids[el.dataset.id]) { if (pegSel === el.dataset.id) pegSel = null; delete pegEls[el.dataset.id]; el.remove(); } });
+        }
+        for (let i = 0; i < 6; i++) {
+          const g = contPeg(ETIQUETAS[i]);
+          ((g && Array.isArray(g.s)) ? g.s : []).forEach((sp) => { if (!pegEls[sp.i]) crearPeg(sp, i); });
         }
       }
       function deseleccionarPeg() {
@@ -10800,13 +10920,22 @@ model-response .response-container {
         const et = caraEnfoque(), g = et ? leerCaras()[et] : null;
         const clave = (et || '-') + '|' + (g ? g.u + '|' + g.t : '');
         if (!forzar && clave === caraTit) return;
-        if (caraTit === null || caraTit.split('|')[0] !== (et || '-')) cerrarTarjeta();
+        if (caraTit === null || caraTit.split('|')[0] !== (et || '-')) { if (moverEt) { /* eligiendo cara: la tarjeta se queda detrás */ } else if (volviendoA && volviendoA === et) volviendoA = null; else cerrarTarjeta(); }
         caraTit = clave;
         const iNav = botonesNav.findIndex((b) => b.textContent === et);
         sel.style.opacity = iNav < 0 ? '0' : '1';
         if (iNav >= 0) sel.style.transform = 'translateX(calc(' + iNav * 100 + '% + ' + iNav * 4 + 'px))';
         const todas = leerCaras(); // el nombre de cada cara, debajo de su letra
         for (let i = 0; i < 6; i++) { const gi = todas[ETIQUETAS[i]], tx = gi ? (gi.t || 'Chat guardado') : '(Vacío)'; if (nombres[i].textContent !== tx) nombres[i].textContent = tx; }
+        if (moverEt) { // modo mover: el título pide girar el cubo y se confirma tocándolo
+          titulo.classList.remove('tgc-oculto'); editar.style.display = 'none';
+          tTxt.textContent = 'Mueve el cubo';
+          tSub.classList.add('tgc-largo'); tSub.style.display = ''; tSub.textContent = 'para intercambiar la posición del acceso «' + nombreMover + '» con otra cara';
+          tHint.style.display = ''; tHint.textContent = (et && et !== moverEt) ? 'Toca el cubo para confirmar · cara ' + et : 'Deja otra cara de frente para elegirla';
+          pintarHoja();
+          return;
+        }
+        tHint.style.display = 'none'; tSub.classList.remove('tgc-largo');
         titulo.classList.toggle('tgc-oculto', !et);
         if (!et) { editar.style.display = 'none'; return; }
         tTxt.textContent = g ? (g.t || 'Chat guardado') : 'Toca para guardar el acceso directo';
@@ -10825,6 +10954,68 @@ model-response .response-container {
       }
       editar.addEventListener('click', () => { if (est.cerrando) return; if (tarjetaAbierta()) cerrarTarjeta(); else abrirTarjeta(); });
       opSobre.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et) return; cerrarTarjeta(); guardarEnCara(et); actualizarTitulo(true); }); // te quedas en el cubo
+      // ---- MOVER O INTERCAMBIAR el acceso directo de una cara con otra ----
+      // «Mover o intercambiar» baja y oscurece la tarjeta y abre encima una hoja estilo iOS: las demás caras (3 a la vista, el resto con scroll) y «Cancelar» aparte, que vuelve a la tarjeta.
+      // Mientras la hoja está abierta el título pide mover el cubo; tocar una cara de la hoja gira el cubo hasta ella, y para confirmar hay que tocar el cubo con la cara destino de frente.
+      function pintarHoja() { // resalta en la hoja la cara que está de frente
+        if (!hoja) return;
+        const ef = caraEnfoque();
+        Array.from(hoja.querySelectorAll('.tgc-hoja-op')).forEach((b) => {
+          const act = b.dataset.et === ef; b.classList.toggle('tgc-hoja-act', act);
+          if (act) { const l = b.parentNode, t0 = b.offsetTop, t1 = t0 + b.offsetHeight; if (t0 < l.scrollTop) l.scrollTop = t0; else if (t1 > l.scrollTop + l.clientHeight) l.scrollTop = t1 - l.clientHeight; }
+        });
+      }
+      function abrirHoja() {
+        if (hoja || est.cerrando) return;
+        const src = caraEnfoque(), g = src ? leerCaras()[src] : null;
+        if (!g) return;
+        moverEt = src; nombreMover = g.t || 'Chat guardado'; deseleccionarPeg();
+        const h = document.createElement('div'); h.className = 'tgc-hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Mover o intercambiar acceso directo');
+        const caja = document.createElement('div'); caja.className = 'tgc-hoja-caja';
+        const lista = document.createElement('div'); lista.className = 'tgc-hoja-lista';
+        const todas = leerCaras();
+        ETIQUETAS.forEach((et) => {
+          if (et === src) return;
+          const gi = todas[et], b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-hoja-op'; b.dataset.et = et;
+          const l = document.createElement('span'); l.className = 'tgc-hoja-l'; l.textContent = et;
+          const n = document.createElement('span'); n.className = 'tgc-hoja-n'; n.textContent = gi ? (gi.t || 'Chat guardado') : '(Vacío)';
+          b.appendChild(l); b.appendChild(n);
+          b.addEventListener('click', () => { if (est.cerrando) return; irACara(et); });
+          lista.appendChild(b);
+        });
+        caja.appendChild(lista); h.appendChild(caja);
+        const canc = document.createElement('button'); canc.type = 'button'; canc.className = 'tgc-hoja-cancel'; canc.textContent = 'Cancelar';
+        canc.addEventListener('click', () => { if (est.cerrando) return; cancelarMover(); });
+        h.appendChild(canc);
+        root.appendChild(h); hoja = h; root.classList.add('tgc-mover'); tarjeta.classList.add('tgc-sub');
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (hoja === h) h.classList.add('tgc-hoja-on'); }));
+        actualizarTitulo(true);
+      }
+      function cerrarHoja() { // quita la hoja y sale del modo; devuelve la cara de origen
+        if (!hoja) return null;
+        const h = hoja, src = moverEt; hoja = null; moverEt = null;
+        root.classList.remove('tgc-mover'); h.classList.remove('tgc-hoja-on');
+        setTimeout(() => h.remove(), reduce ? 0 : 230);
+        return src;
+      }
+      function cancelarMover() { // «Cancelar»: vuelve a la tarjeta de la cara de origen
+        const src = cerrarHoja(); if (!src) return;
+        tarjeta.classList.remove('tgc-sub');
+        if (caraEnfoque() !== src) { volviendoA = src; setTimeout(() => { volviendoA = null; }, 1200); irACara(src); }
+        actualizarTitulo(true);
+      }
+      function confirmarMover() { // tocar el cubo con la cara destino de frente
+        const src = moverEt, dst = caraEnfoque();
+        if (!src || est.cerrando) return;
+        if (!dst) { avisoCubo('Deja otra cara de frente para elegirla'); return; }
+        if (dst === src) { avisoCubo('Elige otra cara: esa es la del acceso que vas a mover'); return; }
+        const gs = leerCaras()[src], gd = leerCaras()[dst];
+        pulsarCubo(); cerrarHoja(); cerrarTarjeta();
+        intercambiarCaras(src, dst); sincronizarPeg(); actualizarTitulo(true); brillarTitulo();
+        const n1 = '«' + ((gs && gs.t) || 'Chat guardado') + '»';
+        avisoCubo(gd ? 'Se intercambiaron ' + n1 + ' (cara ' + src + ') y «' + (gd.t || 'Chat guardado') + '» (cara ' + dst + ')' : 'Se movió ' + n1 + ' de la cara ' + src + ' a la cara ' + dst);
+      }
+      opMover.addEventListener('click', () => { if (est.cerrando || dlg) return; abrirHoja(); });
       // ---- confirmación al eliminar: alerta estilo iOS (tarjeta con blur centrada, fondo difuminado y tintado con el color de la interfaz) ----
       let dlg = null;
       function cerrarDialogo() { if (!dlg) return; const d = dlg; dlg = null; d.classList.remove('tgc-dlg-on'); setTimeout(() => d.remove(), reduce ? 0 : 200); }
@@ -10847,8 +11038,131 @@ model-response .response-container {
         try { cancelar.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
       }
       opBorrar.addEventListener('click', () => { if (est.cerrando) return; const et = caraEnfoque(); if (!et || !leerCaras()[et]) return; preguntarBorrar(et); });
-      const menuAbierto = () => menu.classList.contains('tgc-abierto') || lista.classList.contains('tgc-abierto');
-      const cerrarMenu = () => { menu.classList.remove('tgc-abierto'); lista.classList.remove('tgc-abierto'); };
+      // ---- EXPORTAR / IMPORTAR el cubo entero (archivo .gvc) ----
+      let ocupadoGVC = false;
+      const idPegNuevo = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      async function exportarCubo() {
+        if (ocupadoGVC) return;
+        const c = leerCaras(), o = c._o || {};
+        if (!ETIQUETAS.some((et) => c[et] || o[et])) { avisoCubo('El cubo está vacío: no hay nada que exportar'); return; }
+        ocupadoGVC = true;
+        try {
+          avisoCubo('Preparando el archivo del cubo…');
+          const copiar = (h) => { const r = {}; if (h.u !== undefined) { r.u = h.u; r.t = h.t; r.f = h.f; } if (Array.isArray(h.s) && h.s.length) r.s = h.s.map((sp) => ({ i: sp.i, x: sp.x, y: sp.y, w: sp.w, r: sp.r || 0 })); return r; };
+          const caras = {}, huerfanas = {}, ids = {};
+          ETIQUETAS.forEach((et) => {
+            if (c[et]) { caras[et] = copiar(c[et]); (c[et].s || []).forEach((sp) => { ids[sp.i] = 1; }); }
+            if (o[et] && Array.isArray(o[et].s) && o[et].s.length) { huerfanas[et] = copiar(o[et]); o[et].s.forEach((sp) => { ids[sp.i] = 1; }); }
+          });
+          const pegatinas = {};
+          for (const id of Object.keys(ids)) { try { const b = await bdLeer('peg-' + id); if (b) pegatinas[id] = { tipo: b.type || 'image/png', datos: await blobABase64(b) }; } catch (e) { /* esa imagen ya no está */ } }
+          const texto = await codificarGVC({ formato: 'gemini-vibes-cubo', version: 1, creado: new Date().toISOString(), caras: caras, huerfanas: huerfanas, pegatinas: pegatinas });
+          const f = new Date(), z = (n) => String(n).padStart(2, '0');
+          const nombre = 'cubo-gemini-vibes-' + f.getFullYear() + z(f.getMonth() + 1) + z(f.getDate()) + '-' + z(f.getHours()) + z(f.getMinutes()) + '.gvc';
+          const modo = await entregarArchivoGVC(nombre, texto);
+          if (modo === 'app') avisoCubo('Cubo exportado: ' + nombre);
+          else if (modo === 'compartido') avisoCubo('Cubo listo: elige dónde guardarlo');
+          else if (modo === 'descarga') avisoCubo('Cubo exportado: se descargó ' + nombre);
+        } catch (e) { console.warn('[tg] no se pudo exportar el cubo:', e); avisoCubo('No se pudo exportar el cubo'); }
+        finally { ocupadoGVC = false; }
+      }
+      let archivoCubo = null;
+      function importarCubo() {
+        if (ocupadoGVC || est.cerrando) return;
+        if (!archivoCubo) {
+          archivoCubo = document.createElement('input'); archivoCubo.type = 'file'; archivoCubo.hidden = true; root.appendChild(archivoCubo); // sin «accept»: algunos móviles no reconocen .gvc y lo dejarían gris
+          archivoCubo.addEventListener('change', async () => {
+            const f = archivoCubo.files && archivoCubo.files[0]; archivoCubo.value = '';
+            if (!f || est.cerrando) return;
+            if (f.size > GVC_MAX_ARCHIVO) { avisoCubo('El archivo es demasiado grande para ser un cubo'); return; }
+            ocupadoGVC = true;
+            try {
+              const datos = validarGVC(await decodificarGVC(await f.text()));
+              if (!est.cerrando) vistaPreviaImportar(datos);
+            } catch (e) {
+              avisoCubo(e && e.message === 'sin-gzip' ? 'Este navegador no puede leer el archivo comprimido' : e && e.message === 'version' ? 'Este cubo es de una versión más nueva: actualiza la extensión' : 'El archivo no es un cubo válido (.gvc)');
+            } finally { ocupadoGVC = false; }
+          });
+        }
+        archivoCubo.value = ''; archivoCubo.click();
+      }
+      async function aplicarImportacion(d) { // reemplaza el cubo actual por el del archivo
+        if (hoja) cerrarHoja();
+        cerrarTarjeta();
+        const c0 = leerCaras(), o0 = c0._o || {}, viejos = {};
+        ETIQUETAS.forEach((et) => { [c0[et], o0[et]].forEach((h) => { (h && Array.isArray(h.s) ? h.s : []).forEach((sp) => { viejos[sp.i] = 1; }); }); });
+        const mapa = {}; // las imágenes entran con ids nuevos (así no choca nada con lo anterior)
+        for (const id of Object.keys(d.pegatinas)) { const nid = idPegNuevo(); try { await bdGuardar('peg-' + nid, d.pegatinas[id].blob); mapa[id] = nid; } catch (e) { /* esa imagen no se pudo guardar */ } }
+        const remap = (l) => (l || []).filter((sp) => mapa[sp.i]).map((sp) => ({ i: mapa[sp.i], x: sp.x, y: sp.y, w: sp.w, r: sp.r }));
+        const nuevas = {}, huer = {}; let nAcc = 0, nPeg = 0;
+        ETIQUETAS.forEach((et) => {
+          const r = d.caras[et];
+          if (r) { const n = { u: r.u, t: r.t, f: r.f }, l = remap(r.s); if (l.length) { n.s = l; nPeg += l.length; } nuevas[et] = n; nAcc++; }
+          const h = d.huerfanas[et];
+          if (h) { const l = remap(h.s); if (l.length) { huer[et] = { s: l }; nPeg += l.length; } }
+        });
+        if (Object.keys(huer).length) nuevas._o = huer;
+        guardarCaras(nuevas);
+        Object.keys(viejos).forEach((id) => { bdBorrar('peg-' + id).catch(() => { /* ya no estaba */ }); if (pegUrls[id]) { try { URL.revokeObjectURL(pegUrls[id]); } catch (e) { /* nada */ } delete pegUrls[id]; } });
+        sincronizarPeg(); actualizarTitulo(true); brillarTitulo();
+        avisoCubo('Cubo reemplazado: ' + nAcc + (nAcc === 1 ? ' acceso directo' : ' accesos directos') + ' y ' + nPeg + (nPeg === 1 ? ' pegatina' : ' pegatinas'));
+      }
+      function vistaPreviaImportar(d) { // aviso estilo iOS con el cubo del archivo en 3D (gira solo; se puede arrastrar) para reemplazar o cancelar
+        if (dlg || est.cerrando) return;
+        const urls = {}; Object.keys(d.pegatinas).forEach((id) => { urls[id] = URL.createObjectURL(d.pegatinas[id].blob); });
+        const nAcc = ETIQUETAS.filter((et) => d.caras[et]).length, nPeg = Object.keys(d.pegatinas).length;
+        const fondoD = document.createElement('div'); fondoD.className = 'tgc-dlg-fondo';
+        const caja = document.createElement('div'); caja.className = 'tgc-dlg'; caja.setAttribute('role', 'alertdialog'); caja.setAttribute('aria-modal', 'true'); caja.setAttribute('aria-labelledby', 'tgc-dlg-t'); caja.setAttribute('aria-describedby', 'tgc-dlg-m');
+        const cuerpo = document.createElement('div'); cuerpo.className = 'tgc-dlg-cuerpo';
+        const tt = document.createElement('div'); tt.className = 'tgc-dlg-t'; tt.id = 'tgc-dlg-t'; tt.textContent = '¿Reemplazar el cubo actual?';
+        // vista previa 3D: mismas posiciones de caras que el cubo real
+        const prev = document.createElement('div'); prev.className = 'tgc-prev'; const cubo = document.createElement('div'); cubo.className = 'tgc-prev-cubo';
+        ETIQUETAS.forEach((et, i) => {
+          const f = document.createElement('div'); f.className = 'tgc-prev-f tgc-pf' + i;
+          const r = d.caras[et], h = r || d.huerfanas[et];
+          const l = document.createElement('div'); l.className = 'tgc-prev-l'; l.textContent = et;
+          const n = document.createElement('div'); n.className = 'tgc-prev-n'; n.textContent = r ? (r.t || 'Chat guardado') : '(Vacío)';
+          f.appendChild(l); f.appendChild(n);
+          ((h && h.s) || []).forEach((sp) => {
+            if (!urls[sp.i]) return;
+            const pg = document.createElement('div'); pg.className = 'tgc-prev-p'; pg.style.left = (sp.x * 100) + '%'; pg.style.top = (sp.y * 100) + '%'; pg.style.width = (sp.w * 100) + '%'; pg.style.setProperty('--r', sp.r + 'deg');
+            const im = document.createElement('img'); im.alt = ''; im.src = urls[sp.i]; pg.appendChild(im); f.appendChild(pg);
+          });
+          cubo.appendChild(f);
+        });
+        prev.appendChild(cubo);
+        let yaw = -32, pitch = -20, arr = null, pausa = 0, tUlt = 0, rafP = null;
+        const pintar = () => { cubo.style.transform = 'rotateX(' + pitch + 'deg) rotateY(' + yaw + 'deg)'; };
+        pintar();
+        const liberar = () => { if (rafP) { cancelAnimationFrame(rafP); rafP = null; } Object.keys(urls).forEach((id) => { try { URL.revokeObjectURL(urls[id]); } catch (e) { /* nada */ } }); };
+        const paso = (t) => {
+          if (!prev.isConnected) { rafP = null; liberar(); return; } // el aviso se cerró (también con Esc o al cerrar el cubo): se limpia todo
+          const dt = Math.min(64, t - (tUlt || t)); tUlt = t;
+          if (!reduce && !arr && t > pausa) { yaw += 24 * dt / 1000; pintar(); } // gira solo (24° por segundo)
+          rafP = requestAnimationFrame(paso);
+        };
+        rafP = requestAnimationFrame(paso);
+        prev.addEventListener('pointerdown', (e) => { arr = { x: e.clientX, y: e.clientY }; try { prev.setPointerCapture(e.pointerId); } catch (er) { /* sin captura */ } });
+        prev.addEventListener('pointermove', (e) => { if (!arr) return; yaw += (e.clientX - arr.x) * 0.6; pitch = Math.max(-80, Math.min(80, pitch - (e.clientY - arr.y) * 0.6)); arr = { x: e.clientX, y: e.clientY }; pintar(); });
+        const soltarP = () => { if (arr) { arr = null; pausa = performance.now() + 1800; } };
+        prev.addEventListener('pointerup', soltarP); prev.addEventListener('pointercancel', soltarP);
+        const mm = document.createElement('div'); mm.className = 'tgc-dlg-m'; mm.id = 'tgc-dlg-m';
+        mm.textContent = 'Este cubo tiene ' + nAcc + (nAcc === 1 ? ' acceso directo' : ' accesos directos') + ' y ' + nPeg + (nPeg === 1 ? ' pegatina' : ' pegatinas') + '. Gira la vista previa para verlo. Al reemplazar se borra todo lo que hay ahora en tu cubo.';
+        cuerpo.appendChild(tt); cuerpo.appendChild(prev); cuerpo.appendChild(mm); caja.appendChild(cuerpo);
+        const botones = []; let aplicando = false;
+        const boton = (texto, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-dlg-b' + (cls ? ' ' + cls : ''); b.textContent = texto; b.addEventListener('click', () => { if (est.cerrando || aplicando) return; fn(); }); caja.appendChild(b); botones.push(b); return b; };
+        boton('Reemplazar cubo actual', 'tgc-dlg-peligro', async () => {
+          aplicando = true; botones.forEach((b) => { b.disabled = true; });
+          try { await aplicarImportacion(d); cerrarDialogo(); }
+          catch (e) { console.warn('[tg] no se pudo importar el cubo:', e); aplicando = false; botones.forEach((b) => { b.disabled = false; }); avisoCubo('No se pudo importar el cubo'); }
+        });
+        const cancelar = boton('Cancelar', 'tgc-dlg-cancel', cerrarDialogo);
+        fondoD.appendChild(caja); root.appendChild(fondoD); dlg = fondoD;
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (dlg === fondoD) fondoD.classList.add('tgc-dlg-on'); }));
+        try { cancelar.focus({ preventScroll: true }); } catch (e) { /* sin foco */ }
+      }
+      const menuAbierto = () => menu.classList.contains('tgc-abierto') || menuCubo.classList.contains('tgc-abierto') || lista.classList.contains('tgc-abierto');
+      const cerrarMenu = () => { menu.classList.remove('tgc-abierto'); menuCubo.classList.remove('tgc-abierto'); lista.classList.remove('tgc-abierto'); };
       function alternarLista() {
         if (est.cerrando) return;
         if (lista.classList.contains('tgc-abierto')) { cerrarMenu(); return; }
@@ -10865,8 +11179,11 @@ model-response .response-container {
         lista.classList.add('tgc-abierto'); globo.remove();
       }
       guard.addEventListener('click', alternarLista); globo.addEventListener('click', alternarLista);
-      mas.addEventListener('click', () => { if (est.cerrando) return; if (menu.classList.contains('tgc-abierto')) cerrarMenu(); else { cerrarTarjeta(); cerrarMenu(); menu.classList.add('tgc-abierto'); } });
+      mas.addEventListener('click', () => { if (est.cerrando) return; if (menu.classList.contains('tgc-abierto') || menuCubo.classList.contains('tgc-abierto')) cerrarMenu(); else { cerrarTarjeta(); cerrarMenu(); menu.classList.add('tgc-abierto'); } });
       miCasa.addEventListener('click', () => { if (est.cerrando) return; cerrar(); irAlMenuPrincipal(); });
+      miCubo.addEventListener('click', () => { if (est.cerrando) return; menu.classList.remove('tgc-abierto'); menuCubo.classList.add('tgc-abierto'); });
+      miExp.addEventListener('click', () => { if (est.cerrando) return; cerrarMenu(); exportarCubo(); });
+      miImp.addEventListener('click', () => { if (est.cerrando) return; cerrarMenu(); importarCubo(); });
       miPers.addEventListener('click', () => { if (est.cerrando) return; cerrarMenu(); try { abrirPanelPersonalizar(); } catch (e) { console.warn('[tg] no se pudo abrir Personalizar:', e); } });
 
       function cerrar() {
@@ -10923,13 +11240,14 @@ model-response .response-container {
 
       stage.addEventListener('pointerdown', (e) => {
         if (est.cerrando) return;
-        cerroTarjeta = tarjetaAbierta() || menuAbierto(); cerrarTarjeta(); cerrarMenu(); // un toque con la tarjeta o el menú abiertos solo los cierra
+        if (moverEt) { cerroTarjeta = menuAbierto(); cerrarMenu(); } // eligiendo cara para mover: la tarjeta de atrás no se toca
+        else { cerroTarjeta = tarjetaAbierta() || menuAbierto(); cerrarTarjeta(); cerrarMenu(); } // un toque con la tarjeta o el menú abiertos solo los cierra
         // la animación en curso (entrada o acomodo) NO se corta al tocar: solo cuando empieza un arrastre de verdad (un toque no mueve nada)
         dragging = true; moviendo = false; movedDist = 0; vx = vy = 0; eje = null; acX = 0; acY = 0;
         sobreCubo = e.target === hit; // solo cuenta el botón invisible del centro
         last = { x: e.clientX, y: e.clientY, t: performance.now() };
         largoHecho = false; clearTimeout(largoT); largoT = null;
-        if (sobreCubo && !cerroTarjeta) largoT = setTimeout(() => { // mantener 300 ms sin mover: abre el editor de la cara enfocada (si tiene chat guardado)
+        if (sobreCubo && !cerroTarjeta && !moverEt) largoT = setTimeout(() => { // mantener 300 ms sin mover: abre el editor de la cara enfocada (si tiene chat guardado)
           largoT = null;
           if (!dragging || moviendo || est.cerrando) return;
           const ef = caraEnfoque();
@@ -10973,6 +11291,7 @@ model-response .response-container {
         const fueLargo = largoHecho; largoHecho = false;
         stage.classList.remove('tgc-drag', 'tgc-pressed');
         if (!moviendo) {
+          if (moverEt) { if (!cancelado && sobreCubo && !fueLargo) confirmarMover(); return; } // eligiendo cara: tocar el cubo confirma el intercambio con la cara de frente
           if (fueLargo) return; // el editor ya se abrió al mantener: soltar no hace nada más // fue un toque: no se mueve nada. Solo cuenta si hay una cara enfocada (si aún gira, la cara hacia la que va); en diagonal no hace nada
           if (!cancelado && sobreCubo && !cerroTarjeta) {
             const cara = caraEnfoque();
@@ -11001,6 +11320,7 @@ model-response .response-container {
         if (est.cerrando) return;
         if (document.getElementById('tg-personalizar-backdrop')) return; // con Personalizar abierto, el teclado es del panel (Esc, flechas de los controles…)
         if (dlg) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarDialogo(); } else if (/^Arrow/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } return; } // con el diálogo abierto, Esc lo cancela y el cubo no se mueve
+        if (hoja && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelarMover(); return; } // con la hoja de mover abierta, Esc la cancela (las flechas siguen girando el cubo)
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (tarjetaAbierta() || menuAbierto()) { cerrarTarjeta(); cerrarMenu(); } else cerrar(); return; }
         const mapa = { ArrowLeft: [0, 1, 0, -H], ArrowRight: [0, 1, 0, H], ArrowUp: [1, 0, 0, -H], ArrowDown: [1, 0, 0, H] }, m = mapa[e.key];
         if (!m || e.ctrlKey || e.altKey || e.metaKey) return;
