@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 47; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 50; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,8 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Las citas quedan pegadas a tu burbuja, salen desde abajo de ella con una animación suave y su tamaño se ajusta al texto.
+• Solo en PC (extensión de Chrome), nivel Medio: la barra lateral y todos los menús contextuales (ajustes, opciones de conversación, «+», Tema) ahora conservan su blur. En la app móvil el nivel Medio no cambia.
 • Nuevo cubo: pulsa Alt + Q o mantén pulsado un instante el botón del menú principal (también en móvil) para abrirlo en medio de la pantalla con el fondo desenfocado. Gíralo con el ratón o el dedo, o toca una letra o número en la barra de abajo (siempre se acomoda de frente en una cara), toca el cubo para elegir la cara (si no tiene chat guardado, guarda el chat actual en ella y te avisa; si ya tiene uno, te lleva a él sin recargar la página; la cara se comprueba al instante, aunque el cubo aún esté girando; arriba dice «Accesos Directos», encima del cubo ves el nombre del chat de la cara enfocada y debajo un botón «Editar» para sobrescribirla o eliminarla sin salir del cubo; cada cara muestra debajo de su letra el nombre de su chat o «(Vacío)»; arriba a la derecha, un botón de tres puntos abre un menú con «Menú principal» y «Personalizar»; con el cubo en diagonal, como al abrirlo, no hay cara enfocada y tocarlo no hace nada) o usa el botón de regresar de arriba a la izquierda. El cubo toma el color de tu burbuja con la claridad del control «Tono (oscuro, color, blanco)», el texto de cada cara siempre se ve derecho y detrás se ve tu fondo de pantalla: difuminado en nivel Medio y Alta, nítido en Baja. Si el fondo es un video, continúa por donde iba (sin volver al principio) y el de la página principal se pausa mientras el cubo está abierto. El botón de regresar es negro con blur.
 • El botón de contraer/expandir de las respuestas de Gemini ahora es solo la flechita, sin fondo (igual que el de tus burbujas), y tu burbuja y la respuesta quedan más cerca.
 • Arreglo en móvil: las esquinas de arriba de la burbuja de respuesta ya no se recortan (el acercamiento a tu burbuja se aplica a toda la respuesta, no a la burbuja).
@@ -475,6 +477,7 @@
       '[data-tg-creando-burbuja]',
       '[data-tg-creando-caja]:not([data-tg-creando-unica])',
       'input-area-v2 .text-input-field',
+      '.submitted-quote-container',
       'input-area-v2 .input-area-fieldset > .text-input-field',
       'immersive-panel button.option',
       // botones de arriba (pantalla): conservan el blur en Media
@@ -489,7 +492,16 @@
       '#tg-notis .tg-notis-x',
       // capa de blur del fondo del cubo (Alt + Q): conserva el blur en Media para tener las 2 capas como en Alta
       '#tg-cubo .tgc-velo',
-    ].join(', ');
+    ];
+    // SOLO EN PC (extensión de Chrome): la barra lateral y los menús contextuales también conservan el blur en Media.
+    // En la app móvil (ES_APP_FLUTTER) no se añaden: ahí Media sigue desenfocando solo burbujas, caja de escribir y botones.
+    if (!ES_APP_FLUTTER) {
+      PERMITIDOS.push(
+        'bard-sidenav', 'mat-sidenav', '.mat-drawer.mat-sidenav', 'side-navigation-content', '.sidenav-with-history-container', '[data-tg-capa]',
+        '[data-tg-menu-capa="blur"]', '.desktop-settings-menu:not([data-tg-menu-capa])'
+      );
+    }
+    const PERMITIDOS_SEL = PERMITIDOS.join(', ');
     const est = document.createElement('style');
     est.id = 'tg-blur-style'; // no está en VIBES_ESTILOS: funciona con Vibes encendido o apagado
     est.textContent = `
@@ -501,16 +513,25 @@
         /* BAJA: sin filter(blur) en el fondo del PIN (queda solo oscurecido) ni en los puntitos de "pensando" */
         html.tg-blur-baja #tg-pin .tg-pin-fondo { filter: brightness(0.5) saturate(1.1) !important; inset: 0 !important; }
         html.tg-blur-baja body [data-tg-puntos-retraso="oculto"] { filter: none !important; }
-        /* BAJA: sin blur, los menús contextuales y el marco de Personalizar pasan a fondo OPACO (translúcido sin blur se lee mal) */
-        html.tg-blur-baja [data-tg-menu-capa="blur"],
-        html.tg-blur-baja .desktop-settings-menu:not([data-tg-menu-capa]),
-        html.tg-blur-baja #tg-personalizar-panel {
-          background: rgb(32, 33, 36) !important; background-color: rgb(32, 33, 36) !important; background-image: none !important;
+        /* BAJA: sin blur, el marco de Personalizar pasa a fondo OPACO (translúcido sin blur se lee mal) */
+        html.tg-blur-baja html.tg-blur-media #tg-personalizar-panel {
+          background-color: rgb(32, 33, 36) !important;
         }
-        html[data-tema="claro"].tg-blur-baja [data-tg-menu-capa="blur"],
-        html[data-tema="claro"].tg-blur-baja .desktop-settings-menu:not([data-tg-menu-capa]),
         html[data-tema="claro"].tg-blur-baja #tg-personalizar-panel {
           background: rgb(244, 246, 251) !important; background-color: rgb(244, 246, 251) !important;
+        }
+        /* BAJA: TODOS los menús contextuales llevan la MISMA opacidad que las burbujas de respuesta de Gemini (--tg-resp-bg) */
+        html.tg-blur-baja [data-tg-menu-capa="blur"],
+        html.tg-blur-baja .desktop-settings-menu:not([data-tg-menu-capa]) {
+          background: var(--tg-resp-bg) !important; background-color: var(--tg-resp-bg) !important; background-image: none !important;
+        }
+        /* BAJA: la barra lateral también usa la opacidad de la burbuja de respuesta, en UNA sola capa (las de dentro quedan transparentes para no sumarse) */
+        html.tg-blur-baja bard-sidenav, html.tg-blur-baja mat-sidenav, html.tg-blur-baja .mat-drawer.mat-sidenav, html.tg-blur-baja [data-tg-capa="blur"] {
+          --tg-sidebar-bg: var(--tg-resp-bg);
+        }
+        html.tg-blur-baja side-navigation-content:not([data-tg-capa="blur"]),
+        html.tg-blur-baja .sidenav-with-history-container:not([data-tg-capa="blur"]) {
+          background: transparent !important; background-color: transparent !important;
         }
         /* BAJA y MEDIA: el subtítulo alterno de la BIENVENIDA no usa filter(blur) al cruzarse (solo opacidad + desplazamiento) */
         html.tg-blur-baja #tg-bloqueo .tg-b-bv-sub > span, html.tg-blur-baja #tg-bloqueo .tg-b-bv-sub > span.tg-off,
@@ -519,9 +540,9 @@
         }
         /* MEDIA: todo pierde el backdrop-filter MENOS burbujas, caja de escribir, botones de arriba, barra lateral y fondo del inicio.
            La pantalla de bloqueo solo conserva el filter(blur) del fondo del PIN (.tg-pin-fondo), que no es backdrop-filter. */
-        html.tg-blur-media *:not(${PERMITIDOS}),
-        html.tg-blur-media *:not(${PERMITIDOS})::before,
-        html.tg-blur-media *:not(${PERMITIDOS})::after {
+        html.tg-blur-media *:not(${PERMITIDOS_SEL}),
+        html.tg-blur-media *:not(${PERMITIDOS_SEL})::before,
+        html.tg-blur-media *:not(${PERMITIDOS_SEL})::after {
           -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
         }
       }
@@ -3397,7 +3418,7 @@ logo.animate([
         backdrop-filter: blur(10px) !important;
         -webkit-backdrop-filter: blur(10px) !important;
         border-radius: 28px !important;
-        box-shadow: none !important;
+        box-shadow: 0px 5px 30px 12px  rgba(0, 0, 0, 0.5) !important;
       }
 
       html.tg-blur-baja input-area-v2 .text-input-field:focus-within {
@@ -4175,6 +4196,80 @@ gem-icon-button[data-test-id="prompt-edit-button"] :where(mat-icon, gem-icon) {
 .user-query-bubble-with-background {
   max-width: min(85%, 640px) !important;
   overflow-wrap: anywhere !important;
+}
+
+/* CITA ENVIADA dentro de tu mensaje: mismo fondo que la burbuja de respuesta, todo redondeado */
+.submitted-quote-in-query .submitted-quote-container {
+  background-color: rgba(0, 0, 0, 0.5) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  border: 0 !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+  margin: 0 0 0 auto !important;
+  padding: 10px 14px !important;
+  width: max-content !important; /* se ajusta al texto: corto = cajita, largo = varias líneas */
+  min-width: 0 !important;
+  height: auto !important;
+  max-width: min(76vw, 520px) !important; /* en vw: un % de una caja que se encoge partía palabras («ing / lés») */
+  position: relative !important;
+  animation: tg-cita-sube 0.55s cubic-bezier(0.22, 0.8, 0.24, 1) 0.2s backwards; /* sale desde detrás de tu burbuja */
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  overflow: hidden !important;
+}
+.submitted-quote-in-query .submitted-quote-container::before,
+.submitted-quote-in-query .submitted-quote-container::after {
+  content: none !important; /* quita la barrita lateral de la cita, si la trae */
+}
+.submitted-quote-in-query .submitted-quote-icon,
+.submitted-quote-in-query .submitted-quote-icon mat-icon,
+.submitted-quote-in-query .submitted-quote-text {
+  color: var(--tg-texto) !important;
+}
+
+/* la cita queda cerquita de tu burbuja (--tg-sep-cita, con px: más grande = más separada) y la burbuja la tapa mientras sube */
+.submitted-quote-in-query:not(:has(.user-query-bubble-with-background)) {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  align-self: stretch !important;
+  width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+/* la separación se pone en la caja de adjuntos de Gemini que envuelve la cita (sin alto fijo ni recorte) */
+.file-preview-container:has(> .submitted-quote-in-query) {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 0 var(--tg-sep-cita, 8px) 0 !important;
+}
+.submitted-quote-in-query ~ * .user-query-bubble-with-background,
+user-query:has(.submitted-quote-in-query) .user-query-bubble-with-background {
+  position: relative !important;
+  z-index: 1 !important;
+}
+.submitted-quote-in-query .submitted-quote-icon { flex: 0 0 auto !important; }
+.submitted-quote-in-query .submitted-quote-text {
+  flex: 0 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+}
+@keyframes tg-cita-sube {
+  from { transform: translateY(calc(100% + 8px)); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .submitted-quote-in-query .submitted-quote-container { animation: none !important; }
 }
 
 /* VISTA ANGOSTA: la burbuja de respuesta no debe quedar pegada a los bordes */
