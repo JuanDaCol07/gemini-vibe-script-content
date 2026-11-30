@@ -10119,8 +10119,8 @@ model-response .response-container {
         '#tg-cubo .tgc-peg{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .16s ease;}' +
         '#tg-cubo .tgc-pegcapa{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%;transition:transform .3s ease;}' + // capa de pegatinas: gira igual que la letra para quedar siempre derecha
 
-        '#tg-cubo .tgc-peg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;transform:scale(0);}' +
-        '#tg-cubo .tgc-peg.tgc-peg-vis img{animation:tgc-peg-pop .6s var(--tgc-rebote) both;}@keyframes tgc-peg-pop{from{transform:scale(0);}to{transform:scale(1);}}' +
+        '#tg-cubo .tgc-peg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;opacity:0;}' +
+        '#tg-cubo .tgc-peg.tgc-peg-vis img{opacity:1;}' + // sin rebote ni animación: aparecen directamente
         '#tg-cubo.tgc-ed-on .tgc-face{overflow:visible;}' + // con el editor abierto las herramientas pueden asomar un poco por el borde de la cara
         '#tg-cubo.tgc-ed-on .tgc-peg{pointer-events:auto;cursor:grab;}' +
         '#tg-cubo.tgc-ed-on .tgc-hit{pointer-events:none;}' +
@@ -10157,7 +10157,7 @@ model-response .response-container {
         '@keyframes tgc-pop{from{transform:scale(.5);opacity:0;}to{transform:scale(1);opacity:1;}}' +
         '@keyframes tgc-pop-editar{from{transform:translateX(-50%) scale(.6);opacity:0;}to{transform:translateX(-50%) scale(1);opacity:1;}}' +
         '#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u{animation:tgc-pop .6s var(--tgc-rebote) .1s backwards;}#tg-cubo .tgc-globo{transform-origin:100% 50%;}' +
-        '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u,#tg-cubo .tgc-editar,#tg-cubo .tgc-peg-herr{animation:none;}#tg-cubo .tgc-peg img{transform:none;animation:none;}}' +
+        '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u,#tg-cubo .tgc-editar,#tg-cubo .tgc-peg-herr{animation:none;}#tg-cubo .tgc-peg img{animation:none;}}' +
         '#tg-cubo .tgc-enter{pointer-events:none;}' + // el cubo no recibe toques: el pulso y el mantener pulsado los recibe el botón invisible de abajo
         '#tg-cubo .tgc-hit{position:absolute;z-index:1;left:50%;top:50%;width:calc(var(--size) * .9);height:calc(var(--size) * .9);transform:translate(-50%,-50%);appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:transparent;outline:none;cursor:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;}' + // botón INVISIBLE grande en medio del cubo
         '#tg-cubo .tgc-enter{transform-style:preserve-3d;animation:tgc-rise 1.8s;}' +
@@ -10280,6 +10280,12 @@ model-response .response-container {
         '@keyframes tgc-sale{to{transform:translateY(70vh) rotate(-360deg) scale(0);}}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo.tgc-off .tgc-enter{animation:none;}#tg-cubo.tgc-off .tgc-stage{opacity:0;}#tg-cubo.tgc-off .tgc-fondo,#tg-cubo.tgc-off .tgc-velo{transition-delay:0s;}}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-titulo-c.tgc-nuevo{animation:none;}#tg-cubo .tgc-titulo,#tg-cubo .tgc-editar,#tg-cubo .tgc-tarjeta,#tg-cubo .tgc-menu{transition:none;}}' +
+        // MENÚS de arriba (los tres puntos y el de conversaciones guardadas) y ALERTAS tipo iOS: aparecen sin rebote (solo escala y fade suaves)
+        '#tg-cubo .tgc-menu.tgc-abierto{transition:opacity .16s ease,transform .2s ease-out;}' +
+        '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on .tgc-dlg{transition:transform .2s ease-out;}' +
+        // OPACIDAD de la interfaz = la de la barra de abajo (.75, sin blur): botones solo en Baja; menús de arriba y de edición de abajo en Media y Baja
+        '#tg-cubo.tgc-baja .tgc-back,#tg-cubo.tgc-baja .tgc-mas,#tg-cubo.tgc-baja .tgc-editar,#tg-cubo.tgc-baja .tgc-back:hover,#tg-cubo.tgc-baja .tgc-mas:hover,#tg-cubo.tgc-baja .tgc-editar:hover{background:rgba(0,0,0,.75);}' +
+        '#tg-cubo.tgc-baja .tgc-menu,#tg-cubo.tgc-media .tgc-menu,#tg-cubo.tgc-baja .tgc-tarjeta,#tg-cubo.tgc-media .tgc-tarjeta,#tg-cubo.tgc-baja .tgc-hoja-caja,#tg-cubo.tgc-media .tgc-hoja-caja,#tg-cubo.tgc-media .tgc-nav{background:rgba(0,0,0,.75);}' +
         // ventana baja (p. ej. un cuadrito 1:1): se compacta la interfaz para que nada se salga (el tamaño del cubo ya se ajusta solo al alto, ver --tgc-cap)
         '@media (max-height:560px){#tg-cubo{--tgc-res:calc(270px + var(--tgc-st) + env(safe-area-inset-bottom,0px));}' +
           '#tg-cubo .tgc-titulo-t{font-size:16px;}#tg-cubo .tgc-titulo-s{font-size:11px;}' +
@@ -10380,6 +10386,28 @@ model-response .response-container {
     }
     // las pegatinas de una cara cuyo acceso se borró con «Solo borrar acceso directo» quedan en c._o[et] (siguen viéndose y vuelven a ser editables al guardar otro chat ahí)
     function contPeg(et) { const c = leerCaras(); return c[et] || (c._o && c._o[et]) || null; }
+    // PRECARGA: las imágenes de las pegatinas se leen de IndexedDB y se decodifican desde que carga la página (y los estilos del cubo se inyectan ya),
+    // así que al abrir el cubo ya están listas y la animación va fluida. La caché vive mientras la página esté abierta (no se libera al cerrar el cubo).
+    const PEG_URLS = {}, PEG_IMGS = {};
+    function precargarPegatinas() {
+      try {
+        ETIQUETAS.forEach((et) => {
+          const g = contPeg(et);
+          ((g && Array.isArray(g.s)) ? g.s : []).forEach((sp) => {
+            const id = sp && sp.i; if (!id || PEG_IMGS[id]) return;
+            PEG_IMGS[id] = true; // marcada para no leerla dos veces
+            bdLeer('peg-' + id).then((b) => {
+              if (!b) { delete PEG_IMGS[id]; return; }
+              if (!PEG_URLS[id]) PEG_URLS[id] = URL.createObjectURL(b);
+              const im = new Image(); im.src = PEG_URLS[id]; PEG_IMGS[id] = im;
+              if (im.decode) im.decode().catch(() => { /* se decodifica al mostrarla */ });
+            }).catch(() => { delete PEG_IMGS[id]; });
+          });
+        });
+      } catch (e) { /* sin precarga */ }
+    }
+    // las caras pueden llegar un poco después desde las preferencias, por eso se reintenta alguna vez
+    [600, 2500, 6000].forEach((ms) => setTimeout(() => { try { estilos(); } catch (e) { /* nada */ } precargarPegatinas(); }, ms));
     function guardarCaras(c) {
       carasCache = c;
       try { localStorage.setItem(CARAS_LS, JSON.stringify(c)); } catch (e) { /* sin localStorage */ }
@@ -10755,7 +10783,7 @@ model-response .response-container {
       const ICO_PAPELERA = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
       const ICO_ROTAR = 'M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z';
       const ICO_ESCALAR = 'M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z';
-      const pegEls = {}, pegUrls = {}; let pegSel = null, pegListas = false, tPopPeg = null; // pegListas: se activan al terminar de girar la entrada del cubo (antes no se cargan ni se ven)
+      const pegEls = {}, pegUrls = PEG_URLS; let pegSel = null, pegListas = false, tPopPeg = null; // pegListas: se activan al terminar de girar la entrada del cubo (antes no se cargan ni se ven)
       const tarjetaAbierta = () => tarjeta.classList.contains('tgc-abierta');
       const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta', 'tgc-sub'); nav.classList.remove('tgc-bajada'); root.classList.remove('tgc-ed-on'); deseleccionarPeg(); };
       function datoPeg(id) { for (let i = 0; i < 6; i++) { const g = contPeg(ETIQUETAS[i]); if (g && Array.isArray(g.s)) { const sp = g.s.find((x) => x.i === id); if (sp) return { s: sp, g: g, i: i }; } } return null; }
@@ -10786,12 +10814,11 @@ model-response .response-container {
         im.addEventListener('load', () => {
           const d = datoPeg(sp.i); if (d && !est.cerrando) colocarPeg(d.s, el, d.i);
           el.dataset.listo = '1';
-          clearTimeout(tPopPeg); // las que cargan casi a la vez aparecen TODAS juntas, de 0 a 1 de tamaño con rebote
-          tPopPeg = setTimeout(() => { Array.from(root.querySelectorAll('.tgc-peg[data-listo="1"]:not(.tgc-peg-vis)')).forEach((e2) => e2.classList.add('tgc-peg-vis')); }, 70);
+          el.classList.add('tgc-peg-vis'); // ya precargadas: aparecen directamente, sin rebote
         });
         el.appendChild(im);
         if (pegUrls[sp.i]) im.src = pegUrls[sp.i];
-        else bdLeer('peg-' + sp.i).then((b) => { if (!b || est.cerrando) return; pegUrls[sp.i] = URL.createObjectURL(b); im.src = pegUrls[sp.i]; }).catch(() => { /* sin imagen */ });
+        else bdLeer('peg-' + sp.i).then((b) => { if (!b || est.cerrando) return; pegUrls[sp.i] = pegUrls[sp.i] || URL.createObjectURL(b); im.src = pegUrls[sp.i]; }).catch(() => { /* sin imagen */ });
         el.addEventListener('pointerdown', (ev) => pegAbajo(ev, sp.i));
         pegEls[sp.i] = el; capas[i].appendChild(el);
         colocarPeg(sp, el, i);
@@ -10834,7 +10861,7 @@ model-response .response-container {
         const d = datoPeg(id); if (!d) return;
         d.g.s = d.g.s.filter((x) => x.i !== id); if (!d.g.s.length) delete d.g.s;
         bdBorrar('peg-' + id).catch(() => { /* ya no estaba */ });
-        if (pegUrls[id]) { try { URL.revokeObjectURL(pegUrls[id]); } catch (e) { /* nada */ } delete pegUrls[id]; }
+        if (pegUrls[id]) { try { URL.revokeObjectURL(pegUrls[id]); } catch (e) { /* nada */ } delete pegUrls[id]; } delete PEG_IMGS[id];
         deseleccionarPeg(); sincronizarPeg(); guardarPeg();
       }
       function pegAbajo(ev, id) { // tocar = seleccionar; mantener = agrandar un poco; arrastrar = mover (el cubo no se entera)
@@ -11115,7 +11142,7 @@ model-response .response-container {
         });
         if (Object.keys(huer).length) nuevas._o = huer;
         guardarCaras(nuevas);
-        Object.keys(viejos).forEach((id) => { bdBorrar('peg-' + id).catch(() => { /* ya no estaba */ }); if (pegUrls[id]) { try { URL.revokeObjectURL(pegUrls[id]); } catch (e) { /* nada */ } delete pegUrls[id]; } });
+        Object.keys(viejos).forEach((id) => { bdBorrar('peg-' + id).catch(() => { /* ya no estaba */ }); if (pegUrls[id]) { try { URL.revokeObjectURL(pegUrls[id]); } catch (e) { /* nada */ } delete pegUrls[id]; } delete PEG_IMGS[id]; });
         sincronizarPeg(); actualizarTitulo(true); brillarTitulo();
         avisoCubo('Cubo reemplazado: ' + nAcc + (nAcc === 1 ? ' acceso directo' : ' accesos directos') + ' y ' + nPeg + (nPeg === 1 ? ' pegatina' : ' pegatinas'));
       }
@@ -11213,7 +11240,7 @@ model-response .response-container {
           try { sincronizarVideos(); } catch (e) { /* sin videos */ }
         }
         root.classList.remove('tgc-on'); root.classList.add('tgc-off');
-        setTimeout(() => { Object.keys(pegUrls).forEach((kk) => { try { URL.revokeObjectURL(pegUrls[kk]); } catch (e) { /* nada */ } }); ponerMedio(fondo, '', 'imagen'); root.remove(); if (abierto === est) abierto = null; }, reduce ? 280 : 920); // el fondo se va cuando el cubo ya bajó (0,6 s + 0,28 s de fade)
+        setTimeout(() => { ponerMedio(fondo, '', 'imagen'); root.remove(); if (abierto === est) abierto = null; }, reduce ? 280 : 920); // el fondo se va cuando el cubo ya bajó (0,6 s + 0,28 s de fade)
       }
       est.cerrar = cerrar;
 
@@ -11348,6 +11375,7 @@ model-response .response-container {
       const finalQ = q;
       objetivo = finalQ;
       actualizarTitulo(true);
+      precargarPegatinas(); activarPegatinas(); // las pegatinas ya están en la caché: se ponen desde el principio, sin esperar a que termine de girar
       const qEntrada = (e) => norm(mul(finalQ, ejeAngulo(0, 0, -1, -Math.PI * 2 * (1 - e))));
       if (reduce) { render(); activarPegatinas(); }
       else {
