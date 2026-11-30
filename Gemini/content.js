@@ -10119,13 +10119,14 @@ model-response .response-container {
         '#tg-cubo .tgc-peg{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;transition:transform .16s ease;}' +
         '#tg-cubo .tgc-pegcapa{position:absolute;inset:0;pointer-events:none;transform-origin:50% 50%;transition:transform .3s ease;}' + // capa de pegatinas: gira igual que la letra para quedar siempre derecha
 
-        '#tg-cubo .tgc-peg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;}' +
+        '#tg-cubo .tgc-peg img{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;transform:scale(0);}' +
+        '#tg-cubo .tgc-peg.tgc-peg-vis img{animation:tgc-peg-pop .6s var(--tgc-rebote) both;}@keyframes tgc-peg-pop{from{transform:scale(0);}to{transform:scale(1);}}' +
         '#tg-cubo.tgc-ed-on .tgc-face{overflow:visible;}' + // con el editor abierto las herramientas pueden asomar un poco por el borde de la cara
         '#tg-cubo.tgc-ed-on .tgc-peg{pointer-events:auto;cursor:grab;}' +
         '#tg-cubo.tgc-ed-on .tgc-hit{pointer-events:none;}' +
         '#tg-cubo .tgc-peg.tgc-peg-pres{transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(1.1);cursor:grabbing;transition:transform .12s ease;}' + // al mantenerla pulsada se agranda un poco
         '#tg-cubo .tgc-peg.tgc-peg-sel::after{content:"";position:absolute;inset:-2px;border:2px dashed rgba(255,255,255,.9);border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none;}' +
-        '#tg-cubo .tgc-peg-herr{position:absolute;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,24,.85);color:#fff;display:grid;place-items:center;cursor:pointer;touch-action:none;animation:tgc-herr .16s ease both;}' +
+        '#tg-cubo .tgc-peg-herr{position:absolute;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,20,24,.85);color:#fff;display:grid;place-items:center;cursor:pointer;touch-action:none;animation:tgc-herr .45s var(--tgc-rebote) both;}' +
         '#tg-cubo .tgc-peg-herr svg{width:16px;height:16px;transform:rotate(calc(var(--r,0deg) * -1));}' + // los iconos se quedan derechos aunque la pegatina esté rotada
 
         '#tg-cubo .tgc-peg-del{left:-15px;top:-15px;}' + // eliminar: esquina superior izquierda
@@ -10137,21 +10138,26 @@ model-response .response-container {
         '#tg-cubo.tgc-mover .tgc-hit{pointer-events:auto;}#tg-cubo.tgc-mover .tgc-peg{pointer-events:none;}' +
         '#tg-cubo.tgc-mover{--tgc-res:calc(450px + var(--tgc-st) + env(safe-area-inset-bottom,0px));}' + // deja sitio al título de 3 líneas y a la hoja de abajo
         // MOVER O INTERCAMBIAR: la tarjeta baja y se oscurece, y encima sale una hoja estilo iOS (3 caras a la vista, el resto con scroll, y «Cancelar» aparte)
-        '#tg-cubo .tgc-tarjeta{transition:opacity .2s ease,transform .25s ease,filter .25s ease;}' +
-        '#tg-cubo .tgc-tarjeta.tgc-sub{transform:translate(-50%,26px) scale(.95);filter:brightness(.4);pointer-events:none;}' +
-        '#tg-cubo .tgc-hoja{position:absolute;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translate(-50%,24px);opacity:0;pointer-events:none;display:flex;flex-direction:column;gap:8px;color:#fff;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif;transition:opacity .22s ease,transform .25s ease;}' +
-        '#tg-cubo .tgc-hoja.tgc-hoja-on{opacity:1;transform:translate(-50%,0);pointer-events:auto;}' +
-        '#tg-cubo .tgc-hoja-caja,#tg-cubo .tgc-hoja-cancel{border-radius:16px;background:rgba(0,0,0,.6);backdrop-filter:blur(24px) saturate(1.3);-webkit-backdrop-filter:blur(24px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);overflow:hidden;}' +
-        '#tg-cubo.tgc-baja .tgc-hoja-caja,#tg-cubo.tgc-baja .tgc-hoja-cancel{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.8);}' +
-        '#tg-cubo .tgc-hoja-lista{max-height:calc(var(--tgc-fila,44px) * 3.4);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;}' + // 3 filas a la vista (+ un asomo de la siguiente para que se note el scroll)
-        '#tg-cubo .tgc-hoja-op{display:flex;align-items:center;gap:12px;width:100%;height:var(--tgc-fila,44px);padding:0 16px;appearance:none;-webkit-appearance:none;border:0;border-top:1px solid rgba(255,255,255,.14);background:transparent;color:#fff;font:400 16px system-ui,-apple-system,\"Segoe UI\",sans-serif;text-align:left;cursor:pointer;}' +
-        '#tg-cubo .tgc-hoja-op:first-child{border-top:0;}#tg-cubo .tgc-hoja-op:hover{background:rgba(255,255,255,.1);}#tg-cubo .tgc-hoja-op.tgc-hoja-act{background:rgba(255,255,255,.18);}' +
-        '#tg-cubo .tgc-hoja-l{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);font-weight:700;font-size:14px;}' +
-        '#tg-cubo .tgc-hoja-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92;}' +
-        '#tg-cubo .tgc-hoja-cancel{display:block;width:100%;height:46px;padding:0;appearance:none;-webkit-appearance:none;color:#fff;font:600 16px system-ui,-apple-system,\"Segoe UI\",sans-serif;cursor:pointer;}#tg-cubo .tgc-hoja-cancel:hover{background-color:rgba(40,40,40,.7);}' +
+        '#tg-cubo .tgc-tarjeta.tgc-sub{transform:translate(-50%,26px) scale(.95);filter:brightness(.4);pointer-events:none;}#tg-cubo .tgc-tarjeta.tgc-abierta.tgc-sub{transition:opacity .2s ease,transform .28s ease,filter .25s ease;}' +
+        '#tg-cubo .tgc-hoja{position:absolute;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translate(-50%,56px) scale(.94);opacity:0;pointer-events:none;display:flex;flex-direction:column;gap:8px;color:#fff;font-family:system-ui,-apple-system,\"Segoe UI\",sans-serif;transition:opacity .22s ease,transform .25s ease;}' +
+        '#tg-cubo .tgc-hoja.tgc-hoja-on{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;transition:opacity .22s ease,transform .6s var(--tgc-rebote);}' +
+        '#tg-cubo .tgc-hoja-caja{padding:8px;border-radius:20px;background:rgba(0,0,0,.5);backdrop-filter:blur(20px) saturate(2);-webkit-backdrop-filter:blur(20px) saturate(2);border:1px solid rgba(255,255,255,.18);box-shadow:0 14px 36px rgba(0,0,0,.45);}' + // mismo estilo que la tarjeta del editor, con un poco más de saturación para que resalte
+        '#tg-cubo.tgc-baja .tgc-hoja-caja{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.8);}' +
+        '#tg-cubo .tgc-hoja-lista{display:flex;flex-direction:column;gap:6px;max-height:calc(var(--tgc-fila,44px) * 3.4 + 12px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;}' + // 3 filas a la vista (+ un asomo de la siguiente para que se note el scroll)
+        '#tg-cubo .tgc-hoja-op{flex:none;display:flex;align-items:center;gap:12px;width:100%;height:var(--tgc-fila,44px);padding:0 16px;appearance:none;-webkit-appearance:none;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font:600 15px system-ui,-apple-system,\"Segoe UI\",sans-serif;text-align:left;cursor:pointer;}' +
+        '#tg-cubo .tgc-hoja-op:hover{background:rgba(255,255,255,.18);}#tg-cubo .tgc-hoja-op.tgc-hoja-act{background:rgba(255,255,255,.26);}' +
+        '#tg-cubo .tgc-hoja-l{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);font-weight:700;font-size:14px;}' +
+        '#tg-cubo .tgc-hoja-n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95;}' +
+        '#tg-cubo .tgc-hoja-cancel{display:block;width:100%;height:var(--tgc-fila,44px);padding:0;appearance:none;-webkit-appearance:none;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font:700 15px system-ui,-apple-system,\"Segoe UI\",sans-serif;cursor:pointer;}#tg-cubo .tgc-hoja-cancel:hover{background:rgba(255,255,255,.18);}' +
         // título del modo mover: subtítulo largo (hasta 3 líneas) y una pista más abajo, justo antes del cubo
         '#tg-cubo .tgc-titulo-s.tgc-largo{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;text-align:center;font-size:13px;opacity:.92;}' +
         '#tg-cubo .tgc-titulo-u{margin-top:8px;padding:5px 14px;border-radius:14px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.22);font-size:13px;font-weight:600;max-width:100%;text-align:center;overflow-wrap:anywhere;}' +
+        // REBOTE: todo lo que aparece usa la misma curva con la que el cubo vuelve a su tamaño después de tocarlo (.tgc-vuelve)
+        '#tg-cubo{--tgc-rebote:cubic-bezier(.45,0,.25,2);}' +
+        '@keyframes tgc-pop{from{transform:scale(.5);opacity:0;}to{transform:scale(1);opacity:1;}}' +
+        '@keyframes tgc-pop-editar{from{transform:translateX(-50%) scale(.6);opacity:0;}to{transform:translateX(-50%) scale(1);opacity:1;}}' +
+        '#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u{animation:tgc-pop .6s var(--tgc-rebote) .1s backwards;}#tg-cubo .tgc-globo{transform-origin:100% 50%;}' +
+        '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u,#tg-cubo .tgc-editar,#tg-cubo .tgc-peg-herr{animation:none;}#tg-cubo .tgc-peg img{transform:none;animation:none;}}' +
         '#tg-cubo .tgc-enter{pointer-events:none;}' + // el cubo no recibe toques: el pulso y el mantener pulsado los recibe el botón invisible de abajo
         '#tg-cubo .tgc-hit{position:absolute;z-index:1;left:50%;top:50%;width:calc(var(--size) * .9);height:calc(var(--size) * .9);transform:translate(-50%,-50%);appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:transparent;outline:none;cursor:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;}' + // botón INVISIBLE grande en medio del cubo
         '#tg-cubo .tgc-enter{transform-style:preserve-3d;animation:tgc-rise 1.8s;}' +
@@ -10162,7 +10168,7 @@ model-response .response-container {
         '#tg-cubo .tgc-press.tgc-pulso,#tg-cubo .tgc-stage.tgc-pressed .tgc-press.tgc-pulso{transform:scale(1.12);transition:transform .32s;}' + // al soltar el clic: se agranda suave…
         '#tg-cubo .tgc-press.tgc-peg-grande{transform:scale(1.08);transition:transform .25s ease-out;}' + // con una pegatina seleccionada el cubo se agranda un poco
         '#tg-cubo .tgc-press.tgc-vuelve{transition:transform .5s cubic-bezier(.45,0,.25,2);}' + // …y vuelve a su tamaño
-        '#tg-cubo.tgc-ed-on .tgc-editar{opacity:0;pointer-events:none;}' + // con la tarjeta de edición abierta, «Editar» se esconde
+        '#tg-cubo.tgc-ed-on .tgc-editar{opacity:0;transform:translateX(-50%) scale(.6);pointer-events:none;}' + // con la tarjeta de edición abierta, «Editar» se esconde
         '#tg-cubo .tgc-cube{position:relative;width:var(--size);height:var(--size);transform-style:preserve-3d;will-change:transform;}' +
         '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 100%);border:0;border-radius:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;}' +
         '#tg-cubo .tgc-sombra{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}' +
@@ -10177,12 +10183,12 @@ model-response .response-container {
         '#tg-cubo .tgc-f4{transform:rotateX(90deg) translateZ(calc(var(--size) / 2));}' +
         '#tg-cubo .tgc-f5{transform:rotateX(-90deg) translateZ(calc(var(--size) / 2));}' +
         '#tg-cubo .tgc-nav{position:absolute;z-index:2;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translateX(-50%);display:flex;gap:4px;padding:7px;border-radius:30px;overflow:hidden;' +
-          'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tgc-nav-in .45s cubic-bezier(.2,.8,.2,1) .15s backwards;transition:transform .3s ease,opacity .22s ease,visibility 0s;}' +
+          'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tgc-nav-in .7s var(--tgc-rebote) .15s backwards;transition:transform .6s var(--tgc-rebote),opacity .22s ease,visibility 0s;}' +
         '#tg-cubo.tgc-baja .tgc-nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.75);}' +
         '#tg-cubo .tgc-nav.tgc-bajada{transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom,0px)));opacity:0;visibility:hidden;pointer-events:none;transition:transform .3s ease,opacity .22s ease,visibility 0s .3s;}' +
         '#tg-cubo .tgc-sel{position:absolute;left:7px;top:7px;width:calc((100% - 34px) / 6);height:44px;border-radius:22px;background:rgba(255,255,255,.24);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.3,.8,.25,1),opacity .2s ease;}' +
         '#tg-cubo .tgc-nb{position:relative;appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:44px;padding:0;border:0;border-radius:22px;background:transparent;color:#fff;font:800 18px "Trebuchet MS","Segoe UI",system-ui,sans-serif;cursor:pointer;' +
-          'animation:tgc-nb-in .45s cubic-bezier(.2,.9,.3,1.5) backwards;transition:background .2s ease;}' +
+          'animation:tgc-nb-in .6s var(--tgc-rebote) backwards;transition:background .2s ease;}' +
         '#tg-cubo .tgc-nb:hover{background:rgba(255,255,255,.12);}' +
         '@keyframes tgc-nav-in{from{transform:translate(-50%,calc(100% + 40px));}}' +
         '@keyframes tgc-nb-in{from{transform:translateY(60px);opacity:0;}}' +
@@ -10203,18 +10209,18 @@ model-response .response-container {
         '@keyframes tgc-brillo-b{0%{opacity:.3;}35%{opacity:1;}100%{opacity:1;}}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-titulo.tgc-brillo{animation:none;}}' +
         '#tg-cubo .tgc-titulo-c{display:flex;flex-direction:column;align-items:center;max-width:100%;}' +
-        '#tg-cubo .tgc-titulo-c.tgc-nuevo{animation:tgc-tit-in .22s ease-out;}' +
+        '#tg-cubo .tgc-titulo-c.tgc-nuevo{animation:tgc-tit-in .5s var(--tgc-rebote);}' +
         '#tg-cubo .tgc-titulo.tgc-oculto{opacity:0;}' + // sin cara enfocada (cubo en diagonal): no hay título
-        '@keyframes tgc-tit-in{from{opacity:0;}to{opacity:1;}}' +
+        '@keyframes tgc-tit-in{from{opacity:0;transform:translateY(12px) scale(.92);}to{opacity:1;transform:none;}}' +
         '#tg-cubo .tgc-titulo-t{font-weight:700;font-size:20px;line-height:1.25;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}' +
         '#tg-cubo .tgc-titulo-s{margin-top:2px;font-size:12px;opacity:.85;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
-        '#tg-cubo .tgc-editar{position:absolute;z-index:2;left:50%;top:calc(50% + var(--size) / 2 * 1.3 + 16px);transform:translateX(-50%);height:44px;padding:0 22px;border-radius:22px;transition:opacity .22s ease;' +
+        '#tg-cubo .tgc-editar{position:absolute;z-index:2;left:50%;top:calc(50% + var(--size) / 2 * 1.3 + 16px);transform:translateX(-50%);height:44px;padding:0 22px;border-radius:22px;transition:opacity .22s ease,transform .5s var(--tgc-rebote);animation:tgc-pop-editar .55s var(--tgc-rebote) backwards;' +
           'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;}' +
         '#tg-cubo.tgc-baja .tgc-editar{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-editar:hover{background:rgba(0, 0, 0, 0.5);}' +
-        '#tg-cubo .tgc-tarjeta{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translate(-50%,16px);opacity:0;pointer-events:none;padding:8px;border-radius:20px;display:flex;flex-direction:column;gap:6px;' +
-          'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .2s ease,transform .2s ease;}' +
-        '#tg-cubo .tgc-tarjeta.tgc-abierta{opacity:1;transform:translate(-50%,0);pointer-events:auto;}' +
+        '#tg-cubo .tgc-tarjeta{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translate(-50%,56px) scale(.92);opacity:0;pointer-events:none;padding:8px;border-radius:20px;display:flex;flex-direction:column;gap:6px;' +
+          'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .2s ease,transform .25s ease,filter .25s ease;}' +
+        '#tg-cubo .tgc-tarjeta.tgc-abierta{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;transition:opacity .2s ease,transform .6s var(--tgc-rebote),filter .25s ease;}' +
         '#tg-cubo.tgc-baja .tgc-tarjeta{background:rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;}' +
         '#tg-cubo .tgc-op{appearance:none;-webkit-appearance:none;border:0;background:rgba(255,255,255,.08);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px 16px;border-radius:14px;cursor:pointer;text-align:center;white-space:normal;overflow-wrap:anywhere;}' +
         '#tg-cubo .tgc-op:hover{background:rgba(255,255,255,.16);}' +
@@ -10224,9 +10230,9 @@ model-response .response-container {
         '#tg-cubo.tgc-baja .tgc-dlg-fondo{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.7);}' +
         '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on{opacity:1;}' +
         '#tg-cubo .tgc-dlg{width:min(300px,100%);max-height:100%;overflow:auto;border-radius:16px;text-align:center;color:#fff;background:rgba(0,0,0,.55);' +
-          'backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.5);transform:scale(.92);transition:transform .2s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}' +
+          'backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.5);transform:scale(.8);transition:transform .2s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}' +
         '#tg-cubo.tgc-baja .tgc-dlg{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.82);}' +
-        '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on .tgc-dlg{transform:scale(1);}' +
+        '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on .tgc-dlg{transform:scale(1);transition:transform .55s var(--tgc-rebote);}' +
         '#tg-cubo .tgc-dlg-cuerpo{padding:20px 18px 16px;}' +
         '#tg-cubo .tgc-dlg-t{font-weight:700;font-size:17px;line-height:1.25;}' +
         '#tg-cubo .tgc-dlg-m{margin-top:6px;font-size:13px;line-height:1.35;opacity:.85;}' +
@@ -10248,9 +10254,9 @@ model-response .response-container {
         '#tg-cubo.tgc-baja .tgc-mas{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-mas:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-mas svg{width:22px;height:22px;display:block;}' +
-        '#tg-cubo .tgc-menu{position:absolute;z-index:4;right:14px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 64px);min-width:210px;padding:6px;border-radius:16px;display:flex;flex-direction:column;gap:2px;transform-origin:100% 0;transform:scale(.92);opacity:0;pointer-events:none;' +
+        '#tg-cubo .tgc-menu{position:absolute;z-index:4;right:14px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 64px);min-width:210px;padding:6px;border-radius:16px;display:flex;flex-direction:column;gap:2px;transform-origin:100% 0;transform:scale(.7);opacity:0;pointer-events:none;' +
           'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .16s ease,transform .16s ease;}' +
-        '#tg-cubo .tgc-menu.tgc-abierto{opacity:1;transform:none;pointer-events:auto;}' +
+        '#tg-cubo .tgc-menu.tgc-abierto{opacity:1;transform:none;pointer-events:auto;transition:opacity .16s ease,transform .5s var(--tgc-rebote);}' +
         '#tg-cubo.tgc-baja .tgc-menu{background:rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;}' +
         '#tg-cubo .tgc-mi{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;cursor:pointer;text-align:left;}' +
         '#tg-cubo .tgc-mi:hover{background:rgba(255,255,255,.12);}' +
@@ -10749,7 +10755,7 @@ model-response .response-container {
       const ICO_PAPELERA = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
       const ICO_ROTAR = 'M7.11 8.53 5.7 7.11C4.8 8.27 4.24 9.61 4.07 11h2.02c.14-.87.49-1.72 1.02-2.47zM6.09 13H4.07c.17 1.39.72 2.73 1.62 3.89l1.41-1.42c-.52-.75-.87-1.59-1.01-2.47zm1.01 5.32c1.16.9 2.51 1.44 3.9 1.61V17.9c-.87-.15-1.71-.49-2.46-1.03L7.1 18.32zM13 4.07V1L8.45 5.55 13 10V6.09c2.84.48 5 2.94 5 5.91s-2.16 5.43-5 5.91v2.02c3.95-.49 7-3.85 7-7.93s-3.05-7.44-7-7.93z';
       const ICO_ESCALAR = 'M21 11V3h-8l3.29 3.29-10 10L3 13v8h8l-3.29-3.29 10-10z';
-      const pegEls = {}, pegUrls = {}; let pegSel = null;
+      const pegEls = {}, pegUrls = {}; let pegSel = null, pegListas = false, tPopPeg = null; // pegListas: se activan al terminar de girar la entrada del cubo (antes no se cargan ni se ven)
       const tarjetaAbierta = () => tarjeta.classList.contains('tgc-abierta');
       const cerrarTarjeta = () => { tarjeta.classList.remove('tgc-abierta', 'tgc-sub'); nav.classList.remove('tgc-bajada'); root.classList.remove('tgc-ed-on'); deseleccionarPeg(); };
       function datoPeg(id) { for (let i = 0; i < 6; i++) { const g = contPeg(ETIQUETAS[i]); if (g && Array.isArray(g.s)) { const sp = g.s.find((x) => x.i === id); if (sp) return { s: sp, g: g, i: i }; } } return null; }
@@ -10777,7 +10783,12 @@ model-response .response-container {
       function crearPeg(sp, i) {
         const el = document.createElement('div'); el.className = 'tgc-peg'; el.dataset.id = sp.i;
         const im = document.createElement('img'); im.alt = ''; im.draggable = false;
-        im.addEventListener('load', () => { const d = datoPeg(sp.i); if (d && !est.cerrando) colocarPeg(d.s, el, d.i); });
+        im.addEventListener('load', () => {
+          const d = datoPeg(sp.i); if (d && !est.cerrando) colocarPeg(d.s, el, d.i);
+          el.dataset.listo = '1';
+          clearTimeout(tPopPeg); // las que cargan casi a la vez aparecen TODAS juntas, de 0 a 1 de tamaño con rebote
+          tPopPeg = setTimeout(() => { Array.from(root.querySelectorAll('.tgc-peg[data-listo="1"]:not(.tgc-peg-vis)')).forEach((e2) => e2.classList.add('tgc-peg-vis')); }, 70);
+        });
         el.appendChild(im);
         if (pegUrls[sp.i]) im.src = pegUrls[sp.i];
         else bdLeer('peg-' + sp.i).then((b) => { if (!b || est.cerrando) return; pegUrls[sp.i] = URL.createObjectURL(b); im.src = pegUrls[sp.i]; }).catch(() => { /* sin imagen */ });
@@ -10786,6 +10797,7 @@ model-response .response-container {
         colocarPeg(sp, el, i);
       }
       function sincronizarPeg() { // deja en cada cara exactamente las pegatinas guardadas (primero se quitan las que sobran en todas las caras y luego se crean las que faltan: así también se pueden cambiar de cara)
+        if (!pegListas) return;
         const idsCara = [];
         for (let i = 0; i < 6; i++) {
           const ids = {}, g = contPeg(ETIQUETAS[i]);
@@ -10798,6 +10810,7 @@ model-response .response-container {
           ((g && Array.isArray(g.s)) ? g.s : []).forEach((sp) => { if (!pegEls[sp.i]) crearPeg(sp, i); });
         }
       }
+      function activarPegatinas() { if (pegListas) return; pegListas = true; sincronizarPeg(); }
       function deseleccionarPeg() {
         if (pegSel === null) return;
         const el = pegEls[pegSel]; pegSel = null; press.classList.remove('tgc-peg-grande');
@@ -10915,7 +10928,6 @@ model-response .response-container {
         sincronizarPeg();
         if (nuevoId && pegEls[nuevoId]) { if (!tarjetaAbierta()) return; seleccionarPeg(nuevoId); }
       });
-      sincronizarPeg();
       function actualizarTitulo(forzar) {
         const et = caraEnfoque(), g = et ? leerCaras()[et] : null;
         const clave = (et || '-') + '|' + (g ? g.u + '|' + g.t : '');
@@ -10986,7 +10998,7 @@ model-response .response-container {
         caja.appendChild(lista); h.appendChild(caja);
         const canc = document.createElement('button'); canc.type = 'button'; canc.className = 'tgc-hoja-cancel'; canc.textContent = 'Cancelar';
         canc.addEventListener('click', () => { if (est.cerrando) return; cancelarMover(); });
-        h.appendChild(canc);
+        const cajaC = document.createElement('div'); cajaC.className = 'tgc-hoja-caja'; cajaC.appendChild(canc); h.appendChild(cajaC); // «Cancelar» va aparte, en su propia tarjeta
         root.appendChild(h); hoja = h; root.classList.add('tgc-mover'); tarjeta.classList.add('tgc-sub');
         requestAnimationFrame(() => requestAnimationFrame(() => { if (hoja === h) h.classList.add('tgc-hoja-on'); }));
         actualizarTitulo(true);
@@ -11337,7 +11349,7 @@ model-response .response-container {
       objetivo = finalQ;
       actualizarTitulo(true);
       const qEntrada = (e) => norm(mul(finalQ, ejeAngulo(0, 0, -1, -Math.PI * 2 * (1 - e))));
-      if (reduce) render();
+      if (reduce) { render(); activarPegatinas(); }
       else {
         q = qEntrada(0); render();
         const t0 = performance.now();
@@ -11345,8 +11357,9 @@ model-response .response-container {
           if (est.cerrando) { anim = null; return; }
           const t = Math.max(0, Math.min(1, (now - t0) / 1400)), e = 1 - Math.pow(1 - t, 3);
           q = qEntrada(e); render();
-          anim = t < 1 ? requestAnimationFrame(paso) : null;
+          if (t < 1) anim = requestAnimationFrame(paso); else { anim = null; activarPegatinas(); } // al terminar de girar: aparecen las pegatinas
         });
+        setTimeout(() => { if (!est.cerrando) activarPegatinas(); }, 1550); // por si el giro se corta al arrastrar el cubo
       }
     }
 
