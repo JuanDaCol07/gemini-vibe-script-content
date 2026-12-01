@@ -486,6 +486,14 @@ html.tg-doc-controles-ocultos :is(top-bar-actions, .side-nav-menu-button, chat-a
   pointer-events: none !important;
   transition: opacity 0.25s ease, visibility 0s linear 0.25s !important;
 }
+
+/* Visor de documentos: todos los div quedan transparentes (se ve el fondo teñido),
+   EXCEPTO botones, cápsulas (título, acciones, página/zoom) y las páginas del documento.
+   Solo background-color: así no se pierde el ícono PDF (background-image) ni el degradado ::before/::after */
+html.tg-panel-seguro immersive-panel .drive-viewer,
+html.tg-panel-seguro immersive-panel .drive-viewer div:not(:is(.drive-viewer-button, [role="button"], .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel, .drive-viewer-toolchest, .drive-viewer-paginated-page, .drive-viewer-button *, [role="button"] *, .drive-viewer-toolstrip-metadata *, .drive-viewer-toolstrip-rgt-panel *, .drive-viewer-toolchest *, .drive-viewer-paginated-page *)) {
+  background-color: transparent !important;
+}
       `;
     (document.head || document.documentElement).appendChild(st); // a document_start aún puede no existir <head>
   })();
