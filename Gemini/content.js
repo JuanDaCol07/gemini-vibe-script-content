@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 51; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 50; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -550,25 +550,29 @@
       }
 
       @media (orientation: portrait) and (max-width: 700px) {
-  html.tg-panel-seguro {
-    --tg-visor-safe-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-top, 0px));
-    --tg-visor-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 24px));
+  html.tg-panel-seguro immersive-panel .drive-viewer::before,
+  html.tg-panel-seguro immersive-panel .drive-viewer::after {
+    content: '' !important;
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 4 !important;
+    pointer-events: none !important;
   }
 
-  html.tg-panel-seguro immersive-panel .drive-viewer {
-    top: var(--tg-visor-safe-top) !important;
-    bottom: var(--tg-visor-safe-bottom) !important;
-    height: auto !important;
+  html.tg-panel-seguro immersive-panel .drive-viewer::before {
+    top: 0 !important;
+    height: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-top, 0px)) + 100px) !important;
+    background: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.8) 35%, transparent 100%) !important;
   }
 
-  html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner {
-    margin-top: calc(var(--tg-visor-top, 44px) - var(--tg-visor-safe-top) + 14px) !important;
-  }
-
-  html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable {
-    padding-top: calc(var(--tg-visor-top, 44px) - var(--tg-visor-safe-top) + 100px) !important;
+  html.tg-panel-seguro immersive-panel .drive-viewer::after {
+    bottom: 0 !important;
+    height: calc(env(safe-area-inset-bottom, 0px) + 110px) !important;
+    background: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.8) 35%, transparent 100%) !important;
   }
 }
+  
     `;
     (document.head || document.documentElement).appendChild(est);
   })();
