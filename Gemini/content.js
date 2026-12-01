@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 51; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 53; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,8 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Visor de documentos: botón de tres puntitos redondo con menú (imprimir, descargar, más acciones), controles flotantes por encima del fade y con aparición y desaparición con fade de opacidad.
+• Visor de documentos: la barra de página y zoom queda siempre centrada abajo, en Media las cápsulas ya conservan su blur, y en Baja usan la opacidad de los botones de arriba de Gemini más 0,05.
 • Visor de documentos: los botones de arriba y la barra de abajo se quedan fijos en su lugar aunque la página los oculte o mueva al tocar (en móvil), y los botones de herramientas son un poco más pequeños.
 • Las citas quedan pegadas a tu burbuja, salen desde abajo de ella con una animación suave y su tamaño se ajusta al texto.
 • Solo en PC (extensión de Chrome), nivel Medio: la barra lateral y todos los menús contextuales (ajustes, opciones de conversación, «+», Tema) ahora conservan su blur. En la app móvil el nivel Medio no cambia.
@@ -482,7 +484,7 @@ html.tg-doc-controles-ocultos :is(top-bar-actions, .side-nav-menu-button, chat-a
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
-  transition: none !important;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s !important;
 }
       `;
     (document.head || document.documentElement).appendChild(st); // a document_start aún puede no existir <head>
@@ -518,6 +520,8 @@ html.tg-doc-controles-ocultos :is(top-bar-actions, .side-nav-menu-button, chat-a
       '.submitted-quote-container',
       'input-area-v2 .input-area-fieldset > .text-input-field',
       'immersive-panel button.option',
+      // cápsulas del visor de documentos (arriba y barra de página/zoom): conservan el blur en Media
+      '.drive-viewer-close-button', '.drive-viewer-toolstrip-metadata', '.drive-viewer-toolstrip-rgt-panel', '.drive-viewer-toolchest',
       // botones de arriba (pantalla): conservan el blur en Media
       'top-bar-actions button.mat-mdc-icon-button',
       '.side-nav-menu-button button.mat-mdc-icon-button',
@@ -9642,7 +9646,7 @@ model-response .response-container {
         box-sizing: border-box !important;
       }
       /* barra del visor en 3 cápsulas separadas: [cerrar] · [icono + nombre + candado] · [imprimir + descargar + más]; el documento pasa por debajo */
-      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip, html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-solid { background: transparent !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; z-index: 5 !important; pointer-events: none !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip, html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-solid { background: transparent !important; box-shadow: none !important; border: 0 !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; z-index: 10 !important; pointer-events: none !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner {
         display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 8px !important;
         box-sizing: border-box !important; height: 40px !important; margin: calc(var(--tg-visor-top, 44px) + 14px) 20px 0 20px !important; padding: 0 !important; width: auto !important; overflow: visible !important;
@@ -9667,15 +9671,36 @@ model-response .response-container {
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-lft .drive-viewer-toolstrip-custom-panel:not(:has(.drive-viewer-custom-item-badge:not([style*="display: none"]))) { display: none !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip .drive-viewer-toolstrip-name { white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
       /* barra inferior (página / zoom): misma cápsula con blur y tinte más suave en media y alta */
-      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolchest { background-color: var(--tg-panel-gris) !important; border-radius: 9999px !important; z-index: 5 !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolchest { background-color: var(--tg-panel-gris) !important; border-radius: 9999px !important; z-index: 10 !important; }
       html.tg-panel-seguro:not(.tg-blur-baja) immersive-panel .drive-viewer .drive-viewer-toolchest { background-color: rgba(20, 20, 24, 0.38) !important; -webkit-backdrop-filter: blur(5px) !important; backdrop-filter: blur(5px) !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolchest :is(.drive-viewer-page-count-v3, .drive-viewer-zoom-controls-v3, .drive-viewer-dark-button, .drive-viewer-button) { background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
       /* sombra suave y dispersa en las cápsulas del visor */
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip :is(.drive-viewer-close-button, .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel), html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolchest { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.18) !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-toolstrip, .drive-viewer-toolstrip-lft, .drive-viewer-toolstrip-rgt-panel, .drive-viewer-toolstrip-actions, .drive-viewer-toolchest) { overflow: visible !important; }
+      html.tg-panel-seguro :is(top-bar-actions, .side-nav-menu-button, chat-app-side-nav-menu-button) { transition: opacity 0.25s ease, visibility 0s linear 0s !important; }
+      html.tg-dv-abierto :is(top-bar-actions button.mat-mdc-icon-button, .side-nav-menu-button button.mat-mdc-icon-button, chat-app-side-nav-menu-button button.mat-mdc-icon-button, top-bar-actions .left-section button.mat-mdc-button, top-bar-actions .center-section button.mat-mdc-button, top-bar-actions bard-mode-switcher button) { box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.18) !important; }
+      /* botones nativos de imprimir/descargar/más: invisibles (se activan desde el menú de tres puntitos propio) */
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-rgt-panel { position: relative !important; width: 40px !important; min-width: 40px !important; padding: 0 !important; border-radius: 50% !important; justify-content: center !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-rgt-panel > .drive-viewer-toolstrip-actions { position: absolute !important; right: 3px !important; top: 3px !important; width: 34px !important; height: 34px !important; opacity: 0 !important; pointer-events: none !important; overflow: hidden !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .tg-dv-mas { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto !important; color: #fff; -webkit-tap-highlight-color: transparent; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .tg-dv-mas:active { background: rgba(255,255,255,0.15); }
+      html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .tg-dv-mas { color: #1f1f1f; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-rgt-panel > .drive-viewer-toolstrip-actions, html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-rgt-panel > .drive-viewer-toolstrip-actions * { pointer-events: none !important; }
+      @keyframes tgDvIn { from { opacity: 0; } to { opacity: 1; } }
+      #tg-dv-menu { animation: tgDvIn 0.2s ease; transition: opacity 0.2s ease; z-index: 2147483000; position: fixed; z-index: 2147483000; min-width: 190px; padding: 6px; border-radius: 18px; background: rgba(20,20,24,0.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 8px 28px rgba(0,0,0,0.45); font: 500 15px/1 system-ui, sans-serif; color: #fff; }
+      html.tg-blur-baja #tg-dv-menu { background: #1a1a1e; -webkit-backdrop-filter: none; backdrop-filter: none; }
+      html[data-tema="claro"] #tg-dv-menu { background: rgba(255,255,255,0.88); color: #1f1f1f; }
+      #tg-dv-menu div { padding: 13px 16px; border-radius: 12px; cursor: pointer; }
+      #tg-dv-menu div:hover, #tg-dv-menu div:active { background: rgba(128,128,128,0.25); }
       /* posición fija: la ocultación nativa de Drive (tap en móvil) no mueve ni oculta los controles; solo la propia (tg-doc-controles-ocultos) */
-      html.tg-panel-seguro:not(.tg-doc-controles-ocultos) immersive-panel .drive-viewer :is(.drive-viewer-toolstrip, .drive-viewer-toolstrip-solid, .drive-viewer-toolstrip-inner, .drive-viewer-toolchest) { transform: none !important; translate: none !important; opacity: 1 !important; visibility: visible !important; transition: none !important; animation: none !important; }
+      html.tg-panel-seguro:not(.tg-doc-controles-ocultos) immersive-panel .drive-viewer :is(.drive-viewer-toolstrip, .drive-viewer-toolstrip-solid, .drive-viewer-toolstrip-inner) { transform: none !important; translate: none !important; opacity: 1 !important; visibility: visible !important; transition: opacity 0.25s ease, visibility 0s linear 0s !important; animation: none !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip { top: 0 !important; left: 0 !important; right: 0 !important; position: absolute !important; }
+      /* barra de página/zoom: centrada abajo respecto al visor del documento (no a la pantalla) */
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolchest { position: fixed !important; left: var(--tg-visor-cx, 50%) !important; right: auto !important; top: auto !important; bottom: calc(var(--tg-visor-bt, 0px) + env(safe-area-inset-bottom, 0px) + 20px) !important; margin: 0 !important; width: max-content !important; max-width: calc(100% - 32px) !important; transform: translateX(-50%) !important; translate: none !important; }
+      html.tg-panel-seguro:not(.tg-doc-controles-ocultos) immersive-panel .drive-viewer .drive-viewer-toolchest { opacity: 1 !important; visibility: visible !important; transition: opacity 0.25s ease, visibility 0s linear 0s !important; animation: none !important; }
+      /* Baja: misma opacidad que los botones de arriba de Gemini + 0.05 */
+      html.tg-panel-seguro.tg-blur-baja immersive-panel .drive-viewer :is(.drive-viewer-toolstrip :is(.drive-viewer-close-button, .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel), .drive-viewer-toolchest) { background-color: rgba(0, 0, 0, calc(0.50 + var(--tg-sb-extra-ctl, var(--tg-sb-extra, 0)))) !important; }
+      html[data-tema="claro"].tg-panel-seguro.tg-blur-baja immersive-panel .drive-viewer :is(.drive-viewer-toolstrip :is(.drive-viewer-close-button, .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel), .drive-viewer-toolchest) { background-color: rgba(255, 255, 255, calc(0.60 + var(--tg-sb-extra-ctl, var(--tg-sb-extra, 0)))) !important; }
       /* interfaz ancha (no vertical): controles superiores un poco más arriba y menos margen arriba del documento */
       @media not all and (orientation: portrait) and (max-width: 700px) {
         html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner { margin-top: calc(var(--tg-visor-top, 44px) + 4px) !important; }
@@ -9792,6 +9817,9 @@ model-response .response-container {
     }
     function ajustar() {
       const panel = document.querySelector('immersive-panel');
+      { const hayVisor = !!(panel && panel.querySelector('.drive-viewer')); // sombra de los botones de arriba solo con el visor abierto; al salir reaparecen sin sombra
+        if (raiz.classList.contains('tg-dv-abierto') !== hayVisor) raiz.classList.toggle('tg-dv-abierto', hayVisor);
+        if (!hayVisor && raiz.classList.contains('tg-doc-controles-ocultos')) raiz.classList.remove('tg-doc-controles-ocultos'); }
       if (!panel) { if (activo) { activo = false; raiz.classList.remove('tg-panel-seguro'); } return; }
       const t = techo();
       if (t !== ultTop) { ultTop = t; raiz.style.setProperty('--tg-panel-top', t + 'px'); }
@@ -9799,6 +9827,36 @@ model-response .response-container {
       { let vb = 0; document.querySelectorAll('top-bar-actions button').forEach((x) => { const r = x.getBoundingClientRect(); if (r.height > 0 && r.top < 260 && r.bottom > vb) vb = r.bottom; });
         const vt = ES_APP_FLUTTER ? t - 4 : Math.round((vb || 40) + 4);
         if (raiz.style.getPropertyValue('--tg-visor-top') !== vt + 'px') raiz.style.setProperty('--tg-visor-top', vt + 'px'); }
+      // barra de página/zoom: centrada respecto al visor del documento (no a la pantalla)
+      { const dv = panel.querySelector('.drive-viewer');
+        if (dv) { const r = dv.getBoundingClientRect();
+          if (r.width > 0) { const cx = Math.round(r.left + r.width / 2) + 'px', bt = Math.max(0, Math.round(window.innerHeight - r.bottom)) + 'px';
+            if (raiz.style.getPropertyValue('--tg-visor-cx') !== cx) raiz.style.setProperty('--tg-visor-cx', cx);
+            if (raiz.style.getPropertyValue('--tg-visor-bt') !== bt) raiz.style.setProperty('--tg-visor-bt', bt); } } }
+      // visor de documentos: botón de tres puntitos propio con menú (imprimir / descargar / más acciones)
+      { const rp = panel.querySelector('.drive-viewer-toolstrip-rgt-panel');
+        if (rp && !rp.querySelector('.tg-dv-mas')) {
+          const b = document.createElement('div'); b.className = 'tg-dv-mas'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Más opciones');
+          b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+          const cerrar = () => { const m = document.getElementById('tg-dv-menu'); if (m && !m.dataset.s) { m.dataset.s = '1'; m.style.opacity = '0'; m.style.pointerEvents = 'none'; setTimeout(() => m.remove(), 220); } };
+          const pulsar = (el) => { if (!el) return; ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((t) => el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }))); };
+          b.addEventListener('click', (e) => {
+            e.stopPropagation(); e.preventDefault();
+            { const ex = document.getElementById('tg-dv-menu'); if (ex) { if (!ex.dataset.s) { cerrar(); return; } ex.remove(); } }
+            const m = document.createElement('div'); m.id = 'tg-dv-menu';
+            [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Más acciones', '.drive-viewer-more-button']].forEach(([txt, sel]) => {
+              const it = document.createElement('div'); it.textContent = txt;
+              it.addEventListener('click', (ev) => { ev.stopPropagation(); cerrar(); pulsar(rp.querySelector(sel)); });
+              m.appendChild(it);
+            });
+            document.body.appendChild(m);
+            const r = b.getBoundingClientRect();
+            m.style.top = Math.round(r.bottom + 8) + 'px';
+            m.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + 'px';
+            setTimeout(() => document.addEventListener('click', cerrar, { once: true, capture: true }), 0);
+          });
+          rp.insertBefore(b, rp.firstChild);
+        } }
       if (!activo) {
         activo = true;
         raiz.classList.remove('tg-panel-seguro'); // se mide el gris ORIGINAL del panel antes de aplicar nuestras reglas
