@@ -243,7 +243,7 @@
                 v.src = URL.createObjectURL(blob);
                 aviso.style.isolation = 'isolate';
                 aviso.insertBefore(v, aviso.firstChild);
-                const pr = v.play(); if (pr && pr.catch) pr.catch(function () {});
+                const pr = v.play(); if (pr && pr.catch) pr.catch(function () { });
               };
               g.onerror = function () { bd.close(); };
             } catch (e) { /* sin video: queda el fondo normal */ }
@@ -741,7 +741,7 @@
   function recargarAudioFlutter() {
     try {
       const fl = window.flutter_inappwebview;
-      if (ES_APP_FLUTTER && fl && fl.callHandler) { const r = fl.callHandler('audioBienvenida', 'recargar'); if (r && r.catch) r.catch(() => {}); }
+      if (ES_APP_FLUTTER && fl && fl.callHandler) { const r = fl.callHandler('audioBienvenida', 'recargar'); if (r && r.catch) r.catch(() => { }); }
     } catch (e) { /* sin puente */ }
   }
   function elegirMusicaBienvenida(alTerminar) {
@@ -1178,30 +1178,30 @@
       // el corte SIEMPRE sale del original completo. Sin fade y con MP3 de origen: se corta el MP3 tal cual (calidad idéntica). Con fade: WAV a calidad original.
       let mp3 = null; try { if (fadeEf() === 0 && crudo) mp3 = cortarMp3(crudo, ini, durEf()); } catch (e) { mp3 = null; }
       (mp3 ? Promise.resolve({ ab: mp3, ext: 'mp3', tipo: 'audio/mpeg' }) : renderizarRecorte(buf, ini, durEf(), fadeEf()).then((ab) => ({ ab, ext: 'wav', tipo: 'audio/wav' })))
-      .then((res) => new Promise((ok, fallo) => {
-        const r = new FileReader();
-        r.onload = () => ok({ url: r.result, ext: res.ext }); r.onerror = () => fallo(r.error);
-        r.readAsDataURL(new Blob([res.ab], { type: res.tipo }));
-      })).then((res) => {
-        const url = res.url;
-        const base = nombre.replace(/\.[^.]+$/, '').replace(/ \(editada\)$/, '');
-        const nuevo = base + ' (editada).' + res.ext;
-        const ed = { ini, dur: durFija, fade, orig: infoOrig.orig };
-        const datos = { geminiAudioBienvenida: url, geminiAudioBienvenidaNombre: nuevo, geminiAudioBienvenidaEdicion: JSON.stringify(ed) };
-        // la canción propia original se guarda aparte la primera vez que se edita; la de la extensión se vuelve a leer del archivo
-        if (infoOrig.orig === 'propia' && infoOrig.origUrl) { datos.geminiAudioBienvenidaOriginal = infoOrig.origUrl; datos.geminiAudioBienvenidaOriginalNombre = nombre.replace(/ \(editada\)(?=\.[^.]+$)/, ''); }   // SIEMPRE se guarda el original completo junto a la copia editada
-        musicaCache = url;
-        musicaOrig = { url: infoOrig.orig === 'propia' ? (infoOrig.origUrl || '') : '', nombre, edicion: ed };
-        try { PREFS_INICIALES.geminiAudioBienvenidaNombre = nuevo; } catch (e) { /* solo lectura */ }
-        prefsGuardar(datos);
-        recargarAudioFlutter();
-        if (alGuardar) alGuardar(nuevo);
-        cerrar();
-      }).catch((e) => {
-        console.warn('[tg] no se pudo guardar la música editada:', e);
-        guardando = false; bOk.disabled = false; bPlay.disabled = false;
-        msg.textContent = 'No se pudo guardar la canción editada (puede que el dispositivo se quede sin espacio).';
-      });
+        .then((res) => new Promise((ok, fallo) => {
+          const r = new FileReader();
+          r.onload = () => ok({ url: r.result, ext: res.ext }); r.onerror = () => fallo(r.error);
+          r.readAsDataURL(new Blob([res.ab], { type: res.tipo }));
+        })).then((res) => {
+          const url = res.url;
+          const base = nombre.replace(/\.[^.]+$/, '').replace(/ \(editada\)$/, '');
+          const nuevo = base + ' (editada).' + res.ext;
+          const ed = { ini, dur: durFija, fade, orig: infoOrig.orig };
+          const datos = { geminiAudioBienvenida: url, geminiAudioBienvenidaNombre: nuevo, geminiAudioBienvenidaEdicion: JSON.stringify(ed) };
+          // la canción propia original se guarda aparte la primera vez que se edita; la de la extensión se vuelve a leer del archivo
+          if (infoOrig.orig === 'propia' && infoOrig.origUrl) { datos.geminiAudioBienvenidaOriginal = infoOrig.origUrl; datos.geminiAudioBienvenidaOriginalNombre = nombre.replace(/ \(editada\)(?=\.[^.]+$)/, ''); }   // SIEMPRE se guarda el original completo junto a la copia editada
+          musicaCache = url;
+          musicaOrig = { url: infoOrig.orig === 'propia' ? (infoOrig.origUrl || '') : '', nombre, edicion: ed };
+          try { PREFS_INICIALES.geminiAudioBienvenidaNombre = nuevo; } catch (e) { /* solo lectura */ }
+          prefsGuardar(datos);
+          recargarAudioFlutter();
+          if (alGuardar) alGuardar(nuevo);
+          cerrar();
+        }).catch((e) => {
+          console.warn('[tg] no se pudo guardar la música editada:', e);
+          guardando = false; bOk.disabled = false; bPlay.disabled = false;
+          msg.textContent = 'No se pudo guardar la canción editada (puede que el dispositivo se quede sin espacio).';
+        });
     });
 
     // ---------- carga (siempre el ORIGINAL completo) ----------
@@ -1235,7 +1235,7 @@
         pintarTodo();
       };
       const fallo = () => { tSub.textContent = 'No se pudo leer'; msg.textContent = 'No se pudo decodificar esta canción.'; };
-      try { const p = ctx.decodeAudioData(ab, alDecodificar, fallo); if (p && p.catch) p.catch(() => {}); } catch (e) { fallo(); }
+      try { const p = ctx.decodeAudioData(ab, alDecodificar, fallo); if (p && p.catch) p.catch(() => { }); } catch (e) { fallo(); }
     });
     window.addEventListener('resize', function alCambiar() {
       if (!document.getElementById('tg-edm')) { window.removeEventListener('resize', alCambiar); return; }
@@ -1397,7 +1397,7 @@
   function sincronizarVideos() {
     document.querySelectorAll('video.tg-medio-video').forEach((v) => {
       if (document.hidden || (pantallaBloqueada && !esVideoDelBloqueo(v))) v.pause();
-      else if (v._tgQuiere) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      else if (v._tgQuiere) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { }); }
     });
   }
   document.addEventListener('visibilitychange', sincronizarVideos);
@@ -1450,7 +1450,7 @@
       v.addEventListener('error', () => avisarTg('No se pudo reproducir el video de fondo (formato no compatible o bloqueado por la página).'));
       v.src = url;
       el.insertBefore(v, el.firstChild);
-      if (v.autoplay) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      if (v.autoplay) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { }); }
       queueMicrotask(sincronizarVideos); // si nace con la pantalla bloqueada (o la pestaña oculta) y no es del bloqueo, queda en pausa
     } else {
       el.style.backgroundImage = url ? 'url("' + url + '")' : '';
@@ -1777,7 +1777,7 @@
       const f = document.getElementById('tg-bloqueo-fondo');
       if (f) {
         const an = f.getAnimations ? f.getAnimations() : [];
-        if (f._tgTrans && an.length) Promise.all(an.map((x) => x.finished.catch(() => {}))).then(() => f.remove()); // video: que termine su ajuste / desvanecimiento
+        if (f._tgTrans && an.length) Promise.all(an.map((x) => x.finished.catch(() => { }))).then(() => f.remove()); // video: que termine su ajuste / desvanecimiento
         else f.remove();
       }
       fondoBienvenidaActivo = false;
@@ -2042,7 +2042,7 @@
           const fl = window.flutter_inappwebview;
           if (!fl || !fl.callHandler) return false;
           const r = fl.callHandler('audioBienvenida', accion);
-          if (r && r.catch) r.catch(() => {});
+          if (r && r.catch) r.catch(() => { });
           return true;
         } catch (e) { return false; }
       };
@@ -2080,9 +2080,9 @@
       let avisado = false;
       const empezar = () => { if (avisado) return; avisado = true; setTimeout(alEmpezar, 0); }; // siempre asíncrono: la pantalla aún se está armando
       let activo = true;
-      if (!url) { console.warn('[tg] bienvenida: no hay URL de audio (¿falta el mp3 en la raíz de la extensión?)'); empezar(); return { detener() {} }; }
+      if (!url) { console.warn('[tg] bienvenida: no hay URL de audio (¿falta el mp3 en la raíz de la extensión?)'); empezar(); return { detener() { } }; }
       // "chrome-extension://invalid/" = la extensión se recargó/actualizó y este script quedó huérfano en la pestaña: hay que refrescar la página (F5)
-      if (/^chrome-extension:\/\/invalid\//.test(url)) { console.warn('[tg] bienvenida: la extensión se recargó; refresca la pestaña de Gemini (F5) para que vuelva a sonar.'); empezar(); return { detener() {} }; }
+      if (/^chrome-extension:\/\/invalid\//.test(url)) { console.warn('[tg] bienvenida: la extensión se recargó; refresca la pestaña de Gemini (F5) para que vuelva a sonar.'); empezar(); return { detener() { } }; }
 
       let motor = 'html';            // 'html' | 'webaudio'
       let sonando = false;
@@ -2118,7 +2118,7 @@
             if (!activo) return;
             if (ctx.state === 'suspended') { // sin gesto aún: queda esperando uno (intentar() lo reintenta)
               const pr = ctx.resume();
-              if (pr && pr.then) pr.then(() => { if (ctx.state === 'running') reproducir(); }, () => {});
+              if (pr && pr.then) pr.then(() => { if (ctx.state === 'running') reproducir(); }, () => { });
               return;
             }
             reproducir();
@@ -2162,9 +2162,9 @@
 
       const alVisibilidad = () => {
         if (!activo) return;
-        if (document.hidden) { if (motor === 'html') a.pause(); else if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); }
+        if (document.hidden) { if (motor === 'html') a.pause(); else if (ctx && ctx.state === 'running') ctx.suspend().catch(() => { }); }
         else if (motor === 'html') { if (a.paused) { sonando = false; intentar(); } }
-        else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        else if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => { });
       };
       GESTOS.forEach((ev) => window.addEventListener(ev, intentar, true)); // se registra antes que alTeclear, así la tecla Espacio también cuenta
       document.addEventListener('visibilitychange', alVisibilidad);
@@ -2253,21 +2253,21 @@
       const pantalla = h('div', { id: 'tg-bloqueo' },
         bienvenida
           ? [h('div', { class: 'tg-b-bv-marca' },
-               crearLogoBienvenida(),
-               h('div', { class: 'tg-b-bv-caja' },
-                 h('span', { class: 'tg-b-bv-nombre', 'aria-label': 'Gemini Vibes' },
-                   // cada letra va en su propio span para animarla por separado (nacen invisibles; las anima iniciarMarca)
-                   Array.from('Gemini Vibes').map((c) => h('span', { class: 'tg-b-bv-letra', 'aria-hidden': 'true', style: 'display:inline-block;opacity:0;will-change:transform,opacity;' }, c === ' ' ? ' ' : c))))),
-             h('div', { class: 'tg-b-bv-sub' },
-               h('span', { class: 'tg-b-bv-sub-a' }, (esActualizacion && PRIMERA_VEZ) ? '¡Hola!' : esActualizacion ? '¡Su extensión se ha actualizado!' : '¡Más hermoso que nunca!'),
-               h('span', { class: 'tg-b-bv-sub-b tg-off' }, (esActualizacion && PRIMERA_VEZ) ? '¡Gemini de toda la vida ha recibido un glow up!' : esActualizacion ? 'Versión ' + TG_VERSION : '¡Bienvenido de vuelta!'))]
+            crearLogoBienvenida(),
+            h('div', { class: 'tg-b-bv-caja' },
+              h('span', { class: 'tg-b-bv-nombre', 'aria-label': 'Gemini Vibes' },
+                // cada letra va en su propio span para animarla por separado (nacen invisibles; las anima iniciarMarca)
+                Array.from('Gemini Vibes').map((c) => h('span', { class: 'tg-b-bv-letra', 'aria-hidden': 'true', style: 'display:inline-block;opacity:0;will-change:transform,opacity;' }, c === ' ' ? ' ' : c))))),
+          h('div', { class: 'tg-b-bv-sub' },
+            h('span', { class: 'tg-b-bv-sub-a' }, (esActualizacion && PRIMERA_VEZ) ? '¡Hola!' : esActualizacion ? '¡Su extensión se ha actualizado!' : '¡Más hermoso que nunca!'),
+            h('span', { class: 'tg-b-bv-sub-b tg-off' }, (esActualizacion && PRIMERA_VEZ) ? '¡Gemini de toda la vida ha recibido un glow up!' : esActualizacion ? 'Versión ' + TG_VERSION : '¡Bienvenido de vuelta!'))]
           : [h('div', { class: 'tg-b-hora' }), h('div', { class: 'tg-b-fecha' })],
         h('div', { class: 'tg-b-pista' },
           bienvenida
             ? h('span', null, 'Desliza hacia arriba para continuar')
             : [h('span', null, 'Presiona'),
-               h('span', { class: 'tg-b-tecla' }, 'Espacio'),
-               h('span', null, 'para continuar')])
+            h('span', { class: 'tg-b-tecla' }, 'Espacio'),
+            h('span', null, 'para continuar')])
       );
       if (bienvenida) pantalla.classList.add('tg-bv-pre'); // subtítulo y pista ocultos hasta que les toque en la secuencia
       if (animado) pantalla.classList.add('tg-subiendo'); // empieza arriba y baja
@@ -2367,29 +2367,29 @@
           return;
         }
         const SUAVE = 'cubic-bezier(0.22, 1, 0.36, 1)';   // frenada larga
-const HOJA = 'cubic-bezier(0.32, 0.72, 0, 1)';    // la curva de las hojas y pantallas de iOS
+        const HOJA = 'cubic-bezier(0.32, 0.72, 0, 1)';    // la curva de las hojas y pantallas de iOS
 
-// Animación de escala con rebote estilo iOS (simulando un spring overshoot)
-// En nivel de blur Baja/Media la animación no lleva filter(blur) (solo escala)
-const bvSinBlur = nivelBlur !== 'alta';
-logo.animate([
-    bvSinBlur ? { transform: 'scale(10)' } : { transform: 'scale(10)', filter: 'blur(10px)', }, // Nace enorme (y borroso solo en Alta)
-    bvSinBlur ? { transform: 'scale(1)' } : { transform: 'scale(1)', filter: 'none' }     // Se acomoda al tamaño final
-], { 
-    duration: 1200, 
-    easing: 'cubic-bezier(0.175, 0.885, 0.32, 1)', // Curva elástica típica de iOS
-    fill: 'both' 
-});
+        // Animación de escala con rebote estilo iOS (simulando un spring overshoot)
+        // En nivel de blur Baja/Media la animación no lleva filter(blur) (solo escala)
+        const bvSinBlur = nivelBlur !== 'alta';
+        logo.animate([
+          bvSinBlur ? { transform: 'scale(10)' } : { transform: 'scale(10)', filter: 'blur(10px)', }, // Nace enorme (y borroso solo en Alta)
+          bvSinBlur ? { transform: 'scale(1)' } : { transform: 'scale(1)', filter: 'none' }     // Se acomoda al tamaño final
+        ], {
+          duration: 1200,
+          easing: 'cubic-bezier(0.175, 0.885, 0.32, 1)', // Curva elástica típica de iOS
+          fill: 'both'
+        });
 
-logo.animate([
-    { opacity: 0 }, 
-    { opacity: 1 }
-], { 
-    duration: 700, 
-    delay: 0, 
-    easing: 'cubic-bezier(0.4, 0, 0.2, 1)', 
-    fill: 'both' 
-});
+        logo.animate([
+          { opacity: 0 },
+          { opacity: 1 }
+        ], {
+          duration: 700,
+          delay: 0,
+          easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+          fill: 'both'
+        });
         setTimeout(() => {
           if (desbloqueado || !pantalla.isConnected) return;
           const ancho = caja.scrollWidth; // ancho natural del nombre (el grupo se mantiene centrado mientras crece)
@@ -2478,7 +2478,7 @@ logo.animate([
         const medir = () => tarjeta.classList.toggle('tg-mas', zona.scrollHeight - zona.scrollTop - zona.clientHeight > 6);
         zona.addEventListener('scroll', medir, { passive: true });
         window.addEventListener('resize', medir);
-        if (window.ResizeObserver) { try { const ro = new ResizeObserver(medir); ro.observe(zona); [...zona.children].forEach((c) => ro.observe(c)); } catch (e) { /* sin ResizeObserver */ } }
+        if (window.ResizeObserver) { try { const ro = new ResizeObserver(medir); ro.observe(zona);[...zona.children].forEach((c) => ro.observe(c)); } catch (e) { /* sin ResizeObserver */ } }
         setTimeout(medir, 0); setTimeout(medir, 600); setTimeout(medir, 1500); // por si las imágenes terminan de cargar después
       }
       function paginaBase(tarjeta) {
@@ -2644,7 +2644,7 @@ logo.animate([
         resetB.addEventListener('click', () => {
           bloqueoFondoPersonalizado = ''; bloqueoFondoTipo = 'imagen';
           aplicarFondoBloqueo(document.getElementById('tg-bloqueo-fondo'));
-          bdBorrar('bloqueo').catch(() => {}); liberarUrlVideo('bloqueo');
+          bdBorrar('bloqueo').catch(() => { }); liberarUrlVideo('bloqueo');
           const alm = almacenLocal();
           if (alm) alm.remove(['geminiFondoBloqueo', 'geminiFondoBloqueoTipo']);
           pintarFondosOb();
@@ -2789,22 +2789,22 @@ logo.animate([
           vista.textContent = ''; tarjeta.classList.add('tg-lg-centrado'); // sin sesión: encabezado + botón centrados juntos
           const b = h('button', { class: 'tg-ob-grande', type: 'button' }, 'Iniciar sesión');
           b.addEventListener('click', () => {
-            try { localStorage.setItem(RETORNO_LS, '1'); } catch (e) {}
-            try { if (window.flutter_inappwebview) window.flutter_inappwebview.callHandler('audioBienvenida', 'mantener'); } catch (e) {} // la música no se pausa al salir de la página
+            try { localStorage.setItem(RETORNO_LS, '1'); } catch (e) { }
+            try { if (window.flutter_inappwebview) window.flutter_inappwebview.callHandler('audioBienvenida', 'mantener'); } catch (e) { } // la música no se pausa al salir de la página
             location.href = 'https://accounts.google.com/ServiceLogin?continue=' + encodeURIComponent(location.href); // página oficial de Google, directo
           });
           vista.append(b);
         };
         let estado = '', t0 = Date.now();
-        const avisarListo = () => { try { if (RETORNO_LOGIN && window.flutter_inappwebview) window.flutter_inappwebview.callHandler('tgLoginListo'); } catch (e) {} }; // Dart quita la pantalla de carga
-        const ok = (s) => { estado = 'ok'; loginOk = true; try { localStorage.setItem(LOGIN_LS, '1'); } catch (e) {} pintarSesion(s); setTimeout(avisarListo, 150); };
+        const avisarListo = () => { try { if (RETORNO_LOGIN && window.flutter_inappwebview) window.flutter_inappwebview.callHandler('tgLoginListo'); } catch (e) { } }; // Dart quita la pantalla de carga
+        const ok = (s) => { estado = 'ok'; loginOk = true; try { localStorage.setItem(LOGIN_LS, '1'); } catch (e) { } pintarSesion(s); setTimeout(avisarListo, 150); };
         const ciclo = setInterval(() => {
           if (!pagina.isConnected && Date.now() - t0 > 3000) { clearInterval(ciclo); return; }
           const s = leerSesionGoogle();
           if (s) {
             if (estado !== 'ok') ok(s);
           } else if (estado !== 'no' && Date.now() - t0 > 2500) { // el encabezado de Google tarda en pintarse: se espera antes de dar por "sin sesión"
-            estado = 'no'; loginOk = false; try { localStorage.removeItem(LOGIN_LS); } catch (e) {} pintarSinSesion(); avisarListo();
+            estado = 'no'; loginOk = false; try { localStorage.removeItem(LOGIN_LS); } catch (e) { } pintarSinSesion(); avisarListo();
           }
         }, 500);
         return pagina;
@@ -2974,7 +2974,7 @@ logo.animate([
     // durante CALENTAMIENTO_MS y se miden los FPS reales; después se monta solo la bienvenida. Así la recomendación de calidad no sale inflada por una página vacía.
     const CALENTAMIENTO_MS = 6000, CALENTAMIENTO_DESCARTE_MS = 1500; // el arranque (primeros 1.5 s) no cuenta
     if (PRIMERA_VEZ && ES_APP_FLUTTER && !RETORNO_LOGIN && window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
-      try { window.flutter_inappwebview.callHandler('audioBienvenida', 'calentando'); } catch (e) {}
+      try { window.flutter_inappwebview.callHandler('audioBienvenida', 'calentando'); } catch (e) { }
       let n = 0, t0 = 0, tFin = 0, oculto = false;
       const inicio = performance.now();
       const paso = (t) => {
@@ -3455,8 +3455,8 @@ html[data-tema="claro"].tg-blur-baja input-area-v2 .text-input-field:focus-withi
         border-radius: 20px !important;
         box-shadow: 0 0 30px 10px rgba(0, 0, 0, 0.3) !important;
         background: rgba(255, 255, 255, 0.05) !important;
-        backdrop-filter: blur(20px) !important;
-        -webkit-backdrop-filter: blur(20px) !important;
+        backdrop-filter: blur(20px) saturate(1.2) !important;
+        -webkit-backdrop-filter: blur(20px) saturate(1.2) !important;
         border: 0 !important;
       }
 
@@ -3474,8 +3474,8 @@ html[data-tema="claro"].tg-blur-baja input-area-v2 .text-input-field:focus-withi
           inset 0 1px 0 rgba(255, 255, 255, 0.55),
           inset 0 0 0 1px rgba(255, 255, 255, 0.28),
           0 8px 24px rgba(0, 0, 0, 0.26) !important;
-        -webkit-backdrop-filter: none !important;
-        backdrop-filter: none !important;
+        -webkit-backdrop-filter: saturate(1.2) !important;
+        backdrop-filter: saturate(1.2) !important;
       }
       /* lo de adentro no repite el fondo (si no, el vidrio se duplica y se ve más claro) */
       html.tg-blur-baja .new-file-preview-container .new-file-preview-file,
@@ -4717,7 +4717,7 @@ model-response .response-container {
         document.querySelectorAll('video.tg-medio-video').forEach((v) => { if (v.closest('#tg-fondo-video')) v.pause(); });
       } else {
         registrarBurbujas(document.body);
-        document.querySelectorAll('#tg-fondo-video video.tg-medio-video').forEach((v) => { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); });
+        document.querySelectorAll('#tg-fondo-video video.tg-medio-video').forEach((v) => { const pr = v.play(); if (pr && pr.catch) pr.catch(() => { }); });
       }
       Tareas.marcar('layout'); Tareas.marcar('cero'); Tareas.marcar('menuLateral'); Tareas.marcar('colapso');
     } catch (e) { /* aún no está todo creado: se vuelve a llamar al final de la carga */ }
@@ -4863,7 +4863,7 @@ model-response .response-container {
     }
   }
   function restablecerFondoGemini() { // botón "Fondo por defecto": borra el fondo propio (imagen o video) y vuelve al adaptativo
-    bdBorrar('gemini').catch(() => {});
+    bdBorrar('gemini').catch(() => { });
     liberarUrlVideo('gemini');
     const alm = almacenLocal();
     if (alm) alm.remove(['geminiFondo', 'geminiFondoTipo']);
@@ -4928,7 +4928,7 @@ model-response .response-container {
         return;
       }
       aplicarFondo(base64Data, 'imagen');
-      bdBorrar('gemini').catch(() => {}); // si antes había un video, se libera
+      bdBorrar('gemini').catch(() => { }); // si antes había un video, se libera
       liberarUrlVideo('gemini');
 
       const alm = almacenLocal();
@@ -4960,7 +4960,7 @@ model-response .response-container {
       bloqueoFondoTipo = 'imagen';
       avisarCambioFondos();
       aplicarFondoBloqueo(document.getElementById('tg-bloqueo-fondo'));
-      bdBorrar('bloqueo').catch(() => {});
+      bdBorrar('bloqueo').catch(() => { });
       liberarUrlVideo('bloqueo');
       const alm = almacenLocal();
       if (alm) {
@@ -5055,18 +5055,18 @@ model-response .response-container {
   const VUELO_KEYFRAMES = (typeof window !== 'undefined' && window.VUELO_KEYFRAMES)
     ? window.VUELO_KEYFRAMES
     : ([
-  // 0%: translate(var(--tg-dx, 0px), var(--tg-dy, 80px)) scaleX(120%) scaleY(120%); filter: blur(50px);
-  { t: 0,   origen: true, dx: 0,   dy: 0.8,   scaleX: 2, scaleY: 0.3, blur: 40, backdropFilter: 0 },
+      // 0%: translate(var(--tg-dx, 0px), var(--tg-dy, 80px)) scaleX(120%) scaleY(120%); filter: blur(50px);
+      { t: 0, origen: true, dx: 0, dy: 0.8, scaleX: 2, scaleY: 0.3, blur: 40, backdropFilter: 0 },
 
-  // 40%: translate(30%, 80%) scaleX(30%) scaleY(30%); filter: blur(100px);
-  { t: 0.4, dx: -0.01, dy: -0.1, scaleX: 1, scaleY: 1, blur: 20, },
-  { t: 0.41, dx: -.01, dy: 0.2, scaleX: 1, scaleY: 1, blur: 20, },
-  { t: 0.43, dx: 0, dy: -0.1, scaleX: 1, scaleY: 1, blur: 10, },
-  // 100%: destino final
-  { t: 0.7,                 dx: -.05,   dy: 0,   scaleX: 1.1,   scaleY: 1,   blur: 0 },
+      // 40%: translate(30%, 80%) scaleX(30%) scaleY(30%); filter: blur(100px);
+      { t: 0.4, dx: -0.01, dy: -0.1, scaleX: 1, scaleY: 1, blur: 20, },
+      { t: 0.41, dx: -.01, dy: 0.2, scaleX: 1, scaleY: 1, blur: 20, },
+      { t: 0.43, dx: 0, dy: -0.1, scaleX: 1, scaleY: 1, blur: 10, },
+      // 100%: destino final
+      { t: 0.7, dx: -.05, dy: 0, scaleX: 1.1, scaleY: 1, blur: 0 },
 
-   { t: 1,                 dx: 0,   dy: 0,   scaleX: 1,   scaleY: 1,   blur: 0 }
-]);
+      { t: 1, dx: 0, dy: 0, scaleX: 1, scaleY: 1, blur: 0 }
+    ]);
 
   // cubic-bezier(x1, y1, x2, y2) como función (igual que la de CSS: x = tiempo, y = progreso, puede pasarse de 1 = rebote)
   function cubicBezier(x1, y1, x2, y2) {
@@ -5359,7 +5359,7 @@ model-response .response-container {
       // mensaje recién enviado: sale desde el input de inmediato, sin esperar los 150 ms del observador
       if (ultimoEnvio && !ultimoEnvio.usado && el.matches('.user-query-bubble-with-background')) {
         prepararSalidaDesdeInput(el);
-        
+
       }
     });
   }
@@ -5587,8 +5587,8 @@ model-response .response-container {
       // sube mientras el padre siga sin incluir el botón de volver (así el icono de archivo y el nombre quedan juntos)
       let el = texto;
       while (el.parentElement && el.parentElement !== cab &&
-             !el.parentElement.classList.contains('dialog-title') &&
-             !(boton && el.parentElement.contains(boton))) {
+        !el.parentElement.classList.contains('dialog-title') &&
+        !(boton && el.parentElement.contains(boton))) {
         el = el.parentElement;
       }
       el.setAttribute('data-tg-nombre', '');
@@ -6140,7 +6140,7 @@ model-response .response-container {
     if (plantilla) {
       item = plantilla.cloneNode(true);
       ['id', 'jslog', 'data-test-id', 'aria-describedby', 'cdk-describedby-host', 'aria-controls',
-       'aria-haspopup', 'aria-expanded', 'href', 'target', 'data-ved', 'data-hveid', 'decode-data-ved']
+        'aria-haspopup', 'aria-expanded', 'href', 'target', 'data-ved', 'data-hveid', 'decode-data-ved']
         .forEach((a) => item.removeAttribute(a));
       item.querySelectorAll('[id], [jslog]').forEach((e) => { e.removeAttribute('id'); e.removeAttribute('jslog'); });
       item.querySelectorAll('.gem-menu-item-trailing-icon, .gem-menu-item-hover-trailing-icon, .mat-mdc-menu-submenu-icon')
@@ -6180,7 +6180,7 @@ model-response .response-container {
     if (plantilla) {
       item = plantilla.cloneNode(true);
       ['id', 'jslog', 'data-test-id', 'aria-describedby', 'cdk-describedby-host', 'aria-controls',
-       'aria-haspopup', 'aria-expanded', 'href', 'target', 'data-ved', 'data-hveid', 'decode-data-ved']
+        'aria-haspopup', 'aria-expanded', 'href', 'target', 'data-ved', 'data-hveid', 'decode-data-ved']
         .forEach((a) => item.removeAttribute(a));
       item.querySelectorAll('[id], [jslog]').forEach((e) => { e.removeAttribute('id'); e.removeAttribute('jslog'); });
       item.querySelectorAll('.gem-menu-item-trailing-icon, .gem-menu-item-hover-trailing-icon, .mat-mdc-menu-submenu-icon')
@@ -6555,7 +6555,7 @@ model-response .response-container {
       bloqueoFondoPersonalizado = '';
       bloqueoFondoTipo = 'imagen';
       aplicarFondoBloqueo(document.getElementById('tg-bloqueo-fondo'));
-      bdBorrar('bloqueo').catch(() => {});
+      bdBorrar('bloqueo').catch(() => { });
       liberarUrlVideo('bloqueo');
       const alm = almacenLocal();
       if (alm) alm.remove(['geminiFondoBloqueo', 'geminiFondoBloqueoTipo']);
@@ -6767,7 +6767,7 @@ model-response .response-container {
       q('nombre').textContent = 'Gemini Vibes ' + ((nueva || kern) ? ((d && d.remotaVersion) || 'nueva versión') : TG_VERSION);
       q('sub').textContent = kern ? 'Requiere instalar la nueva versión de la app'
         : nueva ? '¡Más hermoso que nunca!'
-        : !d ? '' : (d.origen === 'asset' || !d.instaladaIso) ? 'Versión incluida en la app' : 'Actualizado el ' + fechaLarga(d.instaladaIso);
+          : !d ? '' : (d.origen === 'asset' || !d.instaladaIso) ? 'Versión incluida en la app' : 'Actualizado el ' + fechaLarga(d.instaladaIso);
       const textoNotas = kern ? 'Esta actualización cambia partes internas de la app, por eso no se puede instalar desde aquí. Para seguir actualizando, busca la nueva versión de la app en GitHub, descárgala e instálala.'
         : nueva ? (((d && d.remotaNotas) || '').trim() || 'Esta versión no incluye notas.') : (TG_NOTAS_VERSION.trim() || 'Sin notas de versión.');
       if (S.notas !== textoNotas) { S.notas = textoNotas; q('notas').textContent = textoNotas; q('notas').scrollTop = 0; }
@@ -6782,8 +6782,8 @@ model-response .response-container {
       q('err').hidden = !S.error;
       q('pie').textContent = S.fase === 'actualizando' ? 'Aplicando… la página de Gemini se recargará en un momento.'
         : kern ? 'Tu versión actual seguirá funcionando hasta que instales la nueva app.'
-        : nueva ? 'Esta actualización reiniciará la página de Gemini para incluir los nuevos cambios'
-        : !d ? '' : 'Última comprobación de actualizaciones: ' + (d.verificadaIso ? fechaLarga(d.verificadaIso) : 'Nunca');
+          : nueva ? 'Esta actualización reiniciará la página de Gemini para incluir los nuevos cambios'
+            : !d ? '' : 'Última comprobación de actualizaciones: ' + (d.verificadaIso ? fechaLarga(d.verificadaIso) : 'Nunca');
     }
     const msj = (e) => String((e && e.message) || e);
 
@@ -7410,7 +7410,7 @@ model-response .response-container {
     if (!plantilla) return null;
     const item = plantilla.cloneNode(true);
     ['id', 'jslog', 'data-test-id', 'aria-describedby', 'cdk-describedby-host', 'aria-controls', 'aria-haspopup',
-     'aria-expanded', 'href', 'target', 'rel', 'routerlink', 'queryparamshandling']
+      'aria-expanded', 'href', 'target', 'rel', 'routerlink', 'queryparamshandling']
       .forEach((a) => item.removeAttribute(a));
     item.querySelectorAll('[id], [jslog]').forEach((e) => { e.removeAttribute('id'); e.removeAttribute('jslog'); });
     item.id = cfg.id;
@@ -7451,7 +7451,7 @@ model-response .response-container {
       // ancla: el ítem "Tema" (por su título o por su icono "routine"); si no se encuentra, antes del primer separador
       const textoItem = (i) => ((i.querySelector('[matlistitemtitle], .mat-mdc-list-item-title') || i).textContent || '').trim();
       let ancla = items.find((i) => /^(tema|theme)$/i.test(textoItem(i))) ||
-                  items.find((i) => i.querySelector('[fonticonname="routine"], [data-mat-icon-name="routine"]'));
+        items.find((i) => i.querySelector('[fonticonname="routine"], [data-mat-icon-name="routine"]'));
       let antesDe = ancla ? ancla.nextSibling : null;
       if (!ancla) {
         if (items.length < 5) return; // la lista aún se está dibujando
@@ -7473,8 +7473,8 @@ model-response .response-container {
     // salida barata: casi todos los nodos nuevos no tienen nada que ver con menús (una sola consulta en vez de ~6)
     if (!nodo.closest('.cdk-overlay-container, ' + SEL_RAPIDO) && !nodo.querySelector(SEL_RAPIDO)) return;
     if ((nodo.matches && nodo.matches('mat-bottom-sheet-container, gem-bottom-sheet, .mobile-settings-and-help-menu')) ||
-        (nodo.querySelector && nodo.querySelector('.mobile-settings-and-help-menu')) ||
-        (nodo.closest && nodo.closest('.mobile-settings-and-help-menu'))) {
+      (nodo.querySelector && nodo.querySelector('.mobile-settings-and-help-menu')) ||
+      (nodo.closest && nodo.closest('.mobile-settings-and-help-menu'))) {
       try { agregarItemMovil(); } catch (e) { console.warn('[tg] error en agregarItemMovil:', e); }
     }
     const menus = new Set();
@@ -7843,7 +7843,7 @@ model-response .response-container {
       try { if (buscandoCreando || n.tagName === 'THINKING-DOTS-ANIMATION') marcarCreando(n); } catch (e) { console.warn('[tg] marcarCreando:', e); }
       if (n.matches && (n.matches('user-query, .query-file-carousel, .user-query-bubble-with-background') || n.querySelector('.user-query-bubble-with-background, .query-file-carousel'))) Tareas.marcar('layout');
       if (!tocoEstructura && (/^(ZERO|MODULAR|USER-QUERY|MODEL-RESPONSE|CHAT-WINDOW|INFINITE)/.test(n.tagName) ||
-          (n.classList && n.classList.contains('zero-state-container')))) tocoEstructura = true;
+        (n.classList && n.classList.contains('zero-state-container')))) tocoEstructura = true;
     }
     if (hizoAlgo) { programarMarcado(); Tareas.marcar('colapso'); }
     if (hizoAlgo || document.querySelector('.response-container[data-tg-cargando]')) marcarCargandoRespuesta();
@@ -7992,7 +7992,7 @@ model-response .response-container {
     if (!vibesOn) return;
     // casi siempre no hay nada cargando: salida barata (antes recorría el DOM 3 veces por segundo)
     if (!puntosRetrasados.size &&
-        !document.querySelector('thinking-dots-animation, [data-tg-puntos], [data-tg-burbuja], [data-tg-creando-caja]')) {
+      !document.querySelector('thinking-dots-animation, [data-tg-puntos], [data-tg-burbuja], [data-tg-creando-caja]')) {
       if (!puntosSinVerDesde) puntosSinVerDesde = performance.now();
       else if (performance.now() - puntosSinVerDesde > 3000) puntosInicio = 0;
       return;
@@ -8151,7 +8151,7 @@ model-response .response-container {
     const cs = getComputedStyle(el);
     const c = parsearColor(cs.backgroundColor);
     return (c && c.a > 0.02) || (cs.backdropFilter && cs.backdropFilter !== 'none') || (cs.boxShadow && cs.boxShadow !== 'none') ||
-           (cs.backgroundImage && cs.backgroundImage !== 'none');
+      (cs.backgroundImage && cs.backgroundImage !== 'none');
   }
   function limpiarCapasEtiqueta() {
     document.querySelectorAll('bard-mode-switcher').forEach((sw) => {
@@ -8419,35 +8419,35 @@ model-response .response-container {
     // Limpieza de propiedades intrusivas: UNA sola vez por elemento (antes se repetía en cada ciclo, ~20 escrituras al DOM)
     const scroller = hist.querySelector(':scope > infinite-scroller') || hist.querySelector('infinite-scroller');
     if (hist._tgLimpioDe !== scroller) {
-    hist._tgLimpioDe = scroller;
-    // limpieza de la versión anterior (cajas metidas dentro del chat): no deben existir
-    hist.querySelectorAll(':scope > .tg-fade').forEach((e) => e.remove());
-    hist.style.removeProperty('margin-bottom');
-    hist.style.removeProperty('height');
-    hist.style.removeProperty('flex');
-    hist.style.removeProperty('max-height');
-    hist.style.removeProperty('min-height');
-    const principal = document.querySelector('main.chat-app');
-    if (principal) {
-      ['margin-top', 'height', 'flex', 'max-height'].forEach((p) => principal.style.removeProperty(p));
-    }
-    const cc = hist.closest('.content-container');
-    if (cc) {
-      ['margin-top', 'height', 'flex', 'min-height', 'max-height'].forEach((p) => cc.style.removeProperty(p));
-    }
-    if (scroller) {
-      scroller.style.removeProperty('padding-top');
-    }
-    for (let p = hist.parentElement, n = 0; p && p !== document.body && n < 8; p = p.parentElement, n++) {
-      p.style.removeProperty('overflow');
-      p.style.removeProperty('clip-path');
-      p.style.removeProperty('contain');
-    }
+      hist._tgLimpioDe = scroller;
+      // limpieza de la versión anterior (cajas metidas dentro del chat): no deben existir
+      hist.querySelectorAll(':scope > .tg-fade').forEach((e) => e.remove());
+      hist.style.removeProperty('margin-bottom');
+      hist.style.removeProperty('height');
+      hist.style.removeProperty('flex');
+      hist.style.removeProperty('max-height');
+      hist.style.removeProperty('min-height');
+      const principal = document.querySelector('main.chat-app');
+      if (principal) {
+        ['margin-top', 'height', 'flex', 'max-height'].forEach((p) => principal.style.removeProperty(p));
+      }
+      const cc = hist.closest('.content-container');
+      if (cc) {
+        ['margin-top', 'height', 'flex', 'min-height', 'max-height'].forEach((p) => cc.style.removeProperty(p));
+      }
+      if (scroller) {
+        scroller.style.removeProperty('padding-top');
+      }
+      for (let p = hist.parentElement, n = 0; p && p !== document.body && n < 8; p = p.parentElement, n++) {
+        p.style.removeProperty('overflow');
+        p.style.removeProperty('clip-path');
+        p.style.removeProperty('contain');
+      }
 
-    // Máscaras (degradé que desvanece) en el scroller o en sus padres recortan el fondo: se anulan
-    const cadena = [scroller, hist];
-    for (let p = hist.parentElement, n = 0; p && p !== document.body && n < 8; p = p.parentElement, n++) cadena.push(p);
-    cadena.forEach((e) => { if (!e) return; e.style.setProperty('-webkit-mask-image', 'none', 'important'); e.style.setProperty('mask-image', 'none', 'important'); });
+      // Máscaras (degradé que desvanece) en el scroller o en sus padres recortan el fondo: se anulan
+      const cadena = [scroller, hist];
+      for (let p = hist.parentElement, n = 0; p && p !== document.body && n < 8; p = p.parentElement, n++) cadena.push(p);
+      cadena.forEach((e) => { if (!e) return; e.style.setProperty('-webkit-mask-image', 'none', 'important'); e.style.setProperty('mask-image', 'none', 'important'); });
     } // fin de la limpieza de una sola vez
 
     if (!raiz) return; // "quitar difuminado del scroll": sin capas de fade
@@ -8628,8 +8628,8 @@ model-response .response-container {
       // firma de lo que afecta a la posición (offsetWidth/Height no se ven alterados por translate): si nada cambió, no se toca el DOM
       const elems = [izq, pildora, hamb, gb, cuenta].concat(botonesDer);
       const clave = [window.innerWidth, document.documentElement.clientWidth, alturaAreaSuperior(), headerSubirPx,
-        pildora ? pildora.offsetWidth + ':' + (pildora.textContent || '').trim() : '', hamb ? hamb.offsetWidth : 0,
-        cuenta ? cuenta.offsetWidth : 0].concat(botonesDer.map((e) => e.offsetWidth + 'x' + e.offsetHeight)).join('|');
+      pildora ? pildora.offsetWidth + ':' + (pildora.textContent || '').trim() : '', hamb ? hamb.offsetWidth : 0,
+      cuenta ? cuenta.offsetWidth : 0].concat(botonesDer.map((e) => e.offsetWidth + 'x' + e.offsetHeight)).join('|');
       if (firmaHeader && firmaHeader.clave === clave && firmaHeader.elems.length === elems.length && firmaHeader.elems.every((e, i) => e === elems[i])) return;
       firmaHeader = { clave, elems };
     } else firmaHeader = null;
@@ -8870,12 +8870,13 @@ model-response .response-container {
     if (!vibesOn) {
       // sin Vibes el CSS propio (que deja a <infinite-scroller> como único scroller) está apagado: se busca el contenedor que realmente hace scroll
       const cand = [document.querySelector('infinite-scroller.chat-history'), document.querySelector('infinite-scroller'),
-        document.querySelector('.chat-history-scroll-container'), document.querySelector('#chat-history')];
+      document.querySelector('.chat-history-scroll-container'), document.querySelector('#chat-history')];
       const real = cand.find((e) => e && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1) ||
-                   cand.find((e) => e && /auto|scroll/.test(getComputedStyle(e).overflowY));
+        cand.find((e) => e && /auto|scroll/.test(getComputedStyle(e).overflowY));
       if (real) scroller = real;
     }
     if (!scroller || !scroller.isConnected) { destruirLenis(); return; }
+    activarRubberBand(scroller); // <-- AÑADE ESTA LÍNEA AQUÍ (funciona en PC y en la app móvil)
     if (lenis && lenisScroller === scroller) return;
     destruirLenis();
     try {
@@ -8893,6 +8894,85 @@ model-response .response-container {
       lenis = null; lenisScroller = null;
       console.warn('[tg] No se pudo iniciar Lenis:', e);
     }
+  }
+   function activarRubberBand(scroller) {
+    if (!scroller || scroller._tgRubberEv) return;
+    scroller._tgRubberEv = true;
+
+    let estirar = 0;
+    let timerReset = null;
+    let toqueY = null;
+
+    // Selecciona los elementos internos del scroller para no romper position:fixed
+    const moverHijos = (px, conTransicion) => {
+      const tr = conTransicion ? 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      const val = px === 0 ? '' : `translateY(${px.toFixed(1)}px)`;
+      for (let i = 0; i < scroller.children.length; i++) {
+        const hijo = scroller.children[i];
+        hijo.style.transition = tr;
+        hijo.style.transform = val;
+      }
+    };
+
+    const programarRetorno = () => {
+      clearTimeout(timerReset);
+      timerReset = setTimeout(() => {
+        if (estirar === 0) return;
+        estirar = 0;
+        moverHijos(0, true);
+      }, 110);
+    };
+
+    const aplicarDelta = (deltaY, factor) => {
+      if (!vibesOn || !lenisUsuario || pantallaBloqueada || cuerpoEscalado || sinMovimiento()) return;
+
+      const arriba = scroller.scrollTop <= 1 && deltaY < 0;
+      const abajo = (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) && deltaY > 0;
+
+      if (arriba || abajo || estirar !== 0) {
+        // Resistencia progresiva (cuesta más cuanto más se estira)
+        const resistencia = 1 - Math.min(0.85, Math.abs(estirar) / 140);
+        estirar -= deltaY * factor * resistencia;
+        estirar = Math.max(-110, Math.min(110, estirar));
+
+        // Si cruza el punto cero al regresar, lo clava en 0
+        if ((arriba && estirar < 0) || (abajo && estirar > 0)) estirar = 0;
+
+        moverHijos(estirar, false);
+        programarRetorno();
+      }
+    };
+
+    // Soporte para rueda de ratón / trackpad (PC)
+    scroller.addEventListener('wheel', (e) => {
+      aplicarDelta(e.deltaY, 0.22);
+    }, { passive: true });
+
+    // Soporte para pantallas táctiles (Móvil / WebView)
+    scroller.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        toqueY = e.touches[0].clientY;
+        clearTimeout(timerReset);
+      }
+    }, { passive: true });
+
+    scroller.addEventListener('touchmove', (e) => {
+      if (toqueY === null || e.touches.length !== 1) return;
+      const actualY = e.touches[0].clientY;
+      const deltaY = toqueY - actualY;
+      toqueY = actualY;
+      aplicarDelta(deltaY, 0.45);
+    }, { passive: true });
+
+    const finToque = () => {
+      toqueY = null;
+      if (estirar !== 0) {
+        estirar = 0;
+        moverHijos(0, true);
+      }
+    };
+    scroller.addEventListener('touchend', finToque, { passive: true });
+    scroller.addEventListener('touchcancel', finToque, { passive: true });
   }
 
   // pasada completa (al cargar). Después el trabajo lo hace Tareas, solo cuando algo cambia
@@ -9468,12 +9548,12 @@ model-response .response-container {
         vistos.add(qe);
         const de = { opacity: 0, transform: 'translate3d(0,14px,0)' }, a = { opacity: 1, transform: 'translate3d(0,0,0)' };
         if (alto) { de.filter = 'blur(10px)'; a.filter = 'blur(0px)'; }
-        try { qe.animate([de, a], { duration: 700, delay: i * 220, easing: 'ease', fill: 'backwards' }); } catch (e) {}
+        try { qe.animate([de, a], { duration: 700, delay: i * 220, easing: 'ease', fill: 'backwards' }); } catch (e) { }
       });
       const cap = panel.querySelector('.action-buttons-container .navigation-buttons-container, activity-summary .footer-actions');
       if (cap && !vistos.has(cap)) {
         vistos.add(cap);
-        try { cap.animate([{ opacity: 0, transform: 'translate3d(0,70px,0)' }, { opacity: 1, transform: 'translate3d(0,-3px,0)', offset: 0.7 }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 800, delay: 150, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'backwards' }); } catch (e) {}
+        try { cap.animate([{ opacity: 0, transform: 'translate3d(0,70px,0)' }, { opacity: 1, transform: 'translate3d(0,-3px,0)', offset: 0.7 }, { opacity: 1, transform: 'translate3d(0,0,0)' }], { duration: 800, delay: 150, easing: 'cubic-bezier(0.33, 1, 0.68, 1)', fill: 'backwards' }); } catch (e) { }
       }
       if (nuevos.length) panel.setAttribute('data-tg-anim', String(nuevos.length));
     }
@@ -9550,7 +9630,7 @@ model-response .response-container {
           if (v.join() !== panel._tgBar) { panel._tgBar = v.join(); raiz.style.setProperty('--tg-bar-t', v[0]); raiz.style.setProperty('--tg-bar-l', v[1]); raiz.style.setProperty('--tg-bar-r', v[2]); }
           T.querySelectorAll('*').forEach((e) => { if (!e.children.length && !e.closest('button') && !e.hasAttribute('data-tg-tit') && (e.textContent || '').trim().length > 3) { e.setAttribute('data-tg-tit', ''); } });
         }
-      } catch (e) {}
+      } catch (e) { }
       try {
         const ac = burbujaCSS(burbuja, false);
         if (ac !== ultAcento) { ultAcento = ac; raiz.style.setProperty('--tg-q-acento', ac); raiz.style.setProperty('--tg-q-acento-texto', burbujaTexto(burbuja)); }
@@ -9569,7 +9649,7 @@ model-response .response-container {
         }
         if (!panel._tgMO && window.MutationObserver) {
           let pend = false;
-          panel._tgMO = new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; try { entradaOpciones(panel); } catch (e) {} }); });
+          panel._tgMO = new MutationObserver(() => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; try { entradaOpciones(panel); } catch (e) { } }); });
           panel._tgMO.observe(panel, { childList: true, subtree: true });
         }
       } catch (e) { /* sin burbuja aún */ }
@@ -9638,11 +9718,13 @@ model-response .response-container {
     try {
       const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'files');
       if (d && d.get && d.configurable) {
-        Object.defineProperty(HTMLInputElement.prototype, 'files', { configurable: true, enumerable: d.enumerable, set: d.set, get: function () {
-          const fl = d.get.call(this);
-          try { if (fl && fl.length && this.type === 'file' && !this.hasAttribute('data-tg')) anotarArchivos(fl, 'input'); } catch (e) { /* nada */ }
-          return fl;
-        } });
+        Object.defineProperty(HTMLInputElement.prototype, 'files', {
+          configurable: true, enumerable: d.enumerable, set: d.set, get: function () {
+            const fl = d.get.call(this);
+            try { if (fl && fl.length && this.type === 'file' && !this.hasAttribute('data-tg')) anotarArchivos(fl, 'input'); } catch (e) { /* nada */ }
+            return fl;
+          }
+        });
       }
     } catch (e) { /* sin red de seguridad */ }
     // más puntos donde la página toca el File original (solo File reales, nunca Blob): la miniatura de una imagen (createObjectURL) y el FormData de la subida
@@ -10466,10 +10548,10 @@ model-response .response-container {
       e.textContent =
         '#tg-cubo,#tg-cubo *{box-sizing:border-box;}' +
         '#tg-cubo{position:fixed;inset:0;z-index:2147482999;overflow:hidden;--tgc-st:max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px));--tgc-h:100vh;--tgc-res:calc(300px + var(--tgc-st) + env(safe-area-inset-bottom,0px));--tgc-cap:max(110px,calc((var(--tgc-h) - var(--tgc-res)) / 1.3));--size:min(clamp(220px,42vmin,380px),var(--tgc-cap));--edge:#8fb4ff;background:rgba(0,0,0,0);' +
-          'transition:background .28s ease,backdrop-filter .28s ease,-webkit-backdrop-filter .28s ease;touch-action:none;user-select:none;-webkit-user-select:none;' +
-          '-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;}' +
+        'transition:background .28s ease,backdrop-filter .28s ease,-webkit-backdrop-filter .28s ease;touch-action:none;user-select:none;-webkit-user-select:none;' +
+        '-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;}' +
         '@media (min-width:900px){#tg-cubo{--size:min(clamp(240px,30vw,350px),var(--tgc-cap));}}' +
-                '#tg-cubo .tgc-velo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .28s ease;}' +
+        '#tg-cubo .tgc-velo{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .28s ease;}' +
         '#tg-cubo.tgc-on .tgc-velo{opacity:1;}' +
         '#tg-cubo:not(.tgc-baja) .tgc-velo{backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);}' +
         '#tg-cubo .tgc-fondo{position:absolute;inset:0;isolation:isolate;overflow:hidden;background-color:#0b0b0f;background-size:cover;background-position:center;background-repeat:no-repeat;opacity:0;transition:opacity .28s ease;}' +
@@ -10494,7 +10576,7 @@ model-response .response-container {
         '#tg-cubo .tgc-peg-del{left:-15px;top:-15px;}' + // eliminar: esquina superior izquierda
         '#tg-cubo .tgc-peg-esc{right:-15px;bottom:-15px;cursor:nwse-resize;}#tg-cubo .tgc-peg-esc svg{transform:rotate(calc(90deg - var(--r,0deg)));}' +
         '#tg-cubo .tgc-peg-rot{right:-15px;top:-15px;cursor:grab;}' + // rotar: esquina superior derecha
- // reescalar: esquina inferior derecha
+        // reescalar: esquina inferior derecha
         '@keyframes tgc-herr{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:scale(1);}}' +
         // con la hoja de «mover» abierta, el cubo vuelve a recibir toques (para girarlo y confirmar) y las pegatinas no
         '#tg-cubo.tgc-mover .tgc-hit{pointer-events:auto;}#tg-cubo.tgc-mover .tgc-peg{pointer-events:none;}' +
@@ -10518,7 +10600,8 @@ model-response .response-container {
         '#tg-cubo{--tgc-rebote:cubic-bezier(.45,0,.25,2);}' +
         '@keyframes tgc-pop{from{transform:scale(.5);opacity:0;}to{transform:scale(1);opacity:1;}}' +
         '@keyframes tgc-pop-editar{from{transform:translateX(-50%) scale(.6);opacity:0;}to{transform:translateX(-50%) scale(1);opacity:1;}}' +
-        '#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u{animation:tgc-pop .6s var(--tgc-rebote) .1s backwards;}#tg-cubo .tgc-globo{transform-origin:100% 50%;}' +
+        '@keyframes tgc-cab-in{from{transform:translateY(50%);opacity:0;}to{transform:translateY(0);opacity:1;}}' + '#tg-cubo .tgc-cab {animation:tgc-cab-in .6s ease .1s backwards;}' +
+        '#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u{animation:tgc-pop .6s var(--tgc-rebote) .1s backwards;}#tg-cubo .tgc-globo{transform-origin:100% 50%;}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-back,#tg-cubo .tgc-mas,#tg-cubo .tgc-cab,#tg-cubo .tgc-globo,#tg-cubo .tgc-titulo-u,#tg-cubo .tgc-editar,#tg-cubo .tgc-peg-herr{animation:none;}#tg-cubo .tgc-peg img{animation:none;}}' +
         '#tg-cubo .tgc-enter{pointer-events:none;}' + // el cubo no recibe toques: el pulso y el mantener pulsado los recibe el botón invisible de abajo
         '#tg-cubo .tgc-hit{position:absolute;z-index:1;left:50%;top:50%;width:calc(var(--size) * .9);height:calc(var(--size) * .9);transform:translate(-50%,-50%);appearance:none;-webkit-appearance:none;border:0;padding:0;margin:0;background:transparent;outline:none;cursor:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;}' + // botón INVISIBLE grande en medio del cubo
@@ -10535,7 +10618,7 @@ model-response .response-container {
         '#tg-cubo .tgc-face{position:absolute;inset:0;background:linear-gradient(145deg,var(--tgc-c1,#12297d),var(--tgc-c2,#0b1d62) 100%);border:0;border-radius:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;}' +
         '#tg-cubo .tgc-sombra{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;}' +
         '#tg-cubo .tgc-label{position:absolute;inset:0;display:grid;place-items:center;color:var(--tgc-txt,#fff);font-weight:800;font-size:calc(var(--size) * .46);line-height:1;pointer-events:none;' +
-          'text-shadow:var(--tgc-sh,0 3px 14px rgba(0,0,0,.4));transition:transform .3s ease;transform-origin:50% 50%;}' +
+        'text-shadow:var(--tgc-sh,0 3px 14px rgba(0,0,0,.4));transition:transform .3s ease;transform-origin:50% 50%;}' +
         '#tg-cubo .tgc-nombre{position:absolute;left:10%;right:10%;top:calc(50% + var(--size) * .25);text-align:center;font-weight:600;font-size:clamp(13px,calc(var(--size) * .075),22px);line-height:1.2;letter-spacing:0;opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-label{transition:none;}}' +
         '#tg-cubo .tgc-f0{transform:rotateY(0deg) translateZ(calc(var(--size) / 2));}' +
@@ -10544,19 +10627,19 @@ model-response .response-container {
         '#tg-cubo .tgc-f3{transform:rotateY(-90deg) translateZ(calc(var(--size) / 2));}' +
         '#tg-cubo .tgc-f4{transform:rotateX(90deg) translateZ(calc(var(--size) / 2));}' +
         '#tg-cubo .tgc-f5{transform:rotateX(-90deg) translateZ(calc(var(--size) / 2));}' +
-        '#tg-cubo .tgc-nav{position:absolute;z-index:2;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translateX(-50%);display:flex;gap:4px;padding:7px;border-radius:30px;overflow:hidden;' +
-          'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tgc-nav-in .7s var(--tgc-rebote) .15s backwards;transition:transform .6s var(--tgc-rebote),opacity .22s ease,visibility 0s;}' +
+        '#tg-cubo .tgc-nav{ box-shadow: 0px 5px 30px 12px  rgba(0, 0, 0, 0.5) !important; position:absolute;z-index:2;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translateX(-50%);display:flex;gap:4px;padding:7px;border-radius:30px;overflow:hidden;' +
+        'background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tgc-nav-in .7s var(--tgc-rebote) .15s backwards;transition:transform .6s var(--tgc-rebote),opacity .22s ease,visibility 0s;}' +
         '#tg-cubo.tgc-baja .tgc-nav{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.75);}' +
         '#tg-cubo .tgc-nav.tgc-bajada{transform:translate(-50%,calc(100% + 40px + env(safe-area-inset-bottom,0px)));opacity:0;visibility:hidden;pointer-events:none;transition:transform .3s ease,opacity .22s ease,visibility 0s .3s;}' +
         '#tg-cubo .tgc-sel{position:absolute;left:7px;top:7px;width:calc((100% - 34px) / 6);height:44px;border-radius:22px;background:rgba(255,255,255,.24);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.3,.8,.25,1),opacity .2s ease;}' +
         '#tg-cubo .tgc-nb{position:relative;appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:44px;padding:0;border:0;border-radius:22px;background:transparent;color:#fff;font:800 18px "Trebuchet MS","Segoe UI",system-ui,sans-serif;cursor:pointer;' +
-          'animation:tgc-nb-in .6s var(--tgc-rebote) backwards;transition:background .2s ease;}' +
+        'animation:tgc-nb-in .6s var(--tgc-rebote) backwards;transition:background .2s ease;}' +
         '#tg-cubo .tgc-nb:hover{background:rgba(255,255,255,.12);}' +
         '@keyframes tgc-nav-in{from{transform:translate(-50%,calc(100% + 40px));}}' +
         '@keyframes tgc-nb-in{from{transform:translateY(60px);opacity:0;}}' +
         '@media (prefers-reduced-motion:reduce){#tg-cubo .tgc-nav,#tg-cubo .tgc-nb,#tg-cubo .tgc-sel{animation:none;transition:none;}}' +
         '#tg-cubo .tgc-back{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);left:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;' +
-          'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
+        'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
         '#tg-cubo.tgc-baja .tgc-back{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-back:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-back svg{width:22px;height:22px;display:block;}' +
@@ -10577,11 +10660,11 @@ model-response .response-container {
         '#tg-cubo .tgc-titulo-t{font-weight:700;font-size:20px;line-height:1.25;max-width:100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}' +
         '#tg-cubo .tgc-titulo-s{margin-top:2px;font-size:12px;opacity:.85;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}' +
         '#tg-cubo .tgc-editar{position:absolute;z-index:2;left:50%;top:calc(50% + var(--size) / 2 * 1.3 + 16px);transform:translateX(-50%);height:44px;padding:0 22px;border-radius:22px;transition:opacity .22s ease,transform .5s var(--tgc-rebote);animation:tgc-pop-editar .55s var(--tgc-rebote) backwards;' +
-          'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;}' +
+        'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;cursor:pointer;}' +
         '#tg-cubo.tgc-baja .tgc-editar{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-editar:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-tarjeta{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(420px,calc(100% - 28px));transform:translate(-50%,56px) scale(.92);opacity:0;pointer-events:none;padding:8px;border-radius:20px;display:flex;flex-direction:column;gap:6px;' +
-          'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .2s ease,transform .25s ease,filter .25s ease;}' +
+        'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .2s ease,transform .25s ease,filter .25s ease;}' +
         '#tg-cubo .tgc-tarjeta.tgc-abierta{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto;transition:opacity .2s ease,transform .6s var(--tgc-rebote),filter .25s ease;}' +
         '#tg-cubo.tgc-baja .tgc-tarjeta{background:rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;}' +
         '#tg-cubo .tgc-op{appearance:none;-webkit-appearance:none;border:0;background:rgba(255,255,255,.08);color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px 16px;border-radius:14px;cursor:pointer;text-align:center;white-space:normal;overflow-wrap:anywhere;}' +
@@ -10592,7 +10675,7 @@ model-response .response-container {
         '#tg-cubo.tgc-baja .tgc-dlg-fondo{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.7);}' +
         '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on{opacity:1;}' +
         '#tg-cubo .tgc-dlg{width:min(300px,100%);max-height:100%;overflow:auto;border-radius:16px;text-align:center;color:#fff;background:rgba(0,0,0,.55);' +
-          'backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.5);transform:scale(.8);transition:transform .2s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}' +
+        'backdrop-filter:blur(28px) saturate(1.4);-webkit-backdrop-filter:blur(28px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 48px rgba(0,0,0,.5);transform:scale(.8);transition:transform .2s ease;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;}' +
         '#tg-cubo.tgc-baja .tgc-dlg{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.82);}' +
         '#tg-cubo .tgc-dlg-fondo.tgc-dlg-on .tgc-dlg{transform:scale(1);transition:transform .55s var(--tgc-rebote);}' +
         '#tg-cubo .tgc-dlg-cuerpo{padding:20px 18px 16px;}' +
@@ -10612,12 +10695,12 @@ model-response .response-container {
         '#tg-cubo .tgc-prev-n{margin-top:4px;padding:0 6px;max-width:100%;font-size:calc(var(--ps) * .1);font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}' +
         '#tg-cubo .tgc-prev-p{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));}#tg-cubo .tgc-prev-p img{display:block;width:100%;height:auto;pointer-events:none;}' +
         '#tg-cubo .tgc-mas{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 12px);right:14px;z-index:2;width:44px;height:44px;padding:0;border-radius:50%;' +
-          'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
+        'border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;display:grid;place-items:center;cursor:pointer;}' +
         '#tg-cubo.tgc-baja .tgc-mas{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(0,0,0,.5);}' +
         '#tg-cubo .tgc-mas:hover{background:rgba(0, 0, 0, 0.5);}' +
         '#tg-cubo .tgc-mas svg{width:22px;height:22px;display:block;}' +
         '#tg-cubo .tgc-menu{position:absolute;z-index:4;right:14px;top:calc(max(env(safe-area-inset-top,0px),var(--tg-safe-top,0px)) + 64px);min-width:210px;padding:6px;border-radius:16px;display:flex;flex-direction:column;gap:2px;transform-origin:100% 0;transform:scale(.7);opacity:0;pointer-events:none;' +
-          'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .16s ease,transform .16s ease;}' +
+        'background:rgba(0,0,0,.55);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 36px rgba(0,0,0,.45);transition:opacity .16s ease,transform .16s ease;}' +
         '#tg-cubo .tgc-menu.tgc-abierto{opacity:1;transform:none;pointer-events:auto;transition:opacity .16s ease,transform .5s var(--tgc-rebote);}' +
         '#tg-cubo.tgc-baja .tgc-menu{background:rgba(0,0,0,.5);backdrop-filter:none;-webkit-backdrop-filter:none;}' +
         '#tg-cubo .tgc-mi{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:#fff;font:600 15px system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;cursor:pointer;text-align:left;}' +
@@ -10650,12 +10733,12 @@ model-response .response-container {
         '#tg-cubo.tgc-baja .tgc-menu,#tg-cubo.tgc-media .tgc-menu,#tg-cubo.tgc-baja .tgc-tarjeta,#tg-cubo.tgc-media .tgc-tarjeta,#tg-cubo.tgc-baja .tgc-hoja-caja,#tg-cubo.tgc-media .tgc-hoja-caja,#tg-cubo.tgc-media .tgc-nav{background:rgba(0,0,0,.75);}' +
         // ventana baja (p. ej. un cuadrito 1:1): se compacta la interfaz para que nada se salga (el tamaño del cubo ya se ajusta solo al alto, ver --tgc-cap)
         '@media (max-height:560px){#tg-cubo{--tgc-res:calc(270px + var(--tgc-st) + env(safe-area-inset-bottom,0px));}' +
-          '#tg-cubo .tgc-titulo-t{font-size:16px;}#tg-cubo .tgc-titulo-s{font-size:11px;}' +
-          '#tg-cubo .tgc-editar{height:38px;padding:0 18px;font-size:14px;border-radius:19px;}#tg-cubo .tgc-op{padding:10px 14px;font-size:14px;}#tg-cubo{--tgc-fila:40px;}#tg-cubo .tgc-prev{height:128px;}#tg-cubo .tgc-prev-cubo{--ps:80px;}#tg-cubo .tgc-dlg-cuerpo{padding:14px 16px 12px;}#tg-cubo .tgc-dlg-b{padding:10px 12px;font-size:16px;}' +
-          '#tg-cubo .tgc-nav{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px;border-radius:26px;}' +
-          '#tg-cubo .tgc-nb{height:36px;border-radius:18px;font-size:16px;}' +
-          '#tg-cubo .tgc-sel{left:5px;top:5px;height:36px;border-radius:18px;width:calc((100% - 30px) / 6);}' +
-          '#tg-cubo .tgc-tarjeta{bottom:calc(10px + env(safe-area-inset-bottom,0px));}}';
+        '#tg-cubo .tgc-titulo-t{font-size:16px;}#tg-cubo .tgc-titulo-s{font-size:11px;}' +
+        '#tg-cubo .tgc-editar{height:38px;padding:0 18px;font-size:14px;border-radius:19px;}#tg-cubo .tgc-op{padding:10px 14px;font-size:14px;}#tg-cubo{--tgc-fila:40px;}#tg-cubo .tgc-prev{height:128px;}#tg-cubo .tgc-prev-cubo{--ps:80px;}#tg-cubo .tgc-dlg-cuerpo{padding:14px 16px 12px;}#tg-cubo .tgc-dlg-b{padding:10px 12px;font-size:16px;}' +
+        '#tg-cubo .tgc-nav{bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:5px;border-radius:26px;}' +
+        '#tg-cubo .tgc-nb{height:36px;border-radius:18px;font-size:16px;}' +
+        '#tg-cubo .tgc-sel{left:5px;top:5px;height:36px;border-radius:18px;width:calc((100% - 30px) / 6);}' +
+        '#tg-cubo .tgc-tarjeta{bottom:calc(10px + env(safe-area-inset-bottom,0px));}}';
       (document.head || document.documentElement).appendChild(e);
     }
 
