@@ -9569,7 +9569,7 @@ model-response .response-container {
       html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro immersive-panel .back-to-summary-link :is(button, .mdc-button, .mat-mdc-button-persistent-ripple, .mat-focus-indicator) { background: transparent !important; background-color: transparent !important; border-radius: 9999px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
       /* visor de documentos (PDF, etc.): arranca debajo de los botones de arriba de Gemini y no se superpone */
       html.tg-panel-seguro immersive-panel .drive-viewer {
-        top: calc(var(--tg-panel-top, 64px) - 22px) !important; bottom: 0 !important; height: auto !important; max-height: calc(100% - var(--tg-panel-top, 64px) + 22px) !important;
+        top: calc(var(--tg-panel-top, 64px) - 4px) !important; bottom: 0 !important; height: auto !important; max-height: calc(100% - var(--tg-panel-top, 64px) + 4px) !important;
         box-sizing: border-box !important;
       }
       /* quita la franja oscura sólida detrás de la barra del visor (cerrar / nombre / imprimir / descargar) */
@@ -9581,6 +9581,11 @@ model-response .response-container {
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated { justify-content: safe center !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; box-sizing: border-box !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-pages { margin-left: auto !important; margin-right: auto !important; left: 0 !important; }
+      /* barra del visor: iconos y nombre en blanco puro */
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip { color: #fff !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip :is(.drive-viewer-toolstrip-name, .drive-viewer-toolstrip-secondary-name) { color: #fff !important; opacity: 1 !important; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip :is(.drive-viewer-icon, .drive-viewer-nav-icon, svg) { filter: brightness(0) invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)) !important; opacity: 1 !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip :is(.drive-viewer-icon, .drive-viewer-nav-icon, svg, .drive-viewer-button) { opacity: 1 !important; }
     `;
     (document.head || document.documentElement).appendChild(st);
     let activo = false, ultTop = -1, ultMarcado = 0;
