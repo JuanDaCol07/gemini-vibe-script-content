@@ -472,6 +472,8 @@
     const PERMITIDOS = [
       '.user-query-bubble-with-background',
       '.response-container',
+      'gem-attachment',
+      '.new-file-preview-file',
       'thinking-dots-animation:not(.response-container-header *, [data-tg-burbuja] *)',
       '[data-tg-puntos][data-tg-burbuja]',
       '[data-tg-creando-burbuja]',
@@ -3439,6 +3441,105 @@ html[data-tema="claro"].tg-blur-baja input-area-v2 .text-input-field:focus-withi
         color: var(--tg-texto-suave) !important;
       }
 
+      /* BLUR EN ADJUNTOS / CHIPS (gem-attachment) Y ARCHIVOS (new-file-preview-file) */
+      gem-attachment,
+      gem-attachment.gem-attachment-tile {
+        overflow: hidden !important;
+        border-radius: 20px !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
+        background: transparent !important;
+      }
+      .new-file-preview-file, .new-file-preview-container {
+        Z-index: -1 !important;
+        overflow: hidden !important;
+        border-radius: 20px !important;
+        box-shadow: 0 0 30px 10px rgba(0, 0, 0, 0.3) !important;
+        background: rgba(255, 255, 255, 0.05) !important;
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+        border: 0 !important;
+      }
+
+      /* CALIDAD BAJA (sin blur): efecto cristal falso en archivos adjuntos y chips.
+         Base azul grisácea más opaca (no blanca) + brillo diagonal + borde de luz arriba, que simulan el vidrio sin backdrop-filter. */
+      html.tg-blur-baja .new-file-preview-file,
+      html.tg-blur-baja .new-file-preview-container,
+      html.tg-blur-baja gem-attachment,
+      html.tg-blur-baja gem-attachment.gem-attachment-tile {
+        background: linear-gradient(180deg,
+          rgba(196, 202, 212, calc(0.80 + var(--tg-sb-extra, 0))) 0%,
+          rgba(160, 168, 181, calc(0.80 + var(--tg-sb-extra, 0))) 55%,
+          rgba(116, 125, 141, calc(0.84 + var(--tg-sb-extra, 0))) 100%) !important;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+          0 8px 24px rgba(0, 0, 0, 0.26) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+      /* lo de adentro no repite el fondo (si no, el vidrio se duplica y se ve más claro) */
+      html.tg-blur-baja .new-file-preview-container .new-file-preview-file,
+      html.tg-blur-baja gem-attachment mat-basic-chip,
+      html.tg-blur-baja gem-attachment .mat-mdc-chip {
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      /* lo de adentro (ícono, nombre, etiqueta) siempre al frente y a opacidad completa sobre el degradado */
+      .new-file-preview-file > *,
+      .new-file-preview-file .luminous-file-icon,
+      .new-file-preview-file .filename-label,
+      .new-file-preview-file .extension-label {
+        position: relative !important;
+        z-index: 2 !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        filter: none !important;
+        color: #ffffff !important;
+      }
+      .new-file-preview-file .luminous-file-icon { filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45)) !important; }
+      /* FIX: el botón del archivo tenía z-index:-1 y quedaba DETRÁS del fondo del contenedor (por eso ícono y nombre se veían apagados).
+         Ahora va al frente del fondo. */
+      .new-file-preview-file {
+        position: relative !important;
+        z-index: 1 !important;
+      }
+      /* calidad BAJA, vidrio gris claro: texto blanco con sombra amplia y suave (varias capas, de cerca a lejos) */
+      html.tg-blur-baja .new-file-preview-file .filename-label,
+      html.tg-blur-baja .new-file-preview-file .extension-label {
+        color: #ffffff !important;
+        text-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.30),
+          0 2px 8px rgba(0, 0, 0, 0.40),
+          0 4px 18px rgba(0, 0, 0, 0.40),
+          0 0 30px rgba(0, 0, 0, 0.28) !important;
+        font-weight: 500 !important;
+      }
+
+      gem-attachment mat-basic-chip,
+      gem-attachment .mat-mdc-chip {
+        overflow: hidden !important;
+        border-radius: inherit !important;
+        backdrop-filter: blur(20px)  !important;
+        -webkit-backdrop-filter: blur(20px)  !important;
+        box-shadow: none !important;
+      }
+      gem-attachment .mat-mdc-chip-focus-overlay,
+      gem-attachment .mat-mdc-chip-action,
+      gem-attachment .mat-ripple {
+        border-radius: inherit !important;
+        overflow: hidden !important;
+      }
+      gem-attachment .gem-attachment-icon,
+      gem-attachment .gem-attachment-icon img,
+      gem-attachment gem-icon {
+        filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45)) !important;
+      }
+      gem-attachment .gem-attachment-text,
+      .new-file-preview-file .extension-label,
+      .new-file-preview-file .filename-label {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6) !important;
+      }
+
       /* Contenedores externos e internos transparentes para no tapar el blur */
       .input-area-container,
       input-area-v2,
@@ -3460,6 +3561,167 @@ html[data-tema="claro"].tg-blur-baja input-area-v2 .text-input-field:focus-withi
         box-shadow: none !important;
       }
 
+    /* EDITOR DE MENSAJE: 1 línea, varias líneas o con adjuntos.
+       El azul con blur es UNA sola capa; la capa oscura de adentro va dibujada con ::after DENTRO de esa misma caja
+       (inset fijo), así nunca puede sobresalir. El .edit-form de Gemini queda transparente y sin margen. */
+user-query .query-content.edit-mode {
+  position: relative !important;
+  isolation: isolate !important;
+  /* mismo color que la burbuja: si el usuario la personalizó usa --tg-burbuja-bg; si no, el azul original */
+  background-color: var(--tg-burbuja-bg, rgba(0, 89, 255, calc(0.7 + var(--tg-sb-extra, 0)))) !important;
+  color: var(--tg-burbuja-texto, #fff) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  backdrop-filter: blur(8px) !important;
+  border-radius: 18px 18px 4px 18px !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+user-query .query-content.edit-mode::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 6px !important;
+  z-index: -1 !important;
+  pointer-events: none !important;
+  background: rgba(0, 0, 0, 0.25) !important;
+  border-radius: 14px 14px 2px 14px !important;
+}
+/* calidad BAJA (sin blur): la capa de adentro más opaca */
+html.tg-blur-baja user-query .query-content.edit-mode::after {
+  background: rgba(0, 0, 0, 0.45) !important;
+}
+user-query .query-content.edit-mode .edit-form,
+user-query .edit-form.rich-edit-form {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  border-radius: inherit !important;
+  margin: 0 !important;
+  padding: clamp(10px, 1.7vh, 16px) clamp(14px, 4vw, 18px) !important; /* aire dinámico arriba/abajo y a los lados */
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* ALINEACIÓN Y TAMAÑO DEL EDITOR (todas las vistas):
+   - texto SIEMPRE a la izquierda
+   - la caja se ajusta al contenido (mínimo cómodo, máximo = ancho disponible)
+   - con textos largos NO crece sin límite: tope de ~6 líneas / 34% de la pantalla y el texto scrollea por dentro (sin barra) */
+user-query .query-content.edit-mode {
+  width: fit-content !important;
+  min-width: min(280px, 100%) !important;
+  max-width: 100% !important;
+  align-self: flex-end !important;
+}
+user-query .query-content.edit-mode :is(.edit-container, .edit-form, rich-textarea, .ql-editor, .ql-editor p) {
+  text-align: left !important;
+  justify-content: flex-start !important;
+  align-items: flex-start !important;
+}
+user-query .query-content.edit-mode rich-textarea.edit-rich-textarea {
+  --textarea-max-rows: 6 !important;
+  display: block !important;
+  width: 100% !important;
+  min-height: 0 !important;
+}
+user-query .query-content.edit-mode .ql-editor {
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.45 !important;
+  font-size: clamp(14px, 3.9vw, 16px) !important;
+  max-height: min(34vh, 240px) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overflow-wrap: anywhere !important;
+  scrollbar-width: none !important;
+}
+user-query .query-content.edit-mode .ql-editor::-webkit-scrollbar { display: none !important; }
+user-query .query-content.edit-mode .ql-editor p { margin: 0 !important; }
+user-query .query-content.edit-mode .edit-form { min-height: 0 !important; overflow: visible !important; }
+/* SIN ESPACIO VACÍO A LA IZQUIERDA DEL TEXTO: se anula cualquier sangría, margen o relleno heredado de Gemini/Quill
+   (el único relleno es el del .edit-form, que es simétrico) */
+user-query .query-content.edit-mode,
+user-query .query-content.edit-mode :is(.edit-container, rich-textarea, .ql-editor, .ql-editor p, .ql-clipboard) {
+  margin-left: 0 !important;
+  margin-inline-start: 0 !important;
+  padding-left: 0 !important;
+  padding-inline-start: 0 !important;
+  text-indent: 0 !important;
+}
+user-query .query-content.edit-mode .edit-form :is(*) {
+  margin-inline-start: 0 !important;
+  padding-inline-start: 0 !important;
+  text-indent: 0 !important;
+}
+user-query .query-content.edit-mode::after { inset: clamp(3px, 0.7vh, 6px) !important; }
+
+/* ESPACIADO DINÁMICO ENTRE ADJUNTOS, EDITOR Y BOTONES: nada queda pegado (el espacio crece o se achica con el alto de la pantalla) */
+user-query-content .user-query-container.edit-mode {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-end !important;
+  gap: clamp(10px, 1.8vh, 18px) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding-bottom: clamp(8px, 1.5vh, 16px) !important;
+  padding-inline: clamp(12px, 4vw, 20px) !important; /* margen a AMBOS lados: el editor ya no topa con el borde izquierdo */
+}
+user-query-content .user-query-container.edit-mode > .edit-container { align-self: flex-end !important; max-width: 100% !important; }
+/* texto (y cursor) del editor con el color de texto de la burbuja personalizada */
+user-query .query-content.edit-mode .edit-form *:not(button):not(button *):not(svg):not(path):not(img) {
+  color: var(--tg-burbuja-texto, #fff) !important;
+  caret-color: var(--tg-burbuja-texto, #fff) !important;
+}
+/* BOTONES DEL EDITOR (Cancelar / Actualizar): píldoras con el estilo de la interfaz de la extensión, un poco más abajo */
+.edit-container,
+.edit-container .edit-button-area {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.edit-container .edit-button-area {
+  margin-top: 0 !important; /* el espacio lo da el gap del contenedor */
+  display: flex !important;
+  justify-content: flex-end !important;
+  flex-wrap: wrap !important;
+  gap: clamp(6px, 1.2vh, 10px) clamp(8px, 2.2vw, 12px) !important;
+}
+.edit-container .edit-button-area gem-button,
+.edit-container .edit-button-area gem-button .mdc-button__label {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+.edit-container .edit-button-area gem-button button.mdc-button {
+  min-height: clamp(34px, 5.2vh, 40px) !important;
+  height: clamp(34px, 5.2vh, 40px) !important;
+  padding: 0 clamp(12px, 3.6vw, 18px) !important;
+  font-size: clamp(13px, 3.5vw, 14px) !important;
+  border-radius: 9999px !important;
+  border: 0 !important;
+  background: var(--tg-input-bg) !important;
+  background-color: var(--tg-input-bg) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+.edit-container .edit-button-area gem-button button.mdc-button :where(.mdc-button__label, .gem-button-content, .gds-body-m, span) {
+  color: var(--tg-texto) !important;
+}
+.edit-container .edit-button-area gem-button button.mdc-button :is(.mdc-button__ripple, .mat-mdc-button-ripple, .mat-mdc-button-persistent-ripple) {
+  border-radius: 9999px !important;
+}
+/* Actualizar deshabilitado: se ve apagado, pero con el mismo estilo */
+.edit-container .edit-button-area gem-button.gem-button-disabled button.mdc-button {
+  opacity: 0.55 !important;
+}
 
       /* ============================================================
    FIX: imágenes adjuntas encimadas con la burbuja azul
@@ -3484,6 +3746,7 @@ user-query .file-preview-container:has(> .query-file-carousel) {
   height: auto !important;
   overflow: visible !important;
   border-radius: 0 !important;
+  padding-top: 6px !important;
 }
 
 /* 3) Carrusel: SIN transform, ocupa su espacio real */
@@ -3527,7 +3790,9 @@ user-query-file-preview {
   display: flex !important;
   flex-wrap: wrap !important;          /* si no caben, bajan de línea en vez de montarse */
   justify-content: flex-end !important;
+  align-items: flex-end !important;
   gap: 10px !important;
+  padding-top: 6px !important;
   white-space: normal !important;
   max-width: 100% !important;
 }
@@ -3544,6 +3809,7 @@ user-query-file-preview {
   height: var(--tam, 168px) !important;
   border-radius: 16px !important;
   overflow: hidden !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
   transition: width 0.25s ease, height 0.25s ease !important;
 }
 /* 4a) UNA SOLA foto/video: se muestra completa, con su proporción real (sin recortar) y del mayor tamaño que cabe en la interfaz.
@@ -3589,7 +3855,7 @@ user-query-file-preview {
   background: none !important;
   transition: none !important;
 }
-.query-file-carousel .scrollable-area * {
+.query-file-carousel .scrollable-area *:not(.new-file-preview-file, .new-file-preview-file *) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   filter: none !important;
@@ -4351,7 +4617,9 @@ user-query .user-query-bubble-with-background {
 
 model-response .response-container {
   max-width: var(--tg-chat-ancho-ia, 88%) !important;
-  width: auto !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
 }
 
 /* ==========================================================================
@@ -4391,11 +4659,13 @@ model-response .response-container {
   }
 
   model-response .response-container {
-    max-width: var(--tg-desktop-ancho-resp, 640px) !important;
-    width: 100% !important;
-    margin: 0 0 16px 0 !important;
-    align-self: flex-start !important;
-  }
+  max-width: min(var(--tg-desktop-ancho-resp, 640px), 100%) !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 0 16px 0 !important;
+  align-self: flex-start !important;
+}
 
   /* Mensajes del usuario y multimedia pegados a la derecha */
   user-query,
@@ -7984,28 +8254,25 @@ model-response .response-container {
         height: 0 !important;
       }
 
-      /* ÚNICO SCROLLER: Donde están las burbujas de los mensajes */
+      /* ÚNICO SCROLLER: Donde están las burbujas de los mensajes.
+         Sin barrita visible (el scroll sigue funcionando siempre: rueda, touch y teclado) y con 12px de margen a la derecha
+         para que el contenido quede donde estaba cuando la barra ocupaba ese espacio. */
       infinite-scroller.chat-history,
       infinite-scroller {
-        overflow-y: auto !important;
+        overflow-y: scroll !important;
         overflow-x: hidden !important;
-        scrollbar-width: thin !important;
-        scrollbar-color: rgba(255, 255, 255, 0.25) transparent !important;
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+        padding-right: 12px !important;
         padding-bottom: 120px !important;
         box-sizing: border-box !important;
       }
-      infinite-scroller::-webkit-scrollbar {
-        width: 6px !important;
-      }
-      infinite-scroller::-webkit-scrollbar-track {
+      infinite-scroller::-webkit-scrollbar,
+      infinite-scroller.chat-history::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
         background: transparent !important;
-      }
-      infinite-scroller::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.25) !important;
-        border-radius: 10px !important;
-      }
-      infinite-scroller::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.4) !important;
       }
 
       input-container { padding-bottom: 40px !important; }
