@@ -562,7 +562,8 @@
 
   html.tg-panel-seguro immersive-panel .drive-viewer::before {
     top: 0 !important;
-  background: linear-gradient(
+   height: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-top, 0px)) + 36px) !important;
+background: linear-gradient(
   to bottom,
   rgba(0, 0, 0, 0.45) 0%,
   rgba(0, 0, 0, 0.20) 45%,
