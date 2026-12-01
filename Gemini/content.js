@@ -9611,7 +9611,7 @@ model-response .response-container {
       }
       /* documento en vertical: ocupa todo el ancho (respeta el zoom) con más margen alrededor */
       @media (orientation: portrait) and (max-width: 700px) {
-        html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-pages { width: calc((100% - 40px) * var(--viewer-zoom-ratio, 0.875) / 0.875) !important; max-width: none !important; margin-bottom: 110px !important; }
+        html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-pages { margin-bottom: 110px !important; }
         html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable { padding-top: calc(var(--tg-visor-top, 44px) + 112px) !important; }
       }
       /* el documento sube hasta arriba del todo (pasa por debajo de la barra); el relleno de arriba lo deja empezar bajo la barra */
