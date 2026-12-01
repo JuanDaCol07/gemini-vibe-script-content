@@ -9845,7 +9845,10 @@ model-response .response-container {
       { const rp = panel.querySelector('.drive-viewer-toolstrip-rgt-panel');
         if (rp && !rp.querySelector('.tg-dv-mas')) {
           const b = document.createElement('div'); b.className = 'tg-dv-mas'; b.setAttribute('role', 'button'); b.setAttribute('aria-label', 'Más opciones');
-          b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+          { const NS = 'http://www.w3.org/2000/svg'; const sv = document.createElementNS(NS, 'svg'); // sin innerHTML: Trusted Types lo bloquea y rompía todo ajustar()
+            sv.setAttribute('width', '22'); sv.setAttribute('height', '22'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('fill', 'currentColor');
+            [5, 12, 19].forEach((cy) => { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', '12'); c.setAttribute('cy', String(cy)); c.setAttribute('r', '2'); sv.appendChild(c); });
+            b.appendChild(sv); }
           const cerrar = () => { const m = document.getElementById('tg-dv-menu'); if (m && !m.dataset.s) { m.dataset.s = '1'; m.style.opacity = '0'; m.style.pointerEvents = 'none'; setTimeout(() => m.remove(), 220); } };
           const pulsar = (el) => { if (!el) return; ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((t) => el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }))); };
           b.addEventListener('click', (e) => {
