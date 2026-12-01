@@ -562,17 +562,17 @@
 
   html.tg-panel-seguro immersive-panel .drive-viewer::before {
     top: 0 !important;
-    height: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-top, 0px)) + 100px) !important;
-    background: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.8) 35%, transparent 100%) !important;
+   height: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-top, 0px)) + 36px) !important;
+background: linear-gradient(to bottom, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.15) 45%, transparent 100%) !important;
   }
 
   html.tg-panel-seguro immersive-panel .drive-viewer::after {
     bottom: 0 !important;
-    height: calc(env(safe-area-inset-bottom, 0px) + 110px) !important;
-    background: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.8) 35%, transparent 100%) !important;
+    height: calc(env(safe-area-inset-bottom, 0px) + 40px) !important;
+background: linear-gradient(to top, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.15) 45%, transparent 100%) !important;
   }
 }
-  
+
     `;
     (document.head || document.documentElement).appendChild(est);
   })();
