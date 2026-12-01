@@ -9567,6 +9567,20 @@ model-response .response-container {
       }
       html.tg-panel-seguro.tg-panel-seguro:not(.tg-blur-baja) immersive-panel .navigation-buttons-container .back-to-summary-link { -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important; }
       html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro immersive-panel .back-to-summary-link :is(button, .mdc-button, .mat-mdc-button-persistent-ripple, .mat-focus-indicator) { background: transparent !important; background-color: transparent !important; border-radius: 9999px !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+      /* visor de documentos (PDF, etc.): arranca debajo de los botones de arriba de Gemini y no se superpone */
+      html.tg-panel-seguro immersive-panel .drive-viewer {
+        top: calc(var(--tg-panel-top, 64px) - 22px) !important; bottom: 0 !important; height: auto !important; max-height: calc(100% - var(--tg-panel-top, 64px) + 22px) !important;
+        box-sizing: border-box !important;
+      }
+      /* quita la franja oscura sólida detrás de la barra del visor (cerrar / nombre / imprimir / descargar) */
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip,
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-solid { background: transparent !important; background-color: transparent !important; box-shadow: none !important; border: 0 !important; }
+      /* visor de documentos: página centrada, sin margen lateral al hacer zoom y sin esquinas redondeadas */
+      html.tg-panel-seguro immersive-panel .drive-viewer,
+      html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-carousel-slide, .drive-viewer-paginated-page, .drive-viewer-paginated-page-img, .drive-viewer-paginated-scrollable) { border-radius: 0 !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated { justify-content: safe center !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; box-sizing: border-box !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-pages { margin-left: auto !important; margin-right: auto !important; left: 0 !important; }
     `;
     (document.head || document.documentElement).appendChild(st);
     let activo = false, ultTop = -1, ultMarcado = 0;
