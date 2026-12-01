@@ -475,7 +475,14 @@
 html.tg-movil.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner {
   margin-top: calc(var(--tg-visor-top, 44px) + 22px) !important;
 }
-  
+
+html.tg-doc-controles-ocultos immersive-panel .drive-viewer :is(.drive-viewer-toolstrip, .drive-viewer-toolchest),
+html.tg-doc-controles-ocultos :is(top-bar-actions, .side-nav-menu-button, chat-app-side-nav-menu-button) {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
       `;
     (document.head || document.documentElement).appendChild(st); // a document_start aún puede no existir <head>
   })();
@@ -9837,6 +9844,29 @@ model-response .response-container {
       if (ahora - ultMarcado > 3000) { ultMarcado = ahora; marcar(panel); } // el contenido cambia (siguiente pregunta, respuestas): se revisa cada segundo
     }
     cada(ajustar, 250);
+
+    (function () {
+  const clase = 'tg-doc-controles-ocultos';
+  const raiz = document.documentElement;
+
+  document.addEventListener('click', (e) => {
+    const objetivo = e.target instanceof Element ? e.target : null;
+    if (!objetivo) return;
+
+    const visor = objetivo.closest('immersive-panel .drive-viewer');
+    if (!visor) {
+      if (!document.querySelector('immersive-panel .drive-viewer')) raiz.classList.remove(clase);
+      return;
+    }
+
+    if (objetivo.closest('.drive-viewer-toolstrip, .drive-viewer-toolchest, button, [role="button"], a')) return;
+    raiz.classList.toggle(clase);
+  }, true);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') raiz.classList.remove(clase);
+  }, true);
+})();
   })();
 
   // ============================================================================================
