@@ -8876,7 +8876,7 @@ model-response .response-container {
       if (real) scroller = real;
     }
     if (!scroller || !scroller.isConnected) { destruirLenis(); return; }
-    activarRubberBand(scroller); // <-- AÑADE ESTA LÍNEA AQUÍ (funciona en PC y en la app móvil)
+   
     if (lenis && lenisScroller === scroller) return;
     destruirLenis();
     try {
@@ -8895,85 +8895,139 @@ model-response .response-container {
       console.warn('[tg] No se pudo iniciar Lenis:', e);
     }
   }
-   function activarRubberBand(scroller) {
-    if (!scroller || scroller._tgRubberEv) return;
-    scroller._tgRubberEv = true;
+  
+  // ============================================================================================
+  // EFECTO REBOTE ELÁSTICO (RUBBER-BANDING) INDEPENDIENTE DE LENIS
+  // - Apartado de Lenis: funciona en PC (rueda/trackpad) y en móvil (táctil) con su propia física.
+  // - En móvil anula el overscroll-behavior nativo para no chocar con el rebote de Android.
+  // - En PC suaviza los saltos de la rueda mediante interpolación (lerp) en requestAnimationFrame.
+  // ============================================================================================
+  (function () {
+    const MAX_ESTIRAR = 120; // px máximos que puede estirarse
+    let scrollerActual = null;
 
-    let estirar = 0;
-    let timerReset = null;
-    let toqueY = null;
+    function engancharRubberBand(scroller) {
+      if (!scroller || scroller._tgRubberOk) return;
+      scroller._tgRubberOk = true;
 
-    // Selecciona los elementos internos del scroller para no romper position:fixed
-    const moverHijos = (px, conTransicion) => {
-      const tr = conTransicion ? 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
-      const val = px === 0 ? '' : `translateY(${px.toFixed(1)}px)`;
-      for (let i = 0; i < scroller.children.length; i++) {
-        const hijo = scroller.children[i];
-        hijo.style.transition = tr;
-        hijo.style.transform = val;
+      // Evita que Android WebView choque con el gesto nativo de overscroll/pull-to-refresh
+      scroller.style.setProperty('overscroll-behavior-y', 'none', 'important');
+
+      let actualY = 0;      // posición visual actual (px)
+      let objetivoY = 0;    // posición objetivo (px)
+      let tocando = false;  // true mientras el dedo está en pantalla
+      let toqueY = null;
+      let timerRueda = null;
+      let raf = null;
+
+      const pintar = (px) => {
+        const val = Math.abs(px) < 0.05 ? '' : `translate3d(0, ${px.toFixed(2)}px, 0)`;
+        const hijos = scroller.children;
+        for (let i = 0; i < hijos.length; i++) {
+          hijos[i].style.transform = val;
+        }
+      };
+
+      const despertar = () => {
+        if (!raf) raf = requestAnimationFrame(bucle);
+      };
+
+      function bucle() {
+        raf = null;
+        if (!scroller.isConnected || !vibesOn || pantallaBloqueada || cuerpoEscalado || sinMovimiento()) {
+          actualY = 0;
+          objetivoY = 0;
+          pintar(0);
+          return;
+        }
+
+        // Si el dedo sigue tocando, sigue casi directo; si es rueda o está regresando, interpola suavemente
+        const suavizado = tocando ? 0.45 : 0.16;
+        actualY += (objetivoY - actualY) * suavizado;
+
+        if (!tocando && Math.abs(objetivoY) < 0.1 && Math.abs(actualY) < 0.1) {
+          actualY = 0;
+          objetivoY = 0;
+          pintar(0);
+          return; // En reposo: detiene el bucle para no gastar CPU/batería
+        }
+
+        pintar(actualY);
+        raf = requestAnimationFrame(bucle);
       }
-    };
 
-    const programarRetorno = () => {
-      clearTimeout(timerReset);
-      timerReset = setTimeout(() => {
-        if (estirar === 0) return;
-        estirar = 0;
-        moverHijos(0, true);
-      }, 110);
-    };
+      const sumarImpulso = (deltaY, sensibilidad) => {
+        if (!vibesOn || pantallaBloqueada || cuerpoEscalado || sinMovimiento()) return;
 
-    const aplicarDelta = (deltaY, factor) => {
-      if (!vibesOn || !lenisUsuario || pantallaBloqueada || cuerpoEscalado || sinMovimiento()) return;
+        const arriba = scroller.scrollTop <= 1 && deltaY < 0;
+        const abajo = (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) && deltaY > 0;
 
-      const arriba = scroller.scrollTop <= 1 && deltaY < 0;
-      const abajo = (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) && deltaY > 0;
+        if (arriba || abajo || Math.abs(objetivoY) > 0.1) {
+          // Curva de resistencia elástica (más dura conforme se acerca al límite)
+          const factor = 1 - Math.min(0.88, Math.abs(objetivoY) / (MAX_ESTIRAR * 1.15));
+          objetivoY -= deltaY * sensibilidad * factor;
+          objetivoY = Math.max(-MAX_ESTIRAR, Math.min(MAX_ESTIRAR, objetivoY));
 
-      if (arriba || abajo || estirar !== 0) {
-        // Resistencia progresiva (cuesta más cuanto más se estira)
-        const resistencia = 1 - Math.min(0.85, Math.abs(estirar) / 140);
-        estirar -= deltaY * factor * resistencia;
-        estirar = Math.max(-110, Math.min(110, estirar));
+          // Si el usuario invierte la dirección y cruza el origen, lo frena en 0
+          if ((arriba && objetivoY < 0) || (abajo && objetivoY > 0)) {
+            objetivoY = 0;
+          }
+          despertar();
+        }
+      };
 
-        // Si cruza el punto cero al regresar, lo clava en 0
-        if ((arriba && estirar < 0) || (abajo && estirar > 0)) estirar = 0;
+      // 1. PC: Rueda del ratón y trackpad (suavizado por el bucle rAF)
+      scroller.addEventListener('wheel', (e) => {
+        sumarImpulso(e.deltaY, 0.28);
+        clearTimeout(timerRueda);
+        timerRueda = setTimeout(() => {
+          objetivoY = 0;
+          despertar();
+        }, 120);
+      }, { passive: true });
 
-        moverHijos(estirar, false);
-        programarRetorno();
+      // 2. MÓVIL: Touch sin choque nativo
+      scroller.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          tocando = true;
+          toqueY = e.touches[0].clientY;
+          clearTimeout(timerRueda);
+        }
+      }, { passive: true });
+
+      scroller.addEventListener('touchmove', (e) => {
+        if (!tocando || toqueY === null || e.touches.length !== 1) return;
+        const y = e.touches[0].clientY;
+        const deltaY = toqueY - y;
+        toqueY = y;
+        sumarImpulso(deltaY, 0.55);
+      }, { passive: true });
+
+      const soltarDedo = () => {
+        if (!tocando) return;
+        tocando = false;
+        toqueY = null;
+        objetivoY = 0;
+        despertar();
+      };
+      scroller.addEventListener('touchend', soltarDedo, { passive: true });
+      scroller.addEventListener('touchcancel', soltarDedo, { passive: true });
+    }
+
+    // Vigila el scroller activo de forma independiente a Lenis
+    function mantenerRubberBand() {
+      if (!vibesOn || pantallaBloqueada) return;
+      const scroller = document.querySelector('infinite-scroller.chat-history') || document.querySelector('infinite-scroller');
+      if (scroller && scroller !== scrollerActual) {
+        scrollerActual = scroller;
+        engancharRubberBand(scroller);
       }
-    };
+    }
 
-    // Soporte para rueda de ratón / trackpad (PC)
-    scroller.addEventListener('wheel', (e) => {
-      aplicarDelta(e.deltaY, 0.22);
-    }, { passive: true });
-
-    // Soporte para pantallas táctiles (Móvil / WebView)
-    scroller.addEventListener('touchstart', (e) => {
-      if (e.touches.length === 1) {
-        toqueY = e.touches[0].clientY;
-        clearTimeout(timerReset);
-      }
-    }, { passive: true });
-
-    scroller.addEventListener('touchmove', (e) => {
-      if (toqueY === null || e.touches.length !== 1) return;
-      const actualY = e.touches[0].clientY;
-      const deltaY = toqueY - actualY;
-      toqueY = actualY;
-      aplicarDelta(deltaY, 0.45);
-    }, { passive: true });
-
-    const finToque = () => {
-      toqueY = null;
-      if (estirar !== 0) {
-        estirar = 0;
-        moverHijos(0, true);
-      }
-    };
-    scroller.addEventListener('touchend', finToque, { passive: true });
-    scroller.addEventListener('touchcancel', finToque, { passive: true });
-  }
+    cada(mantenerRubberBand, 1000);
+    document.addEventListener('tg-bloqueo-cambio', () => { if (!pantallaBloqueada) mantenerRubberBand(); });
+    mantenerRubberBand();
+  })();
 
   // pasada completa (al cargar). Después el trabajo lo hace Tareas, solo cuando algo cambia
   function mantenerCapas() {
