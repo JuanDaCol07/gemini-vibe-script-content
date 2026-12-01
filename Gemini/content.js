@@ -448,7 +448,35 @@
         html[data-tema="claro"].tg-movil:not(.tg-blur-baja) input-area-v2 .input-area-fieldset > .text-input-field:focus-within {
           box-shadow: inset 0 0 0 100vmax rgba(255, 255, 255, ${MOVIL_OPACIDAD_ESCRIBIENDO}) !important;
         }
-      }`;
+      }
+      
+      @media (min-width: 701px), (orientation: landscape) {
+  html:not(.tg-movil).tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner {
+    margin-top: calc(var(--tg-visor-top, 44px) - 4px) !important;
+  }
+
+  html:not(.tg-movil).tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable {
+    padding-top: calc(var(--tg-visor-top, 44px) + 58px) !important;
+  }
+}
+
+/* Web angosta y vertical */
+@media (orientation: portrait) and (max-width: 700px) {
+  html:not(.tg-movil).tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner {
+    margin-top: calc(var(--tg-visor-top, 44px) + 6px) !important;
+  }
+
+  html:not(.tg-movil).tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable {
+    padding-top: calc(var(--tg-visor-top, 44px) + 88px) !important;
+  }
+}
+
+/* Android: baja solo las herramientas unos 8 px; no mueve el documento */
+html.tg-movil.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner {
+  margin-top: calc(var(--tg-visor-top, 44px) + 22px) !important;
+}
+  
+      `;
     (document.head || document.documentElement).appendChild(st); // a document_start aún puede no existir <head>
   })();
   function esTactil() { return !!(window.matchMedia && window.matchMedia('(hover: none)').matches); }
@@ -948,7 +976,10 @@ background: linear-gradient(to top, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.15) 
         .tg-edm-aj label em { font-style: normal; font-size: 13px; opacity: 0.75; text-align: right; }
         .tg-edm-aj input[type=range] { width: 100%; accent-color: var(--edm-ac); margin: 0; }
         .tg-edm-msg { min-height: 18px; margin-top: 10px; font-size: 12.5px; opacity: 0.7; text-align: center; }
-      @media (prefers-reduced-motion: reduce) { .tg-edm-b { transition: none; } }`;
+      @media (prefers-reduced-motion: reduce) { .tg-edm-b { transition: none; } }
+      
+      
+      `;
       (document.head || document.documentElement).appendChild(st);
     }
     // ---------- estado ----------
