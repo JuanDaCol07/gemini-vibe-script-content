@@ -494,6 +494,20 @@ html.tg-panel-seguro immersive-panel .drive-viewer,
 html.tg-panel-seguro immersive-panel .drive-viewer div:not(:is(.drive-viewer-button, [role="button"], .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel, .drive-viewer-toolchest, .drive-viewer-paginated-page, .drive-viewer-button *, [role="button"] *, .drive-viewer-toolstrip-metadata *, .drive-viewer-toolstrip-rgt-panel *, .drive-viewer-toolchest *, .drive-viewer-paginated-page *)) {
   background-color: transparent !important;
 }
+
+/* Hojas del documento: semitransparentes con blur. El blanco de la imagen se funde con el fondo (multiply) y el texto negro se queda negro.
+   Opacidad de la hoja: cambia --tg-hoja-op (0 = invisible, 1 = blanco sólido) */
+html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-page {
+  --tg-hoja-op: 0.55;
+  isolation: isolate !important;
+  background-color: rgba(255, 255, 255, var(--tg-hoja-op)) !important;
+  -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important;
+}
+html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-page-img {
+  mix-blend-mode: multiply !important;
+  background: transparent !important;
+}
+html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-page { --tg-hoja-op: 0.7; }
       `;
     (document.head || document.documentElement).appendChild(st); // a document_start aún puede no existir <head>
   })();
@@ -548,7 +562,8 @@ html.tg-panel-seguro immersive-panel .drive-viewer div:not(:is(.drive-viewer-but
     if (!ES_APP_FLUTTER) {
       PERMITIDOS.push(
         'bard-sidenav', 'mat-sidenav', '.mat-drawer.mat-sidenav', 'side-navigation-content', '.sidenav-with-history-container', '[data-tg-capa]',
-        '[data-tg-menu-capa="blur"]', '.desktop-settings-menu:not([data-tg-menu-capa])'
+        '[data-tg-menu-capa="blur"]', '.desktop-settings-menu:not([data-tg-menu-capa])',
+        '.drive-viewer-paginated-page' // hojas del documento: conservan el blur en Media solo en PC (en móvil pesa)
       );
     }
     const PERMITIDOS_SEL = PERMITIDOS.join(', ');
