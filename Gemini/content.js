@@ -12262,4 +12262,58 @@ model-response .response-container {
   revisarTemaBody();
   try { actualizarVarSafeTop(); } catch (e) { /* sin área segura */ }
   aplicarVibes(); // deja todo en el estado guardado (encendido/apagado) una vez creadas todas las hojas de estilo
+    // ===== PANEL INMERSIVO: sin marco redondeado y a toda la altura en horizontal (16:9) =====
+  (function () {
+    const est = document.createElement('style');
+    est.id = 'tg-panel-completo-style';
+    est.textContent = `
+      [data-tg-sin-marco] { border-radius: 0 !important; }
+      @media (orientation: landscape) and (min-width: 960px) {
+        [data-tg-alto] {
+          margin-top: 0 !important; margin-bottom: 0 !important;
+          padding-top: 0 !important; padding-bottom: 0 !important;
+          top: 0 !important; bottom: 0 !important;
+          height: 100% !important; min-height: 0 !important; max-height: none !important;
+        }
+        immersive-panel[data-tg-alto] { height: 100vh !important; height: 100dvh !important; }
+      }
+
+    @media (hover: hover) and (pointer: fine) and (min-width: 701px) {
+  html:not(.tg-movil).tg-panel-seguro immersive-panel:has(.drive-viewer) {
+    --tg-panel-fade: 48px;
+    width: calc(100% + 32px) !important;
+    margin-inline: -16px !important;
+    
+}
+
+.drive-viewer-toolstrip-rgt-panel{
+right: 15px !important;
+}
+  }
+    `;
+    (document.head || document.documentElement).appendChild(est);
+
+    function ajustarPanel() {
+      const panel = document.querySelector('immersive-panel');
+      if (!panel || !vibesOn) {
+        document.querySelectorAll('[data-tg-sin-marco], [data-tg-alto]').forEach((e) => {
+          e.removeAttribute('data-tg-sin-marco');
+          e.removeAttribute('data-tg-alto');
+        });
+        return;
+      }
+      // el panel y sus contenedores internos (los que suelen recortar con esquinas redondas)
+      panel.style.setProperty('border-radius', '0', 'important');
+      panel.querySelectorAll('immersive-sources-files-viewer, learning-immersive-panel, .outer-container, .drive-viewer, .drive-viewer-carousel, .drive-viewer-carousel-slide, .drive-viewer-paginated, .drive-viewer-paginated-scrollable, .drive-viewer-paginated-page')
+        .forEach((e) => e.setAttribute('data-tg-sin-marco', ''));
+      panel.setAttribute('data-tg-sin-marco', '');
+      panel.setAttribute('data-tg-alto', '');
+      // los padres del panel: son los que dejan el margen arriba y abajo
+      for (let p = panel.parentElement; p && p !== document.body; p = p.parentElement) {
+        p.setAttribute('data-tg-sin-marco', '');
+        p.setAttribute('data-tg-alto', '');
+      }
+    }
+    setInterval(() => { if (!document.hidden && !pantallaBloqueada) ajustarPanel(); }, 300);
+  })();
 })();
