@@ -9870,10 +9870,11 @@ model-response .response-container {
             e.stopPropagation(); e.preventDefault();
             { const ex = document.getElementById('tg-dv-menu'); if (ex) { if (!ex.dataset.s) { cerrar(); return; } ex.remove(); } }
             const m = document.createElement('div'); m.id = 'tg-dv-menu';
-            [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Más acciones', '.drive-viewer-more-button']].forEach(([txt, sel]) => {
+            [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Guardar acceso directo', ''], ['Más acciones', '.drive-viewer-more-button']].forEach(([txt, sel]) => {
               const it = document.createElement('div'); it.textContent = txt;
               it.addEventListener('click', async (ev) => {
                 ev.stopPropagation(); cerrar();
+                if (txt === 'Guardar acceso directo') { try { if (window.tgCuboGuardarDoc) window.tgCuboGuardarDoc(panel); } catch (e) { /* sin cubo */ } return; } // abre el cubo para elegir la cara
                 let objetivo = sel;
                 // app móvil: Dart recoge la descarga; para imprimir también se pulsa el botón nativo de DESCARGAR (el de imprimir no funciona en el WebView)
                 if (ES_APP_FLUTTER && (txt === 'Imprimir' || txt === 'Descargar')) {
@@ -11207,6 +11208,72 @@ model-response .response-container {
       avisoCubo('Se ha guardado ' + nombre + ' en la cara ' + et + ' del cubo');
       return true;
     }
+    // ---- ACCESOS DIRECTOS A DOCUMENTOS (visor de PDF, etc.): la cara guarda el chat (u) + los datos del documento (d = { n: nombre, a: aria-label del botón, e: extensión }) ----
+    // Al tocar la cara: se abre el chat sin recargar y se pulsa el botón REAL del archivo en ese chat (su código solo funciona dentro de su chat, por eso se guarda también el enlace).
+    let docPend = null; // documento que espera una cara (se pone desde el menú de tres puntitos del visor; se limpia al cerrar el cubo)
+    const normDoc = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    function buscarChipDoc(d) {
+      const nn = normDoc(d.n), na = normDoc(d.a);
+      const lista = Array.from(document.querySelectorAll('.new-file-preview-file'));
+      const dat = (b) => ({ b: b, a: normDoc(b.getAttribute('aria-label')), f: normDoc((b.querySelector('.filename-label') || {}).textContent) });
+      const L = lista.map(dat);
+      let r = L.find((x) => x.a && (x.a === na || x.a === nn)); // primero coincidencia exacta
+      if (!r) r = L.find((x) => nn && ((x.a && (x.a.indexOf(nn) >= 0 || nn.indexOf(x.a) >= 0)) || (x.f && nn.indexOf(x.f) === 0))); // luego parecida (con o sin «.pdf»)
+      return r ? r.b : null;
+    }
+    // ícono del tipo de documento (hoja con esquina doblada, color según la extensión) a la IZQUIERDA del nombre; solo para accesos a documentos. SVG creado con createElementNS (Trusted Types bloquea innerHTML)
+    function iconoDocSvg(ext) {
+      const NS = 'http://www.w3.org/2000/svg', e = String(ext || '').trim().toUpperCase();
+      const col = e === 'PDF' ? '#e5483f' : /^DOCX?$/.test(e) ? '#4285f4' : /^XLSX?$|^CSV$/.test(e) ? '#0f9d58' : /^PPTX?$/.test(e) ? '#f4511e' : '#9aa0a6';
+      const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('aria-hidden', 'true');
+      sv.style.cssText = 'width:1.15em;height:1.15em;vertical-align:-0.22em;margin-right:0.35em;display:inline-block;flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35));';
+      const add = (tag, at) => { const n = document.createElementNS(NS, tag); Object.keys(at).forEach((k) => n.setAttribute(k, at[k])); sv.appendChild(n); };
+      add('path', { d: 'M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', fill: col });
+      add('path', { d: 'M14 2v6h6z', fill: '#fff', 'fill-opacity': '0.4' });
+      add('rect', { x: '7', y: '12', width: '10', height: '1.8', rx: '0.9', fill: '#fff' });
+      add('rect', { x: '7', y: '16', width: '7', height: '1.8', rx: '0.9', fill: '#fff' });
+      return sv;
+    }
+    function ponerNombreDoc(el, tx, d) { // texto (y, si es un documento, su ícono a la izquierda); no reconstruye si ya está igual
+      const k = d ? 'd:' + (d.e || '') : 'c';
+      if (el._tgK === k && el.textContent === tx) return;
+      el._tgK = k; el.textContent = tx;
+      if (d) el.insertBefore(iconoDocSvg(d.e), el.firstChild);
+    }
+    function abrirDocumento(d, destino, mismoChat) {
+      const ini = performance.now(), espera = mismoChat ? 0 : 900; // al cambiar de chat se deja que la página dibuje el nuevo (no pulsar un archivo del chat anterior)
+      const t = setInterval(() => {
+        const dt = performance.now() - ini;
+        if (dt < espera) return;
+        if (location.pathname + location.search !== destino) { clearInterval(t); return; } // cambiaste de chat mientras tanto
+        const b = buscarChipDoc(d);
+        if (b && b.isConnected) { clearInterval(t); try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { /* sin scroll */ } b.click(); return; }
+        if (dt > 15000) { clearInterval(t); avisoCubo('No se encontró el documento «' + d.n + '» en ese chat'); }
+      }, 300);
+    }
+    function guardarDocEnCara(et) { // guarda (o sobrescribe) la cara con el documento pendiente + el chat actual; conserva sus pegatinas
+      const dp = docPend; if (!dp) return false;
+      const id = idDeUrlCubo(location.pathname);
+      if (!id) { avisoCubo('Abre el chat del documento para guardarlo en la cara ' + et + ' del cubo'); return false; }
+      const nuevas = Object.assign({}, leerCaras()); const prev = nuevas[et];
+      nuevas[et] = { u: location.pathname + location.search, t: dp.n, f: Date.now(), d: { n: dp.n, a: dp.a, e: dp.e } };
+      if (prev && Array.isArray(prev.s) && prev.s.length) nuevas[et].s = prev.s;
+      else if (nuevas._o && nuevas._o[et] && Array.isArray(nuevas._o[et].s) && nuevas._o[et].s.length) { nuevas[et].s = nuevas._o[et].s; nuevas._o = Object.assign({}, nuevas._o); delete nuevas._o[et]; }
+      guardarCaras(nuevas);
+      docPend = null;
+      avisoCubo('Se ha guardado el documento ' + dp.n + ' en la cara ' + et + ' del cubo');
+      return true;
+    }
+    window.tgCuboGuardarDoc = function (panel) { // lo llama el menú de tres puntitos del visor de documentos
+      if (abierto || pantallaBloqueada) return;
+      if (!idDeUrlCubo(location.pathname)) { avisoCubo('Abre el chat del documento para guardarlo en el cubo'); return; }
+      const el = (panel || document).querySelector('.drive-viewer-toolstrip-name');
+      const n = el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      if (!n) { avisoCubo('No se pudo leer el nombre del documento'); return; }
+      const chip = buscarChipDoc({ n: n, a: '' });
+      docPend = { n: n.slice(0, 200), a: chip ? String(chip.getAttribute('aria-label') || '').slice(0, 300) : '', e: chip ? String((chip.querySelector('.extension-label') || {}).textContent || '').trim().slice(0, 12) : '' };
+      abrir();
+    };
     // ---- ARCHIVO .gvc (exportar / importar el cubo entero) ----
     // Texto: «GVC1:<gz|js>:<crc32 en hex>:<base64>». El base64 es un JSON (comprimido con gzip si el navegador puede) con { formato, version, creado, caras, huerfanas, pegatinas }.
     // `pegatinas` guarda cada imagen/GIF en base64, así que el archivo lleva TODO: accesos directos (chats), pegatinas y sus imágenes. Se descodifica con decodificarGVC().
@@ -11254,6 +11321,7 @@ model-response .response-container {
         const r = sc[et];
         if (r && typeof r === 'object' && typeof r.u === 'string' && r.u.length <= 2000 && r.u.charAt(0) === '/' && r.u.charAt(1) !== '/') { // solo rutas de esta misma página
           const c = { u: r.u, t: String(r.t == null ? '' : r.t).slice(0, 200), f: num(r.f, 0, 8.64e15, Date.now()) };
+          if (r.d && typeof r.d === 'object' && typeof r.d.n === 'string' && r.d.n) c.d = { n: r.d.n.slice(0, 200), a: String(r.d.a == null ? '' : r.d.a).slice(0, 300), e: String(r.d.e == null ? '' : r.d.e).slice(0, 12) };
           const l = lista(r.s); if (l.length) { c.s = l; l.forEach((sp) => { usadas[sp.i] = 1; }); }
           caras[et] = c;
         }
@@ -11295,7 +11363,7 @@ model-response .response-container {
     }
     function usarCara(et) {
       const g = leerCaras()[et];
-      if (g && g.u) { irAChat(g.u); return false; }        // la cara ya tiene acceso directo
+      if (g && g.u) { const mismo = g.u === location.pathname + location.search; irAChat(g.u); if (g.d && g.d.n) abrirDocumento(g.d, g.u, mismo); return false; }        // la cara ya tiene acceso directo (si es un documento, también se abre)
       return guardarEnCara(et);
     }
 
@@ -11710,7 +11778,7 @@ model-response .response-container {
       });
       function actualizarTitulo(forzar) {
         const et = caraEnfoque(), g = et ? leerCaras()[et] : null;
-        const clave = (et || '-') + '|' + (g ? g.u + '|' + g.t : '');
+        const clave = (et || '-') + '|' + (g ? g.u + '|' + g.t : '') + (docPend ? '|doc' : '');
         if (!forzar && clave === caraTit) return;
         if (caraTit === null || caraTit.split('|')[0] !== (et || '-')) { if (moverEt) { /* eligiendo cara: la tarjeta se queda detrás */ } else if (volviendoA && volviendoA === et) volviendoA = null; else cerrarTarjeta(); }
         caraTit = clave;
@@ -11718,7 +11786,7 @@ model-response .response-container {
         sel.style.opacity = iNav < 0 ? '0' : '1';
         if (iNav >= 0) sel.style.transform = 'translateX(calc(' + iNav * 100 + '% + ' + iNav * 4 + 'px))';
         const todas = leerCaras(); // el nombre de cada cara, debajo de su letra
-        for (let i = 0; i < 6; i++) { const gi = todas[ETIQUETAS[i]], tx = gi ? (gi.t || 'Chat guardado') : '(Vacío)'; if (nombres[i].textContent !== tx) nombres[i].textContent = tx; }
+        for (let i = 0; i < 6; i++) { const gi = todas[ETIQUETAS[i]], tx = gi ? (gi.t || 'Chat guardado') : '(Vacío)'; ponerNombreDoc(nombres[i], tx, gi && gi.d ? gi.d : null); }
         if (moverEt) { // modo mover: el título pide girar el cubo y se confirma tocándolo
           titulo.classList.remove('tgc-oculto'); editar.style.display = 'none';
           tTxt.textContent = 'Mueve el cubo';
@@ -11730,10 +11798,10 @@ model-response .response-container {
         tHint.style.display = 'none'; tSub.classList.remove('tgc-largo');
         titulo.classList.toggle('tgc-oculto', !et);
         if (!et) { editar.style.display = 'none'; return; }
-        tTxt.textContent = g ? (g.t || 'Chat guardado') : 'Toca para guardar el acceso directo';
-        tSub.textContent = g ? '' : '(' + (chat ? chat.nombre : 'abre un chat para guardarlo') + ')';
-        tSub.style.display = g ? 'none' : '';
-        editar.style.display = g ? '' : 'none';
+        ponerNombreDoc(tTxt, docPend ? (g ? 'Toca para reemplazar con el documento' : 'Toca para guardar el documento') : (g ? (g.t || 'Chat guardado') : 'Toca para guardar el acceso directo'), (g && g.d && !docPend) ? g.d : null);
+        tSub.textContent = docPend ? '(' + docPend.n + ')' : (g ? '' : '(' + (chat ? chat.nombre : 'abre un chat para guardarlo') + ')');
+        tSub.style.display = (docPend || !g) ? '' : 'none';
+        editar.style.display = (g && !docPend) ? '' : 'none';
         if (!reduce) { tCont.classList.remove('tgc-nuevo'); void tCont.offsetWidth; tCont.classList.add('tgc-nuevo'); }
       }
       function abrirTarjeta() {
@@ -11840,7 +11908,7 @@ model-response .response-container {
         ocupadoGVC = true;
         try {
           avisoCubo('Preparando el archivo del cubo…');
-          const copiar = (h) => { const r = {}; if (h.u !== undefined) { r.u = h.u; r.t = h.t; r.f = h.f; } if (Array.isArray(h.s) && h.s.length) r.s = h.s.map((sp) => ({ i: sp.i, x: sp.x, y: sp.y, w: sp.w, r: sp.r || 0 })); return r; };
+          const copiar = (h) => { const r = {}; if (h.u !== undefined) { r.u = h.u; r.t = h.t; r.f = h.f; if (h.d && h.d.n) r.d = { n: h.d.n, a: h.d.a || '', e: h.d.e || '' }; } if (Array.isArray(h.s) && h.s.length) r.s = h.s.map((sp) => ({ i: sp.i, x: sp.x, y: sp.y, w: sp.w, r: sp.r || 0 })); return r; };
           const caras = {}, huerfanas = {}, ids = {};
           ETIQUETAS.forEach((et) => {
             if (c[et]) { caras[et] = copiar(c[et]); (c[et].s || []).forEach((sp) => { ids[sp.i] = 1; }); }
@@ -11889,7 +11957,7 @@ model-response .response-container {
         const nuevas = {}, huer = {}; let nAcc = 0, nPeg = 0;
         ETIQUETAS.forEach((et) => {
           const r = d.caras[et];
-          if (r) { const n = { u: r.u, t: r.t, f: r.f }, l = remap(r.s); if (l.length) { n.s = l; nPeg += l.length; } nuevas[et] = n; nAcc++; }
+          if (r) { const n = { u: r.u, t: r.t, f: r.f }, l = remap(r.s); if (r.d) n.d = r.d; if (l.length) { n.s = l; nPeg += l.length; } nuevas[et] = n; nAcc++; }
           const h = d.huerfanas[et];
           if (h) { const l = remap(h.s); if (l.length) { huer[et] = { s: l }; nPeg += l.length; } }
         });
@@ -11980,7 +12048,7 @@ model-response .response-container {
 
       function cerrar() {
         if (est.cerrando) return;
-        est.cerrando = true;
+        est.cerrando = true; docPend = null;
         if (anim) { cancelAnimationFrame(anim); anim = null; }
         limpiarTilt();
         document.removeEventListener('keydown', alTeclear, true);
@@ -12089,6 +12157,7 @@ model-response .response-container {
             const cara = caraEnfoque();
             if (cara) {
               pulsarCubo(); // el cubo se agranda y vuelve a su tamaño
+              if (docPend) { if (guardarDocEnCara(cara)) { actualizarTitulo(true); brillarTitulo(); } return; } // documento pendiente: se guarda en esta cara y TE QUEDAS en el cubo
               const g = leerCaras()[cara];
               if (g && g.u) setTimeout(() => { if (est.cerrando) return; cerrar(); setTimeout(() => usarCara(cara), reduce ? 0 : 600); }, reduce ? 0 : 320); // con chat guardado: tras el pulso baja el cubo y el chat empieza a cargar
               else if (usarCara(cara)) { actualizarTitulo(true); brillarTitulo(); } // cara vacía: guarda el chat y TE QUEDAS en el cubo
