@@ -4644,15 +4644,28 @@ user-query:has(.submitted-quote-in-query) .user-query-bubble-with-background {
     --tg-sep-burbujas: -6px;   /* separación entre tu burbuja y la respuesta (más negativo = más cerca; 16px = como antes) */
   }
   .response-container {
-    margin: 0 auto 16px 12px !important; /* pegada a la izquierda con 12px de aire */
-    max-width: var(--tg-ancho-ia) !important;
-    padding: 18px !important;              /* un poco menos de relleno interno */
-  }
-  /* tus mensajes: más angostos y con el mismo aire de 12px a la derecha que el header */
-  .user-query-bubble-with-background {
-    max-width: var(--tg-ancho-usuario) !important;
-    margin-right: 12px !important;
-  }
+     width: calc(100% - 24px) !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+
+  margin: 12px auto 16px !important;
+  padding: 16px !important;
+
+  box-sizing: border-box !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* TUS MENSAJES: alineados a la derecha, sin quedar pegados al borde */
+.user-query-bubble-with-background {
+  width: fit-content !important;
+  max-width: 82% !important;
+
+  margin-left: auto !important;
+  margin-right: 12px !important;
+
+  box-sizing: border-box !important;
+  overflow-wrap: anywhere !important;
+}
   /* la burbuja de los tres puntitos también con su margen izquierdo */
   thinking-dots-animation:not(.response-container-header *) {
     margin: 12px 12px 12px 12px !important;
@@ -9392,7 +9405,7 @@ model-response .response-container {
     const raiz = document.documentElement;
     // lo que queda DETRÁS del panel y se ve a través del blur: se vuelve transparente (quita de la lista lo que quieras que se siga viendo)
     const OCULTAR_DETRAS = ['chat-window input-container', '#tg-fade-chat', 'chat-window .lm-glow', 'chat-window .autosuggest-scrim'];
-    const OCULTAR_CSS = OCULTAR_DETRAS.map((x) => 'html.tg-panel-seguro ' + x).join(', ') + ' { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.2s ease !important; }';
+   const OCULTAR_CSS = OCULTAR_DETRAS.map((x) => 'html.tg-panel-seguro:not(.tg-ancho) ' + x).join(', ') + ' { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.2s ease !important; }';
     const st = document.createElement('style');
     st.id = 'tg-panel-seguro-style';
     st.textContent = `
@@ -9402,6 +9415,9 @@ model-response .response-container {
         padding-top: var(--tg-panel-top, 120px) !important; box-sizing: border-box !important; background-color: var(--tg-panel-gris) !important;
       }
       ${OCULTAR_CSS}
+      /* PANTALLA ANCHA (PC): la caja de escribir sigue visible junto al panel, pero el difuminado inferior del chat (#tg-fade-chat)
+         quedaba como un rectángulo borroso de bordes duros detrás de ella: con el documento abierto se oculta con fade suave */
+      html.tg-panel-seguro.tg-ancho #tg-fade-chat { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.2s ease !important; }
       /* indicador de carga ("pensando"): no se muestra SOLO mientras el panel está abierto (fuera del panel sí aparece) */
       html.tg-panel-seguro:root:root:root thinking-dots-animation, html.tg-panel-seguro:root:root:root [data-tg-puntos] { display: none !important; }
       /* el brillo de fondo (.lm-glow) no se ve: se quita del todo con el panel abierto */
@@ -9741,7 +9757,15 @@ model-response .response-container {
       html.tg-panel-seguro immersive-panel .drive-viewer,
       html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-carousel-slide, .drive-viewer-paginated-page, .drive-viewer-paginated-page-img, .drive-viewer-paginated-scrollable) { border-radius: 0 !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated { justify-content: safe center !important; }
-      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; box-sizing: border-box !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: auto !important;
+  margin-left: 16px !important;
+  margin-right: 16px !important;
+  box-sizing: border-box !important;
+  overflow: auto !important;
+}
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-pages { margin-left: auto !important; margin-right: auto !important; left: 0 !important; }
       /* barra del visor: iconos y nombre en blanco puro */
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip { color: #fff !important; }
@@ -11213,14 +11237,33 @@ model-response .response-container {
     let docPend = null; // documento que espera una cara (se pone desde el menú de tres puntitos del visor; se limpia al cerrar el cubo)
     const normDoc = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
     function buscarChipDoc(d) {
-      const nn = normDoc(d.n), na = normDoc(d.a);
-      const lista = Array.from(document.querySelectorAll('.new-file-preview-file'));
-      const dat = (b) => ({ b: b, a: normDoc(b.getAttribute('aria-label')), f: normDoc((b.querySelector('.filename-label') || {}).textContent) });
-      const L = lista.map(dat);
-      let r = L.find((x) => x.a && (x.a === na || x.a === nn)); // primero coincidencia exacta
-      if (!r) r = L.find((x) => nn && ((x.a && (x.a.indexOf(nn) >= 0 || nn.indexOf(x.a) >= 0)) || (x.f && nn.indexOf(x.f) === 0))); // luego parecida (con o sin «.pdf»)
-      return r ? r.b : null;
-    }
+  const nn = normDoc(d.n), na = normDoc(d.a);
+  const base = nn.replace(/\.[a-z0-9]{1,5}$/i, '');
+  const SEL = '.new-file-preview-file, immersive-entry-chip, [class*="entry-chip"], uploader-file-preview, gem-attachment, [data-test-id*="file"]';
+  const cands = Array.from(document.querySelectorAll(SEL)).filter((el) =>
+    !el.closest('input-container, #tg-cubo, #tg-borradores, #tg-documentos'));
+  const dat = cands.map((el) => {
+    const b = el.matches('button,[role="button"],a') ? el : (el.querySelector('button,[role="button"],a') || el);
+    return { b: b, txt: normDoc((b.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.textContent || '')) };
+  });
+  const hit = (x, s) => s && x.txt.indexOf(s) >= 0;
+  const r = dat.find((x) => hit(x, na) || hit(x, nn)) || dat.find((x) => base.length > 3 && hit(x, base));
+  if (r) return r.b;
+  // RESPALDO: si no se ubicó por los métodos de arriba, se usa el DOM guardado del botón (d.h)
+  if (d.h) {
+    const dec = (t) => String(t || '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+    const limpiar = (t) => String(t || '').replace(/\s_ngcontent-[^=\s>]*="[^"]*"/g, '').replace(/\sjslog="[^"]*"/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim();
+    const mA = d.h.match(/<button[^>]*\saria-label="([^"]*)"/), mF = d.h.match(/filename-label[^>]*>([^<]*)</);
+    const ah = normDoc(dec(mA && mA[1])), fl = normDoc(dec(mF && mF[1])), hl = limpiar(d.h);
+    const conts = Array.from(document.querySelectorAll('[data-test-id="uploaded-file"], .new-file-preview-container')).filter((el) =>
+      !el.closest('input-container, #tg-cubo, #tg-borradores, #tg-documentos'));
+    const c2 = conts.find((c) => limpiar(c.outerHTML) === hl)
+      || conts.find((c) => { const b = c.querySelector('button'); return ah && b && normDoc(b.getAttribute('aria-label')) === ah; })
+      || conts.find((c) => { const f = c.querySelector('.filename-label'); return fl && f && normDoc(f.textContent) === fl; });
+    if (c2) return c2.querySelector('button,[role="button"],a') || c2;
+  }
+  return null;
+}
     // ícono del tipo de documento (hoja con esquina doblada, color según la extensión) a la IZQUIERDA del nombre; solo para accesos a documentos. SVG creado con createElementNS (Trusted Types bloquea innerHTML)
     function iconoDocSvg(ext) {
       const NS = 'http://www.w3.org/2000/svg', e = String(ext || '').trim().toUpperCase();
@@ -11240,23 +11283,43 @@ model-response .response-container {
       el._tgK = k; el.textContent = tx;
       if (d) el.insertBefore(iconoDocSvg(d.e), el.firstChild);
     }
-    function abrirDocumento(d, destino, mismoChat) {
-      const ini = performance.now(), espera = mismoChat ? 0 : 900; // al cambiar de chat se deja que la página dibuje el nuevo (no pulsar un archivo del chat anterior)
-      const t = setInterval(() => {
-        const dt = performance.now() - ini;
-        if (dt < espera) return;
-        if (location.pathname + location.search !== destino) { clearInterval(t); return; } // cambiaste de chat mientras tanto
-        const b = buscarChipDoc(d);
-        if (b && b.isConnected) { clearInterval(t); try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { /* sin scroll */ } b.click(); return; }
-        if (dt > 15000) { clearInterval(t); avisoCubo('No se encontró el documento «' + d.n + '» en ese chat'); }
-      }, 300);
+   function abrirDocumento(d, destino, mismoChat) {
+  const ini = performance.now(), espera = mismoChat ? 0 : 900;
+  let ultScroll = 0, forzado = false;
+  const t = setInterval(() => {
+    const dt = performance.now() - ini;
+    if (dt < espera) return;
+    if (location.pathname + location.search !== destino) { clearInterval(t); return; }
+    if (!forzado) { // los turnos fuera de pantalla sí se maquetan (móvil)
+      forzado = true;
+      document.querySelectorAll('.conversation-container').forEach((c) => c.style.setProperty('content-visibility', 'visible', 'important'));
     }
+    const b = buscarChipDoc(d);
+    if (b && b.isConnected) {
+      clearInterval(t);
+      try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { /* sin scroll */ }
+      setTimeout(() => { ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((ev) => b.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window }))); b.click(); }, 150);
+      return;
+    }
+    // no está: se sube el chat para que Gemini cargue turnos antiguos
+    if (dt - ultScroll > 1500) {
+      ultScroll = dt;
+      const sc = document.querySelector('infinite-scroller.chat-history') || document.querySelector('infinite-scroller');
+      if (sc) sc.scrollTop = (Math.floor(dt / 1500) % 2) ? 0 : sc.scrollHeight;
+    }
+    if (dt > 25000) {
+      clearInterval(t);
+      const vistos = Array.from(document.querySelectorAll('.new-file-preview-file, immersive-entry-chip, [class*="entry-chip"]')).length;
+      avisoCubo('No se encontró «' + d.n + '» (chips vistos: ' + vistos + ')');
+    }
+  }, 300);
+}
     function guardarDocEnCara(et) { // guarda (o sobrescribe) la cara con el documento pendiente + el chat actual; conserva sus pegatinas
       const dp = docPend; if (!dp) return false;
       const id = idDeUrlCubo(location.pathname);
       if (!id) { avisoCubo('Abre el chat del documento para guardarlo en la cara ' + et + ' del cubo'); return false; }
       const nuevas = Object.assign({}, leerCaras()); const prev = nuevas[et];
-      nuevas[et] = { u: location.pathname + location.search, t: dp.n, f: Date.now(), d: { n: dp.n, a: dp.a, e: dp.e } };
+      nuevas[et] = { u: location.pathname + location.search, t: dp.n, f: Date.now(), d: { n: dp.n, a: dp.a, e: dp.e, h: dp.h || '' } };
       if (prev && Array.isArray(prev.s) && prev.s.length) nuevas[et].s = prev.s;
       else if (nuevas._o && nuevas._o[et] && Array.isArray(nuevas._o[et].s) && nuevas._o[et].s.length) { nuevas[et].s = nuevas._o[et].s; nuevas._o = Object.assign({}, nuevas._o); delete nuevas._o[et]; }
       guardarCaras(nuevas);
@@ -11264,14 +11327,20 @@ model-response .response-container {
       avisoCubo('Se ha guardado el documento ' + dp.n + ' en la cara ' + et + ' del cubo');
       return true;
     }
-    window.tgCuboGuardarDoc = function (panel) { // lo llama el menú de tres puntitos del visor de documentos
-      if (abierto || pantallaBloqueada) return;
-      if (!idDeUrlCubo(location.pathname)) { avisoCubo('Abre el chat del documento para guardarlo en el cubo'); return; }
+    // lee el documento abierto en el visor y lo deja pendiente (con el DOM de su botón). Devuelve true si lo logró.
+    function detectarDocAbierto(panel, avisar) {
+      if (!idDeUrlCubo(location.pathname)) { if (avisar) avisoCubo('Abre el chat del documento para guardarlo en el cubo'); return false; }
       const el = (panel || document).querySelector('.drive-viewer-toolstrip-name');
       const n = el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
-      if (!n) { avisoCubo('No se pudo leer el nombre del documento'); return; }
+      if (!n) { if (avisar) avisoCubo('No se pudo leer el nombre del documento'); return false; }
       const chip = buscarChipDoc({ n: n, a: '' });
-      docPend = { n: n.slice(0, 200), a: chip ? String(chip.getAttribute('aria-label') || '').slice(0, 300) : '', e: chip ? String((chip.querySelector('.extension-label') || {}).textContent || '').trim().slice(0, 12) : '' };
+      const cont = chip ? (chip.closest('[data-test-id="uploaded-file"], .new-file-preview-container') || chip) : null;
+      docPend = { n: n.slice(0, 200), a: chip ? String(chip.getAttribute('aria-label') || '').slice(0, 300) : '', e: chip ? String((chip.querySelector('.extension-label') || {}).textContent || '').trim().slice(0, 12) : '', h: cont ? String(cont.outerHTML || '').slice(0, 6000) : '' };
+      return true;
+    }
+    window.tgCuboGuardarDoc = function (panel) { // lo llama el menú de tres puntitos del visor de documentos
+      if (abierto || pantallaBloqueada) return;
+      if (!detectarDocAbierto(panel, true)) return;
       abrir();
     };
     // ---- ARCHIVO .gvc (exportar / importar el cubo entero) ----
@@ -11321,7 +11390,7 @@ model-response .response-container {
         const r = sc[et];
         if (r && typeof r === 'object' && typeof r.u === 'string' && r.u.length <= 2000 && r.u.charAt(0) === '/' && r.u.charAt(1) !== '/') { // solo rutas de esta misma página
           const c = { u: r.u, t: String(r.t == null ? '' : r.t).slice(0, 200), f: num(r.f, 0, 8.64e15, Date.now()) };
-          if (r.d && typeof r.d === 'object' && typeof r.d.n === 'string' && r.d.n) c.d = { n: r.d.n.slice(0, 200), a: String(r.d.a == null ? '' : r.d.a).slice(0, 300), e: String(r.d.e == null ? '' : r.d.e).slice(0, 12) };
+          if (r.d && typeof r.d === 'object' && typeof r.d.n === 'string' && r.d.n) c.d = { n: r.d.n.slice(0, 200), a: String(r.d.a == null ? '' : r.d.a).slice(0, 300), e: String(r.d.e == null ? '' : r.d.e).slice(0, 12), h: String(r.d.h == null ? '' : r.d.h).slice(0, 6000) };
           const l = lista(r.s); if (l.length) { c.s = l; l.forEach((sp) => { usadas[sp.i] = 1; }); }
           caras[et] = c;
         }
@@ -11416,6 +11485,7 @@ model-response .response-container {
     }
     function abrir() {
       if (abierto || pantallaBloqueada) return;
+      if (!docPend) { try { detectarDocAbierto(null, false); } catch (e) { /* sin documento abierto */ } } // cubo abierto con Alt+Q, mantener el botón o sacudir con un documento abierto: se detecta para guardarlo
       estilos();
       const root = document.createElement('div'); root.id = 'tg-cubo';
       if (nivelBlur === 'baja') root.classList.add('tgc-baja'); else root.classList.add(nivelBlur === 'media' ? 'tgc-media' : 'tgc-alta');
@@ -11908,7 +11978,7 @@ model-response .response-container {
         ocupadoGVC = true;
         try {
           avisoCubo('Preparando el archivo del cubo…');
-          const copiar = (h) => { const r = {}; if (h.u !== undefined) { r.u = h.u; r.t = h.t; r.f = h.f; if (h.d && h.d.n) r.d = { n: h.d.n, a: h.d.a || '', e: h.d.e || '' }; } if (Array.isArray(h.s) && h.s.length) r.s = h.s.map((sp) => ({ i: sp.i, x: sp.x, y: sp.y, w: sp.w, r: sp.r || 0 })); return r; };
+          const copiar = (h) => { const r = {}; if (h.u !== undefined) { r.u = h.u; r.t = h.t; r.f = h.f; if (h.d && h.d.n) r.d = { n: h.d.n, a: h.d.a || '', e: h.d.e || '', h: h.d.h || '' }; } if (Array.isArray(h.s) && h.s.length) r.s = h.s.map((sp) => ({ i: sp.i, x: sp.x, y: sp.y, w: sp.w, r: sp.r || 0 })); return r; };
           const caras = {}, huerfanas = {}, ids = {};
           ETIQUETAS.forEach((et) => {
             if (c[et]) { caras[et] = copiar(c[et]); (c[et].s || []).forEach((sp) => { ids[sp.i] = 1; }); }
