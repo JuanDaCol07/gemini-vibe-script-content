@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:ui' show FrameTiming;
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:printing/printing.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -416,7 +418,7 @@ class _ContentScreenState extends State<ContentScreen>
   //         Úsalo mientras pruebas cambios locales: si no, el script de GitHub (y su caché) GANA sobre tu archivo local.
   // false = flujo normal: GitHub -> caché -> assets.
   static const bool _soloAssetLocal =
-      false; // true SOLO mientras pruebas un content.js local (ignora GitHub y el caché)
+      true; // true SOLO mientras pruebas un content.js local (ignora GitHub y el caché)
 
   String _origenScript = 'ninguno'; // 'github' | 'cache' | 'asset' | 'ninguno'
 
@@ -1370,6 +1372,14 @@ class _ContentScreenState extends State<ContentScreen>
           },
         );
 
+        // content.js -> Flutter: el menú del visor de documentos avisa qué quiere hacer ('descargar' | 'imprimir') justo antes de pulsar
+        // el botón nativo de Drive; la descarga la recoge onDownloadStartRequest. Devuelve true solo en el teléfono (en PC queda lo nativo).
+        controller.addJavaScriptHandler(
+          handlerName: 'tgDocAccion',
+          callback: (args) =>
+              _pedirAccionDoc(args.isNotEmpty ? '${args[0]}' : 'descargar'),
+        );
+
         // content.js -> Flutter: botón DEBUG de Personalizar "Borrar todos los datos y reiniciar" (SOLO modo debug)
         if (kDebugMode) {
           controller.addJavaScriptHandler(
@@ -1401,6 +1411,9 @@ class _ContentScreenState extends State<ContentScreen>
           );
         }
       },
+      // descargas del WebView (visor de documentos: Descargar / Imprimir)
+      onDownloadStartRequest: (controller, request) =>
+          _alIniciarDescarga(controller, request),
       // todo lo que content.js escriba en la consola ([tg]...) o cualquier error de JS aparece en la consola de Flutter
       onConsoleMessage: (controller, msg) {
         final t = msg.message;
@@ -1448,6 +1461,154 @@ class _ContentScreenState extends State<ContentScreen>
         await _recargarConScriptsNuevos(controller);
       },
     );
+  }
+
+  // ---- DOCUMENTOS DEL VISOR: DESCARGAR / IMPRIMIR (solo teléfono) ----
+  // Imprimir = baja el archivo a un temporal, lo abre en el diálogo de impresión del sistema y borra el temporal.
+  // Descargar = diálogo "Guardar como" del sistema (eliges Descargas u otra carpeta).
+  String? _accionDoc; // 'descargar' | 'imprimir'
+  Timer? _accionDocTimer;
+  bool get _esTelefono => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+
+  bool _pedirAccionDoc(String accion) {
+    if (!_esTelefono) return false;
+    _accionDoc = accion;
+    _accionDocTimer?.cancel();
+    _accionDocTimer = Timer(
+      const Duration(seconds: 20),
+      () => _accionDoc = null,
+    );
+    return true;
+  }
+
+  Future<void> _alIniciarDescarga(
+    InAppWebViewController c,
+    DownloadStartRequest r,
+  ) async {
+    if (!_esTelefono) return;
+    final accion = _accionDoc ?? 'descargar';
+    _accionDoc = null;
+    _accionDocTimer?.cancel();
+    try {
+      final url = r.url.toString();
+      final Uint8List bytes;
+      if (url.startsWith('data:')) {
+        bytes = UriData.parse(url).contentAsBytes();
+      } else if (url.startsWith('blob:')) {
+        bytes = await _bytesDeBlob(c, url);
+      } else {
+        bytes = await _bytesDeHttp(r);
+      }
+      final nombre = _nombreDeDescarga(r);
+      if (accion == 'imprimir') {
+        await _imprimirBytes(bytes, nombre);
+      } else {
+        await _guardarBytes(bytes, nombre);
+      }
+    } catch (e) {
+      debugPrint('[tg] descarga/impresión falló: $e');
+    }
+  }
+
+  // blob: solo existe dentro de la página, así que se lee allí (fetch -> base64) y se trae a Dart
+  Future<Uint8List> _bytesDeBlob(InAppWebViewController c, String url) async {
+    final res = await c.callAsyncJavaScript(
+      functionBody: '''
+        const r = await fetch(url);
+        const b = await r.blob();
+        return await new Promise((ok, fallo) => {
+          const f = new FileReader();
+          f.onload = () => ok(f.result);
+          f.onerror = () => fallo('lectura');
+          f.readAsDataURL(b);
+        });
+      ''',
+      arguments: {'url': url},
+    );
+    final v = res?.value;
+    if (v is! String || !v.contains(',')) {
+      throw 'no se pudo leer el blob (${res?.error})';
+    }
+    return base64Decode(v.substring(v.indexOf(',') + 1));
+  }
+
+  // http(s): se baja con las cookies de la sesión del WebView
+  Future<Uint8List> _bytesDeHttp(DownloadStartRequest r) async {
+    final cookies = await CookieManager.instance().getCookies(url: r.url);
+    final cab = cookies.map((k) => '${k.name}=${k.value}').join('; ');
+    final ua = r.userAgent ?? '';
+    final resp = await http.get(
+      Uri.parse(r.url.toString()),
+      headers: {
+        if (cab.isNotEmpty) 'Cookie': cab,
+        if (ua.isNotEmpty) 'User-Agent': ua,
+      },
+    );
+    if (resp.statusCode != 200) throw 'HTTP ${resp.statusCode}';
+    return resp.bodyBytes;
+  }
+
+  String _nombreDeDescarga(DownloadStartRequest r) {
+    var n = (r.suggestedFilename ?? '').trim();
+    if (n.isEmpty) {
+      final m = RegExp(
+        r'filename\*?=(?:UTF-8\x27\x27)?\x22?([^\x22;]+)\x22?',
+        caseSensitive: false,
+      ).firstMatch(r.contentDisposition ?? '');
+      if (m != null) {
+        final g = m.group(1)!.trim();
+        try {
+          n = Uri.decodeComponent(g);
+        } catch (_) {
+          n = g;
+        }
+      }
+    }
+    if (n.isEmpty) {
+      final seg =
+          Uri.tryParse(r.url.toString())?.pathSegments ?? const <String>[];
+      if (seg.isNotEmpty) n = seg.last;
+    }
+    n = n.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_').trim();
+    if (n.isEmpty) n = 'documento';
+    if (!n.contains('.') && (r.mimeType ?? '').contains('pdf')) n += '.pdf';
+    return n;
+  }
+
+  Future<void> _guardarBytes(Uint8List bytes, String nombre) async {
+    await FilePicker.saveFile(
+      dialogTitle: 'Guardar archivo',
+      fileName: nombre,
+      bytes: bytes,
+    );
+  }
+
+  Future<void> _imprimirBytes(Uint8List bytes, String nombre) async {
+    final esPdf =
+        bytes.length > 4 &&
+        bytes[0] == 0x25 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x44 &&
+        bytes[3] == 0x46; // "%PDF"
+    if (!esPdf) {
+      await _guardarBytes(
+        bytes,
+        nombre,
+      ); // el diálogo de impresión solo acepta PDF
+      return;
+    }
+    final dir = await getTemporaryDirectory();
+    final f = File(
+      '${dir.path}/tg_imprimir_${DateTime.now().millisecondsSinceEpoch}.pdf',
+    );
+    await f.writeAsBytes(bytes, flush: true);
+    try {
+      await Printing.layoutPdf(name: nombre, onLayout: (_) => f.readAsBytes());
+    } finally {
+      try {
+        if (await f.exists()) await f.delete();
+      } catch (_) {}
+    }
   }
 }
 

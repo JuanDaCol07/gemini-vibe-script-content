@@ -9857,7 +9857,17 @@ model-response .response-container {
             const m = document.createElement('div'); m.id = 'tg-dv-menu';
             [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Más acciones', '.drive-viewer-more-button']].forEach(([txt, sel]) => {
               const it = document.createElement('div'); it.textContent = txt;
-              it.addEventListener('click', (ev) => { ev.stopPropagation(); cerrar(); pulsar(rp.querySelector(sel)); });
+              it.addEventListener('click', async (ev) => {
+                ev.stopPropagation(); cerrar();
+                let objetivo = sel;
+                // app móvil: Dart recoge la descarga; para imprimir también se pulsa el botón nativo de DESCARGAR (el de imprimir no funciona en el WebView)
+                if (ES_APP_FLUTTER && (txt === 'Imprimir' || txt === 'Descargar')) {
+                  let ok = false;
+                  try { const fl = window.flutter_inappwebview; if (fl && fl.callHandler) ok = (await fl.callHandler('tgDocAccion', txt === 'Imprimir' ? 'imprimir' : 'descargar')) === true; } catch (e) { /* app sin el manejador: queda lo nativo */ }
+                  if (ok) objetivo = '.drive-viewer-custom-button:has(.drive-viewer-download-icon)';
+                }
+                pulsar(rp.querySelector(objetivo));
+              });
               m.appendChild(it);
             });
             document.body.appendChild(m);
