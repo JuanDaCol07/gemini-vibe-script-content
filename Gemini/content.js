@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 62; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 63; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Preguntar a Gemini: zoom del texto con dos dedos o Alt + rueda, título centrado, rebote al arrastrar, nueva curva para cambiar el tamaño y aviso con botón «Volver a la Conversación» al llegar arriba.
 • Preguntar a Gemini: puedes mover el menú desde su encabezado y cambiar su tamaño desde la esquina; al volver a tocar el botón regresa a su posición y tamaño iniciales.
 • Nivel Medio: la tarjeta «Preguntar a Gemini» y el menú de tres puntitos del visor tienen blur.
 • Preguntar a Gemini: tu pregunta ya no sale repetida, la respuesta aparece con fade y el menú es más corto.
@@ -625,6 +626,7 @@ html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-vie
           -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
         }
         html.tg-blur-media:not([data-tema="claro"]) #tg-dv-menu:not(#_):not(#__) { background: rgba(20, 20, 24, 0.6) !important; }
+        html.tg-blur-media #tg-flot-resp .tg-fr-tope button:not(#_):not(#__) { -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; }
         /* MEDIA: fondo del panel inmersivo con el mismo blur y brillo que ALTA, sin degradado (va dentro de esta capa para ganarle a la regla de arriba) */
         html.tg-panel-seguro.tg-blur-media immersive-panel:not(#_):not(#__)::before {
           -webkit-backdrop-filter: blur(5px) brightness(0.7) !important; backdrop-filter: blur(5px) brightness(0.7) !important;
@@ -10086,19 +10088,19 @@ html:root model-response .response-container {
         '#tg-flot-resp .tg-fr-cab{display:flex;align-items:center;gap:8px;font-size:12.5px;opacity:.75;}',
         '#tg-flot-resp .tg-fr-q{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
         '#tg-flot-resp .tg-fr-x{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:rgba(128,128,128,.28);color:inherit;font:400 18px/1 system-ui,sans-serif;cursor:pointer;padding:0;}',
-        '#tg-flot-resp .tg-fr-txt{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-wrap:anywhere;font-size:16px;line-height:1.55;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
+        '#tg-flot-resp .tg-fr-txt{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-wrap:anywhere;font-size:calc(16px * var(--tg-fr-z,1));line-height:1.55;touch-action:pan-y;transition:opacity .25s ease;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
         '#tg-flot-resp .tg-fr-txt::-webkit-scrollbar{display:none;}',
         '#tg-flot-resp .tg-fr-txt>*{margin:0 0 .85em;}#tg-flot-resp .tg-fr-txt>*:last-child{margin-bottom:0;}',
         '#tg-flot-resp .tg-fr-txt strong{font-weight:700;}#tg-flot-resp .tg-fr-txt em{font-style:italic;}',
         '#tg-flot-resp .tg-fr-txt :is(ul,ol){padding-left:1.3em;}#tg-flot-resp .tg-fr-txt li{margin:.25em 0;}',
-        '#tg-flot-resp .tg-fr-txt code{font:13.5px ui-monospace,Consolas,monospace;background:rgba(128,128,128,.25);padding:1px 6px;border-radius:6px;}',
+        '#tg-flot-resp .tg-fr-txt code{font:.85em ui-monospace,Consolas,monospace;background:rgba(128,128,128,.25);padding:1px 6px;border-radius:6px;}',
         '#tg-flot-resp .tg-fr-txt pre{overflow-x:auto;background:rgba(128,128,128,.2);padding:10px 12px;border-radius:14px;white-space:pre;}#tg-flot-resp .tg-fr-txt pre code{background:none;padding:0;}',
         '#tg-flot-resp .tg-fr-txt blockquote{margin-left:0;padding-left:12px;border-left:3px solid rgba(128,128,128,.5);}',
         '#tg-flot-resp .tg-fr-wrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}',
         '#tg-flot-resp .tg-fr-sb{position:absolute;right:-14px;top:0;width:4px;border-radius:2px;background:rgba(255,255,255,.5);pointer-events:none;display:none;}',
         'html[data-tema="claro"] #tg-flot-resp .tg-fr-sb{background:rgba(0,0,0,.4);}',
         '#tg-flot-resp .tg-fr-par{margin:0 0 1.2em;}#tg-flot-resp .tg-fr-par:last-child{margin-bottom:0;}',
-        '#tg-flot-resp .tg-fr-pq{margin:0 0 .6em auto;width:fit-content;max-width:88%;padding:8px 14px;border-radius:18px;background:rgba(128,128,128,.28);font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}',
+        '#tg-flot-resp .tg-fr-pq{margin:0 0 .6em auto;width:fit-content;max-width:88%;padding:8px 14px;border-radius:18px;background:rgba(128,128,128,.28);font-size:.94em;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}',
         '#tg-flot-resp .tg-fr-pr>*{margin:0 0 .85em;}#tg-flot-resp .tg-fr-pr>*:last-child{margin-bottom:0;}',
         /* mensaje que «vuela» desde la caja hasta la tarjeta: con el aspecto del menú contextual del documento */
         '#tg-flot-fantasma{position:fixed;z-index:2147481500;left:0;top:0;max-width:min(300px,70vw);box-sizing:border-box;padding:14px 18px;border-radius:18px;font:500 15px/1.3 system-ui,sans-serif;color:#fff;background:rgba(20,20,24,.82);box-shadow:0 8px 28px rgba(0,0,0,.45);pointer-events:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}',
@@ -10113,6 +10115,24 @@ html:root model-response .response-container {
         '#tg-flot-resp .tg-fr-cab.tg-fr-asa{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin:-8px -6px 0;padding:8px 6px 4px;}',
         '#tg-flot-resp .tg-fr-cab.tg-fr-asa:active{cursor:grabbing;}',
         '#tg-flot-resp .tg-fr-esq{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;opacity:.85;z-index:2;}',
+        /* título centrado */
+        '#tg-flot-resp .tg-fr-cab{position:relative;justify-content:center;min-height:26px;}',
+        '#tg-flot-resp .tg-fr-q{text-align:center;padding:0 34px;}',
+        '#tg-flot-resp .tg-fr-x{position:absolute;right:0;top:50%;translate:0 -50%;}',
+        '#tg-flot-resp .tg-fr-cab.tg-fr-asa .tg-fr-x{right:6px;top:calc(50% + 2px);}',
+        /* al arrastrar se encoge un poco; al soltar vuelve con rebote */
+        '#tg-flot-resp{transition:scale .8s cubic-bezier(.34,1.8,.5,1),opacity .25s ease;}',
+        '#tg-flot-resp.tg-fr-arrastre{scale:.9;transition:scale .25s ease,opacity .25s ease;}',
+        /* curva para cambiar el tamaño */
+        '#tg-flot-resp .tg-fr-esq{width:28px;height:28px;opacity:.7;transform-origin:100% 100%;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s ease;}',
+        '#tg-flot-resp .tg-fr-esq svg{display:block;}#tg-flot-resp .tg-fr-esq path{stroke-width:2.5;transition:stroke-width .2s ease;}',
+        '#tg-flot-resp .tg-fr-esq:hover{opacity:1;}#tg-flot-resp .tg-fr-esq.tg-activa{opacity:1;transform:scale(1.14);}#tg-flot-resp .tg-fr-esq.tg-activa path{stroke-width:3.8;}',
+        /* aviso al llegar arriba del todo */
+        '#tg-flot-resp .tg-fr-wrap.tg-fr-en-tope .tg-fr-txt{opacity:.18;}',
+        '#tg-flot-resp .tg-fr-tope{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 18px;text-align:center;font-size:14px;line-height:1.4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s;}',
+        '#tg-flot-resp .tg-fr-tope.tg-ver{opacity:1;visibility:visible;transition:opacity .25s ease;}',
+        '#tg-flot-resp .tg-fr-tope button{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:11px 20px;font:600 14px system-ui,sans-serif;color:var(--tg-q-acento-texto,#fff);background:var(--tg-q-acento,#0059ff);background:color-mix(in srgb,var(--tg-q-acento,#0059ff) 72%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.3);}',
+        'html:not(.tg-blur-baja) #tg-flot-resp .tg-fr-tope button{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}',
         /* sin animaciones de burbujas en este modo (el chat queda detrás del documento) */
         'html.tg-flotante-doc :is(.user-query-bubble-with-background,.response-container,.query-file-carousel .scrollable-area > *){animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;filter:none !important;}'
       ].join('\n');
@@ -10141,6 +10161,7 @@ html:root model-response .response-container {
       sb = document.createElement('div'); sb.className = 'tg-fr-sb'; // indicador de scroll a la derecha
       const wrap = document.createElement('div'); wrap.className = 'tg-fr-wrap'; wrap.appendChild(tt); wrap.appendChild(sb);
       tt.addEventListener('scroll', barraScroll, { passive: true });
+      crearAviso(wrap); hacerZoom();
       tarjeta.appendChild(cab); tarjeta.appendChild(wrap);
       tarjeta.appendChild(barra); // la caja va debajo del scroller
       document.body.appendChild(tarjeta);
@@ -10225,6 +10246,7 @@ html:root model-response .response-container {
     }
     function barraScroll() { // indicador de scroll de la tarjeta (a la derecha)
       if (!tt || !sb) return;
+      revisarTope();
       const ch = tt.clientHeight, sh = tt.scrollHeight;
       if (!ch || sh <= ch + 2) { sb.style.display = 'none'; return; }
       const th = Math.max(28, Math.round(ch * ch / sh)), top = Math.round((tt.scrollTop / (sh - ch)) * (ch - th));
@@ -10242,10 +10264,12 @@ html:root model-response .response-container {
         e.preventDefault(); e.stopPropagation();
         const r = tarjeta.getBoundingClientRect();
         gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: dx, dy: dy, l: r.left, t: r.top, w: tarjeta.offsetWidth, h: tarjeta.offsetHeight };
+        asa.classList.add('tg-activa'); if (asa.classList.contains('tg-fr-cab')) tarjeta.classList.add('tg-fr-arrastre');
         try { asa.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
       });
       asa.addEventListener('pointermove', (e) => { if (gesto && e.pointerId === gesto.id) alMover(gesto, e.clientX - gesto.x, e.clientY - gesto.y); });
-      const soltar = () => { gesto = null; };
+      const soltar = () => { gesto = null; asa.classList.remove('tg-activa'); tarjeta.classList.remove('tg-fr-arrastre'); };
+      asa.addEventListener('lostpointercapture', soltar);
       asa.addEventListener('pointerup', soltar); asa.addEventListener('pointercancel', soltar);
     }
     function hacerAjustable(cab) {
@@ -10255,8 +10279,8 @@ html:root model-response .response-container {
         dx = Math.round(g.dx + l - g.l); dy = Math.round(g.dy + t - g.t); ponerPos();
       });
       const esq = document.createElement('div'); esq.className = 'tg-fr-esq'; esq.setAttribute('aria-label', 'Cambiar tamaño');
-      const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', '26'); s.setAttribute('height', '26'); s.setAttribute('viewBox', '0 0 26 26'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '3'); s.setAttribute('stroke-linecap', 'round');
-      const c = document.createElementNS(NS, 'path'); c.setAttribute('d', 'M21 5A16 16 0 0 1 5 21'); s.appendChild(c); esq.appendChild(s); tarjeta.appendChild(esq);
+      const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', '28'); s.setAttribute('height', '28'); s.setAttribute('viewBox', '0 0 28 28'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-linecap', 'round');
+      const c = document.createElementNS(NS, 'path'); c.setAttribute('d', 'M22.1 8.5A23.5 23.5 0 0 1 8.5 22.1'); s.appendChild(c); esq.appendChild(s); tarjeta.appendChild(esq); // arco paralelo al borde redondeado
       gestos(esq, (g, mx, my) => { // tamaño: la esquina de arriba a la izquierda se queda quieta
         const w = Math.round(Math.max(Math.min(ANCHO_MIN, g.w), Math.min(window.innerWidth - Math.max(0, g.l) - 4, g.w + mx)));
         const h = Math.round(Math.max(ALTO_MIN, Math.min(window.innerHeight - Math.max(0, g.t) - 4, g.h + my)));
@@ -10264,6 +10288,39 @@ html:root model-response .response-container {
         dx = Math.round(g.dx + (w - g.w) / 2); ponerPos(); // está centrado: se compensa la mitad del ancho ganado
         barraScroll();
       });
+    }
+    // zoom del texto: pellizco con dos dedos o Alt + rueda, dentro del scroller
+    const ZOOM_MIN = 0.6, ZOOM_MAX = 1.8;
+    let zoom = 1;
+    function ponerZoom(z) {
+      z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
+      if (Math.abs(z - zoom) < 0.005) return;
+      const max = tt.scrollHeight - tt.clientHeight, pos = max > 0 ? tt.scrollTop / max : 1;
+      zoom = z; tt.style.setProperty('--tg-fr-z', z.toFixed(3));
+      tt.scrollTop = pos * Math.max(0, tt.scrollHeight - tt.clientHeight); barraScroll();
+    }
+    function hacerZoom() {
+      tt.addEventListener('wheel', (e) => { if (!e.altKey) return; e.preventDefault(); e.stopPropagation(); ponerZoom(zoom * Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 0.04 : 0.0012))); }, { passive: false });
+      let d0 = 0, z0 = 1;
+      const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+      tt.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = zoom; } }, { passive: true });
+      tt.addEventListener('touchmove', (e) => { if (e.touches.length !== 2 || !d0) return; e.preventDefault(); ponerZoom(z0 * dist(e.touches) / d0); }, { passive: false });
+      const fin = (e) => { if (e.touches.length < 2) d0 = 0; };
+      tt.addEventListener('touchend', fin); tt.addEventListener('touchcancel', fin);
+    }
+    // al llegar a lo más arriba: aviso del límite y botón para volver al final
+    let aviso = null;
+    function crearAviso(wrap) {
+      aviso = document.createElement('div'); aviso.className = 'tg-fr-tope';
+      const t = document.createElement('div'); t.textContent = 'Solo se miran los últimos 5 bloques de conversación';
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Volver a la Conversación';
+      b.addEventListener('click', () => { aviso.classList.remove('tg-ver'); wrap.classList.remove('tg-fr-en-tope'); tt.scrollTo({ top: tt.scrollHeight, behavior: reducir() ? 'auto' : 'smooth' }); });
+      aviso.appendChild(t); aviso.appendChild(b); wrap.appendChild(aviso);
+    }
+    function revisarTope() {
+      if (!aviso) return;
+      const ver = modo === 'conv' && tt.clientHeight > 0 && tt.scrollHeight > tt.clientHeight + 40 && tt.scrollTop <= 2;
+      aviso.classList.toggle('tg-ver', ver); aviso.parentElement.classList.toggle('tg-fr-en-tope', ver);
     }
     function colocarTarjeta() {
       const top = topControles();
