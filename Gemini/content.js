@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 59; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 61; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,8 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Preguntar a Gemini: con las herramientas del documento ocultas puedes arrastrar el menú desde su encabezado; al volver las herramientas regresa suavemente a su lugar.
+• Nivel Medio: la tarjeta «Preguntar a Gemini» y el menú de tres puntitos del visor tienen blur.
 • Preguntar a Gemini: tu pregunta ya no sale repetida, la respuesta aparece con fade y el menú es más corto.
 • Documento abierto en vista angosta: nuevo menú «Preguntar a Gemini» (en los tres puntitos) con la conversación y la caja de escribir debajo; desde ahí se envía y se lee la respuesta.
 • Nivel Medio: el fondo del panel inmersivo tiene blur. En vista angosta el visor de documentos ocupa todo el ancho, sin marcos a los lados.
@@ -615,6 +617,14 @@ html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-vie
         html.tg-blur-media *:not(${PERMITIDOS_SEL})::after {
           -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
         }
+        /* MEDIA: la tarjeta «Preguntar a Gemini» y el menú de tres puntitos del visor conservan su blur */
+        html.tg-blur-media #tg-flot-resp:not(#_):not(#__) {
+          -webkit-backdrop-filter: blur(10px) saturate(140%) !important; backdrop-filter: blur(10px) saturate(140%) !important;
+        }
+        html.tg-blur-media #tg-dv-menu:not(#_):not(#__) {
+          -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important;
+        }
+        html.tg-blur-media:not([data-tema="claro"]) #tg-dv-menu:not(#_):not(#__) { background: rgba(20, 20, 24, 0.6) !important; }
         /* MEDIA: fondo del panel inmersivo con el mismo blur y brillo que ALTA, sin degradado (va dentro de esta capa para ganarle a la regla de arriba) */
         html.tg-panel-seguro.tg-blur-media immersive-panel:not(#_):not(#__)::before {
           -webkit-backdrop-filter: blur(5px) brightness(0.7) !important; backdrop-filter: blur(5px) brightness(0.7) !important;
@@ -10100,6 +10110,8 @@ html:root model-response .response-container {
         '#tg-flot-resp{padding:14px 18px 14px;}',
         '@keyframes tg-fr-fade{from{opacity:0}to{opacity:1}}',
         '#tg-flot-resp .tg-fr-fade{animation:tg-fr-fade .7s ease both;}',
+        '#tg-flot-resp .tg-fr-cab.tg-fr-asa{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin:-8px -6px 0;padding:8px 6px 4px;}',
+        '#tg-flot-resp .tg-fr-cab.tg-fr-asa:active{cursor:grabbing;}',
         /* sin animaciones de burbujas en este modo (el chat queda detrás del documento) */
         'html.tg-flotante-doc :is(.user-query-bubble-with-background,.response-container,.query-file-carousel .scrollable-area > *){animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;filter:none !important;}'
       ].join('\n');
@@ -10131,6 +10143,7 @@ html:root model-response .response-container {
       tarjeta.appendChild(cab); tarjeta.appendChild(wrap);
       tarjeta.appendChild(barra); // la caja va debajo del scroller
       document.body.appendChild(tarjeta);
+      hacerArrastrable(cab);
     }
     function mostrar(q, texto) { // aviso (p. ej. un error de envío) al final de la conversación
       if (tarjeta.classList.contains('tg-fr-off')) aparecerTarjeta();
@@ -10217,6 +10230,37 @@ html:root model-response .response-container {
       sb.style.display = 'block'; sb.style.height = th + 'px'; sb.style.top = top + 'px';
     }
     const ALTO_MENU = 0.58; // alto del menú respecto a la pantalla (menor = más corto)
+    // con las herramientas del documento ocultas, el menú se arrastra (desde su encabezado) a donde quieras; al volver las herramientas regresa suavemente
+    function hacerArrastrable(asa) {
+      const OCULTAS = 'tg-doc-controles-ocultos', VUELTA = 'translate .45s cubic-bezier(.22,1,.36,1)';
+      let dx = 0, dy = 0, ini = null;
+      const poner = () => { tarjeta.style.translate = dx || dy ? dx + 'px ' + dy + 'px' : '0px 0px'; };
+      asa.addEventListener('pointerdown', (e) => {
+        if (!raiz.classList.contains(OCULTAS) || e.button > 0 || (e.target.closest && e.target.closest('button'))) return;
+        e.preventDefault();
+        // si todavía estaba regresando, se agarra desde donde va
+        const t = String(getComputedStyle(tarjeta).translate || '').split(' ').map((v) => parseFloat(v) || 0);
+        dx = t[0] || 0; dy = t[1] || 0; tarjeta.style.transition = 'none'; poner();
+        const r = tarjeta.getBoundingClientRect();
+        ini = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: dx, dy: dy, l: r.left, t: r.top, w: r.width };
+        try { asa.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
+      });
+      asa.addEventListener('pointermove', (e) => {
+        if (!ini || e.pointerId !== ini.id) return;
+        // siempre queda a la vista una parte del menú (y su encabezado) para poder volver a agarrarlo
+        const l = Math.min(window.innerWidth - 80, Math.max(80 - ini.w, ini.l + e.clientX - ini.x));
+        const t = Math.min(window.innerHeight - 60, Math.max(0, ini.t + e.clientY - ini.y));
+        dx = Math.round(ini.dx + l - ini.l); dy = Math.round(ini.dy + t - ini.t); poner();
+      });
+      const soltar = () => { ini = null; };
+      asa.addEventListener('pointerup', soltar); asa.addEventListener('pointercancel', soltar);
+      new MutationObserver(() => {
+        const ocultas = raiz.classList.contains(OCULTAS);
+        asa.classList.toggle('tg-fr-asa', ocultas);
+        if (!ocultas && (dx || dy)) { ini = null; tarjeta.style.transition = reducir() ? 'none' : VUELTA; dx = 0; dy = 0; poner(); }
+      }).observe(raiz, { attributes: true, attributeFilter: ['class'] });
+      asa.classList.toggle('tg-fr-asa', raiz.classList.contains(OCULTAS));
+    }
     function colocarTarjeta() {
       const top = topControles();
       tarjeta.style.top = top + 'px';
