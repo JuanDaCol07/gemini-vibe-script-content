@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 61; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 62; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,7 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
-• Preguntar a Gemini: con las herramientas del documento ocultas puedes arrastrar el menú desde su encabezado; al volver las herramientas regresa suavemente a su lugar.
+• Preguntar a Gemini: puedes mover el menú desde su encabezado y cambiar su tamaño desde la esquina; al volver a tocar el botón regresa a su posición y tamaño iniciales.
 • Nivel Medio: la tarjeta «Preguntar a Gemini» y el menú de tres puntitos del visor tienen blur.
 • Preguntar a Gemini: tu pregunta ya no sale repetida, la respuesta aparece con fade y el menú es más corto.
 • Documento abierto en vista angosta: nuevo menú «Preguntar a Gemini» (en los tres puntitos) con la conversación y la caja de escribir debajo; desde ahí se envía y se lee la respuesta.
@@ -10112,6 +10112,7 @@ html:root model-response .response-container {
         '#tg-flot-resp .tg-fr-fade{animation:tg-fr-fade .7s ease both;}',
         '#tg-flot-resp .tg-fr-cab.tg-fr-asa{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;margin:-8px -6px 0;padding:8px 6px 4px;}',
         '#tg-flot-resp .tg-fr-cab.tg-fr-asa:active{cursor:grabbing;}',
+        '#tg-flot-resp .tg-fr-esq{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;opacity:.85;z-index:2;}',
         /* sin animaciones de burbujas en este modo (el chat queda detrás del documento) */
         'html.tg-flotante-doc :is(.user-query-bubble-with-background,.response-container,.query-file-carousel .scrollable-area > *){animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;filter:none !important;}'
       ].join('\n');
@@ -10143,7 +10144,7 @@ html:root model-response .response-container {
       tarjeta.appendChild(cab); tarjeta.appendChild(wrap);
       tarjeta.appendChild(barra); // la caja va debajo del scroller
       document.body.appendChild(tarjeta);
-      hacerArrastrable(cab);
+      hacerAjustable(cab);
     }
     function mostrar(q, texto) { // aviso (p. ej. un error de envío) al final de la conversación
       if (tarjeta.classList.contains('tg-fr-off')) aparecerTarjeta();
@@ -10230,41 +10231,44 @@ html:root model-response .response-container {
       sb.style.display = 'block'; sb.style.height = th + 'px'; sb.style.top = top + 'px';
     }
     const ALTO_MENU = 0.58; // alto del menú respecto a la pantalla (menor = más corto)
-    // con las herramientas del documento ocultas, el menú se arrastra (desde su encabezado) a donde quieras; al volver las herramientas regresa suavemente
-    function hacerArrastrable(asa) {
-      const OCULTAS = 'tg-doc-controles-ocultos', VUELTA = 'translate .45s cubic-bezier(.22,1,.36,1)';
-      let dx = 0, dy = 0, ini = null;
-      const poner = () => { tarjeta.style.translate = dx || dy ? dx + 'px ' + dy + 'px' : '0px 0px'; };
+    // el menú se mueve desde su encabezado y se cambia de tamaño desde la curva blanca de la esquina; al volver a tocar «Preguntar a Gemini» regresa a su lugar y tamaño
+    let dx = 0, dy = 0, tam = null, gesto = null; // tam = { w, h } elegido a mano (null = tamaño automático)
+    const ANCHO_MIN = 260, ALTO_MIN = 220;
+    const ponerPos = () => { tarjeta.style.translate = dx + 'px ' + dy + 'px'; };
+    function restablecerMenu() { gesto = null; dx = 0; dy = 0; tam = null; tarjeta.style.translate = ''; tarjeta.style.width = ''; tarjeta.style.height = ''; }
+    function gestos(asa, alMover) {
       asa.addEventListener('pointerdown', (e) => {
-        if (!raiz.classList.contains(OCULTAS) || e.button > 0 || (e.target.closest && e.target.closest('button'))) return;
-        e.preventDefault();
-        // si todavía estaba regresando, se agarra desde donde va
-        const t = String(getComputedStyle(tarjeta).translate || '').split(' ').map((v) => parseFloat(v) || 0);
-        dx = t[0] || 0; dy = t[1] || 0; tarjeta.style.transition = 'none'; poner();
+        if (e.button > 0 || (e.target.closest && e.target.closest('button'))) return;
+        e.preventDefault(); e.stopPropagation();
         const r = tarjeta.getBoundingClientRect();
-        ini = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: dx, dy: dy, l: r.left, t: r.top, w: r.width };
+        gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: dx, dy: dy, l: r.left, t: r.top, w: tarjeta.offsetWidth, h: tarjeta.offsetHeight };
         try { asa.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
       });
-      asa.addEventListener('pointermove', (e) => {
-        if (!ini || e.pointerId !== ini.id) return;
-        // siempre queda a la vista una parte del menú (y su encabezado) para poder volver a agarrarlo
-        const l = Math.min(window.innerWidth - 80, Math.max(80 - ini.w, ini.l + e.clientX - ini.x));
-        const t = Math.min(window.innerHeight - 60, Math.max(0, ini.t + e.clientY - ini.y));
-        dx = Math.round(ini.dx + l - ini.l); dy = Math.round(ini.dy + t - ini.t); poner();
-      });
-      const soltar = () => { ini = null; };
+      asa.addEventListener('pointermove', (e) => { if (gesto && e.pointerId === gesto.id) alMover(gesto, e.clientX - gesto.x, e.clientY - gesto.y); });
+      const soltar = () => { gesto = null; };
       asa.addEventListener('pointerup', soltar); asa.addEventListener('pointercancel', soltar);
-      new MutationObserver(() => {
-        const ocultas = raiz.classList.contains(OCULTAS);
-        asa.classList.toggle('tg-fr-asa', ocultas);
-        if (!ocultas && (dx || dy)) { ini = null; tarjeta.style.transition = reducir() ? 'none' : VUELTA; dx = 0; dy = 0; poner(); }
-      }).observe(raiz, { attributes: true, attributeFilter: ['class'] });
-      asa.classList.toggle('tg-fr-asa', raiz.classList.contains(OCULTAS));
+    }
+    function hacerAjustable(cab) {
+      cab.classList.add('tg-fr-asa');
+      gestos(cab, (g, mx, my) => { // mover: siempre queda a la vista una parte para volver a agarrarlo
+        const l = Math.min(window.innerWidth - 80, Math.max(80 - g.w, g.l + mx)), t = Math.min(window.innerHeight - 60, Math.max(0, g.t + my));
+        dx = Math.round(g.dx + l - g.l); dy = Math.round(g.dy + t - g.t); ponerPos();
+      });
+      const esq = document.createElement('div'); esq.className = 'tg-fr-esq'; esq.setAttribute('aria-label', 'Cambiar tamaño');
+      const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', '26'); s.setAttribute('height', '26'); s.setAttribute('viewBox', '0 0 26 26'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '3'); s.setAttribute('stroke-linecap', 'round');
+      const c = document.createElementNS(NS, 'path'); c.setAttribute('d', 'M21 5A16 16 0 0 1 5 21'); s.appendChild(c); esq.appendChild(s); tarjeta.appendChild(esq);
+      gestos(esq, (g, mx, my) => { // tamaño: la esquina de arriba a la izquierda se queda quieta
+        const w = Math.round(Math.max(Math.min(ANCHO_MIN, g.w), Math.min(window.innerWidth - Math.max(0, g.l) - 4, g.w + mx)));
+        const h = Math.round(Math.max(ALTO_MIN, Math.min(window.innerHeight - Math.max(0, g.t) - 4, g.h + my)));
+        tam = { w: w, h: h }; tarjeta.style.width = w + 'px'; tarjeta.style.height = h + 'px';
+        dx = Math.round(g.dx + (w - g.w) / 2); ponerPos(); // está centrado: se compensa la mitad del ancho ganado
+        barraScroll();
+      });
     }
     function colocarTarjeta() {
       const top = topControles();
       tarjeta.style.top = top + 'px';
-      tarjeta.style.height = Math.max(220, Math.min(window.innerHeight * ALTO_MENU, window.innerHeight - top - 12)) + 'px';
+      tarjeta.style.height = (tam ? Math.min(tam.h, window.innerHeight - 8) : Math.max(ALTO_MIN, Math.min(window.innerHeight * ALTO_MENU, window.innerHeight - top - 12))) + 'px';
     }
     // ---- animaciones (solo con JS/Web Animations; el desenfoque solo en calidad Alta) ----
     const reducir = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -10392,7 +10396,7 @@ html:root model-response .response-container {
     window.tgFlotMostrarConv = function () { // lo llama el botón «Preguntar a Gemini» del menú de tres puntitos del visor
       if (!barra) crear();
       ocultarTarjeta(() => {
-        modo = 'conv'; tq.textContent = 'Preguntar a Gemini'; esperando = esperando && !esperando.listo ? esperando : null;
+        restablecerMenu(); modo = 'conv'; tq.textContent = 'Preguntar a Gemini'; esperando = esperando && !esperando.listo ? esperando : null;
         aparecerTarjeta(); renderConv(true);
       });
     };
