@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 75; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 76; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Visor de documentos: se oculta el aviso «Sin vista previa disponible».
 • Preguntar a Gemini: el zoom del texto se guarda y se recuerda al volver a abrir.
 • Preguntar a Gemini: al abrir se ven los archivos de tu último mensaje y la apertura es más pausada.
 • Preguntar a Gemini: caja de escribir alineada, con los iconos centrados en sus botones.
@@ -13247,6 +13248,11 @@ right: 5px !important;
     }
     /* MEDIA: sin el velo oscuro propio, para igualar a ALTA */
     html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro.tg-blur-media immersive-panel::before { background: transparent !important; }
+    
+    /* visor de documentos: se quita el aviso «Sin vista previa disponible» (con sus botones Descargar / Conectar más apps) */
+    immersive-panel .drive-viewer-carousel-slide:has(> .drive-viewer-msg-error),
+    .drive-viewer-carousel-slide .drive-viewer-msg-error { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+    .drive-viewer-carousel-slide .drive-viewer-msg-error * { visibility: hidden !important; }
     `;
     (document.head || document.documentElement).appendChild(est);
 
