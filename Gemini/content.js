@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 53; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 57; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,9 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Nivel Medio: el fondo del panel inmersivo tiene blur. En vista angosta el visor de documentos ocupa todo el ancho, sin marcos a los lados.
+• La caja de escribir tiene sombra en el chat cuando no hay ningún documento abierto. En nivel Medio el panel inmersivo ya no lleva degradado.
+• En PC, con un panel inmersivo abierto, el chat ahora se estira hacia los lados y aprovecha el espacio libre; la caja de escribir y las citas ya no se salen, el degradado del panel es más corto.
 • Visor de documentos: botón de tres puntitos redondo con menú (imprimir, descargar, más acciones), controles flotantes por encima del fade y con aparición y desaparición con fade de opacidad.
 • Visor de documentos: la barra de página y zoom queda siempre centrada abajo, en Media las cápsulas ya conservan su blur, y en Baja usan la opacidad de los botones de arriba de Gemini más 0,05.
 • Visor de documentos: los botones de arriba y la barra de abajo se quedan fijos en su lugar aunque la página los oculte o mueva al tocar (en móvil), y los botones de herramientas son un poco más pequeños.
@@ -609,6 +612,11 @@ html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-vie
         html.tg-blur-media *:not(${PERMITIDOS_SEL})::before,
         html.tg-blur-media *:not(${PERMITIDOS_SEL})::after {
           -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+        }
+        /* MEDIA: fondo del panel inmersivo con el mismo blur y brillo que ALTA, sin degradado (va dentro de esta capa para ganarle a la regla de arriba) */
+        html.tg-panel-seguro.tg-blur-media immersive-panel:not(#_):not(#__)::before {
+          -webkit-backdrop-filter: blur(5px) brightness(0.7) !important; backdrop-filter: blur(5px) brightness(0.7) !important;
+          -webkit-mask-image: none !important; mask-image: none !important;
         }
       }
 
@@ -2347,7 +2355,7 @@ background: linear-gradient(to top, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.15) 
       let desbloqueado = false;
       let marcaIniciada = false;
       const pantalla = h('div', { id: 'tg-bloqueo' },
-        bienvenida
+       bienvenida
           ? [h('div', { class: 'tg-b-bv-marca' },
             crearLogoBienvenida(),
             h('div', { class: 'tg-b-bv-caja' },
@@ -2355,8 +2363,8 @@ background: linear-gradient(to top, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.15) 
                 // cada letra va en su propio span para animarla por separado (nacen invisibles; las anima iniciarMarca)
                 Array.from('Gemini Vibes').map((c) => h('span', { class: 'tg-b-bv-letra', 'aria-hidden': 'true', style: 'display:inline-block;opacity:0;will-change:transform,opacity;' }, c === ' ' ? ' ' : c))))),
           h('div', { class: 'tg-b-bv-sub' },
-            h('span', { class: 'tg-b-bv-sub-a' }, (esActualizacion && PRIMERA_VEZ) ? '¡Hola!' : esActualizacion ? '¡Su extensión se ha actualizado!' : '¡Más hermoso que nunca!'),
-            h('span', { class: 'tg-b-bv-sub-b tg-off' }, (esActualizacion && PRIMERA_VEZ) ? '¡Gemini de toda la vida ha recibido un glow up!' : esActualizacion ? 'Versión ' + TG_VERSION : '¡Bienvenido de vuelta!'))]
+            h('span', { class: 'tg-b-bv-sub-a' }, (esActualizacion && PRIMERA_VEZ) ? '¡Hola!' : esActualizacion ? '¡Su extensión se ha actualizado!' : '¿Como estás hoy?'),
+            h('span', { class: 'tg-b-bv-sub-b tg-off' }, (esActualizacion && PRIMERA_VEZ) ? '¡Gemini de toda la vida ha recibido un glow up!' : esActualizacion ? 'Versión ' + TG_VERSION : '¡Que bueno es volver a verte!'))]
           : [h('div', { class: 'tg-b-hora' }), h('div', { class: 'tg-b-fecha' })],
         h('div', { class: 'tg-b-pista' },
           bienvenida
@@ -3516,7 +3524,7 @@ background: linear-gradient(to top, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.15) 
         backdrop-filter: blur(10px) !important;
         -webkit-backdrop-filter: blur(10px) !important;
         border-radius: 28px !important;
-        box-shadow: 0px 5px 30px 12px  rgba(0, 0, 0, 0.5) !important;
+        box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.4) !important; /* sombra corta: cabe dentro del contenedor y no se recorta con borde duro */
       }
 
       html.tg-blur-baja input-area-v2 .text-input-field:focus-within {
@@ -4804,7 +4812,24 @@ model-response .response-container {
     align-self: flex-end !important;
   }
 }
-
+/* ==========================================================================
+   TUS MENSAJES A LA DERECHA Y LAS RESPUESTAS A LA IZQUIERDA (todas las vistas)
+   Margen pequeño en las esquinas y todo alineado. Ajusta estas variables:
+   ========================================================================== */
+:root { --tg-lado-margen: 12px; --tg-lado-ancho-usuario: 80%; --tg-lado-ancho-ia: 86%; --tg-lado-tope-usuario: 560px; --tg-lado-tope-ia: 640px; }
+html:root .conversation-container { max-width: 100% !important; width: 100% !important; margin-left: 0 !important; margin-right: 0 !important; padding-left: var(--tg-lado-margen) !important; padding-right: var(--tg-lado-margen) !important; box-sizing: border-box !important; }
+html:root :is(user-query, .user-query-container, .query-bubble-with-status, user-query-file-carousel, .query-file-carousel) {
+  justify-content: flex-end !important; align-items: flex-end !important; align-self: flex-end !important; margin-left: auto !important; margin-right: 0 !important;
+}
+html:root user-query .user-query-bubble-with-background {
+  margin-left: auto !important; margin-right: 0 !important; align-self: flex-end !important; width: fit-content !important;
+  max-width: min(var(--tg-lado-ancho-usuario), var(--tg-lado-tope-usuario)) !important; border-radius: 18px 18px 4px 18px !important;
+}
+html:root :is(model-response, .model-response-container) { display: flex !important; justify-content: flex-start !important; align-items: flex-start !important; width: 100% !important; margin-left: 0 !important; margin-right: auto !important; }
+html:root model-response .response-container {
+  margin: 0 auto 16px 0 !important; align-self: flex-start !important; width: 100% !important;
+  max-width: min(var(--tg-lado-ancho-ia), var(--tg-lado-tope-ia)) !important; border-radius: 18px 18px 18px 4px !important;
+}
 
 
     `;
@@ -7672,6 +7697,21 @@ model-response .response-container {
     ['#chat-history', 'top-bar-actions', 'input-container', 'input-area-v2 .text-input-field', 'infinite-scroller', 'bard-mode-switcher']
       .forEach((sel) => { const e = document.querySelector(sel); if (e && !e._tgRO) { e._tgRO = true; roLayout.observe(e); } });
   }
+  // FADE DEL CHAT SEGUIDO CUADRO A CUADRO: al abrir/cerrar el panel de documento la ventana del chat cambia de tamaño con animación;
+  // mientras se mueve se recalcula el layout (y con él el fade) en cada frame; se detiene solo cuando todo queda quieto
+  const seguidorChat = (function () {
+    let corriendo = false, quieto = 0, tope = 0, ult = '';
+    function paso() {
+      if (!corriendo) return;
+      const h = document.querySelector('#chat-history'), p = document.querySelector('immersive-panel');
+      const a = h ? h.getBoundingClientRect() : null, b = p ? p.getBoundingClientRect() : null;
+      const clave = [a && a.left, a && a.right, b && b.left, b && b.right].map((v) => Math.round((v || 0) * 10) / 10).join('|');
+      if (clave !== ult) { ult = clave; quieto = 0; Tareas.marcar('layout'); } else quieto++;
+      if (quieto > 12 || performance.now() > tope) { corriendo = false; Tareas.marcar('layout'); return; }
+      requestAnimationFrame(paso);
+    }
+    return { iniciar(ms) { tope = performance.now() + (ms || 1200); quieto = 0; if (!corriendo) { corriendo = true; requestAnimationFrame(paso); } } };
+  })();
   window.addEventListener('resize', () => { Tareas.marcar('layout'); Tareas.marcar('menuLateral'); });
 
   // marca (desde JS, no con :has() en CSS) los contenedores de respuesta que todavía no tienen texto
@@ -8563,6 +8603,8 @@ model-response .response-container {
     let cr = hist.getBoundingClientRect();
     if (cr.width < 1 || cr.height < 1) { raiz.style.display = 'none'; return; }
     raiz.style.display = '';
+    let crW = cr.width; // el fade llega solo hasta la ventana del chat: con el panel de documento al lado no lo invade
+    { const pan = document.querySelector('immersive-panel'); if (pan) { const pr = pan.getBoundingClientRect(); if (pr.width > 0 && pr.left > cr.left + 100 && pr.left < cr.right) crW = pr.left - cr.left; } }
     // alturas: la barra superior y la caja de escribir pueden cambiar de alto (caja multilínea, vista angosta...)
     const barra = document.querySelector('top-bar-actions');
     const entrada = document.querySelector('input-container');
@@ -8612,7 +8654,7 @@ model-response .response-container {
         raiz.classList.toggle('tg-fade-imagen', !!img);
       }
     }
-    const clave = [cr.left, topBase, cr.width, altoBase, hArriba, hAbajo, desdeAbajo, kbEf].concat(modoFade === 'lite' ? [window.innerWidth, window.innerHeight] : []).map((v) => Math.round(v * 10) / 10).join('|');
+    const clave = [cr.left, topBase, crW, altoBase, hArriba, hAbajo, desdeAbajo, kbEf].concat(modoFade === 'lite' ? [window.innerWidth, window.innerHeight] : []).map((v) => Math.round(v * 10) / 10).join('|');
     if (raiz._tgClave === clave) return;
     raiz._tgClave = clave;
     raiz.style.setProperty('--tg-fade-h-a', hArriba + 'px');
@@ -8621,7 +8663,7 @@ model-response .response-container {
     cajaAbajo.style.setProperty('--tg-fade-h', hAbajo + 'px');
     cajaAbajo.style.bottom = (desdeAbajo + kbEf) + 'px';
     raiz.style.left = cr.left + 'px'; raiz.style.top = topBase + 'px';
-    raiz.style.width = cr.width + 'px'; raiz.style.height = altoBase + 'px';
+    raiz.style.width = crW + 'px'; raiz.style.height = altoBase + 'px';
     // calibración: si algún ancestro tiene transform/filter, "fixed" se mide contra él y quedaría corrido; se corrige con lo que se mide
     const rr = raiz.getBoundingClientRect();
     const dx = rr.left - cr.left, dy = rr.top - topBase;
@@ -8792,13 +8834,14 @@ model-response .response-container {
     if (pil) pildora.style.setProperty('translate', pil[0] + 'px ' + pil[1] + 'px', 'important');
   }
   // MULTIMEDIA ALINEADA CON EL MENSAJE (vista angosta): la imagen/video del mensaje termina en el mismo borde derecho que la burbuja de texto
-  const MARGEN_DERECHO_MOVIL = 12; // px entre el borde de la pantalla y tus mensajes / multimedia (igual que el header)
+  const MARGEN_DERECHO_MOVIL = 12; // px entre el borde derecho del chat y tus mensajes / multimedia (mantén igual a --tg-lado-margen)
+  function bordeDerechoBurbujas() { const h = document.querySelector('#chat-history'); const cw = document.documentElement.clientWidth; return Math.min(cw, h ? h.getBoundingClientRect().right : cw) - MARGEN_DERECHO_MOVIL; }
   // mueve UNA burbuja de usuario para que su borde derecho quede exactamente a MARGEN_DERECHO_MOVIL del borde de la pantalla
   function alinearBurbujaUsuario(b) {
     if (b.style.translate) b.style.removeProperty('translate');
     const r = b.getBoundingClientRect();
     if (r.width < 1) return;
-    const dx = (document.documentElement.clientWidth - MARGEN_DERECHO_MOVIL) - r.right;
+    const dx = bordeDerechoBurbujas() - r.right;
     if (Math.abs(dx) > 0.5) b.style.setProperty('translate', dx + 'px 0', 'important');
   }
   function alinearMultimedia() {
@@ -8812,7 +8855,7 @@ model-response .response-container {
     carrs.forEach((c) => { if (c.style.translate) c.style.removeProperty('translate'); });
     burbujas.forEach((b) => { if (b.style.translate) b.style.removeProperty('translate'); });
     if (!angosta) return;
-    const objetivo = document.documentElement.clientWidth - MARGEN_DERECHO_MOVIL;
+    const objetivo = bordeDerechoBurbujas();
     // 2) lecturas (un solo layout)
     const cambios = [];
     carrs.forEach((carr) => {
@@ -9404,6 +9447,7 @@ model-response .response-container {
   (function () {
     const raiz = document.documentElement;
     // lo que queda DETRÁS del panel y se ve a través del blur: se vuelve transparente (quita de la lista lo que quieras que se siga viendo)
+    const PANEL_DESP_PX = 5; // PC: corre la ventana del documento a la derecha para que los marcos izquierdo y derecho queden simétricos (0 = sin mover)
     const OCULTAR_DETRAS = ['chat-window input-container', '#tg-fade-chat', 'chat-window .lm-glow', 'chat-window .autosuggest-scrim'];
    const OCULTAR_CSS = OCULTAR_DETRAS.map((x) => 'html.tg-panel-seguro:not(.tg-ancho) ' + x).join(', ') + ' { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.2s ease !important; }';
     const st = document.createElement('style');
@@ -9415,9 +9459,8 @@ model-response .response-container {
         padding-top: var(--tg-panel-top, 120px) !important; box-sizing: border-box !important; background-color: var(--tg-panel-gris) !important;
       }
       ${OCULTAR_CSS}
-      /* PANTALLA ANCHA (PC): la caja de escribir sigue visible junto al panel, pero el difuminado inferior del chat (#tg-fade-chat)
-         quedaba como un rectángulo borroso de bordes duros detrás de ella: con el documento abierto se oculta con fade suave */
-      html.tg-panel-seguro.tg-ancho #tg-fade-chat { opacity: 0 !important; pointer-events: none !important; transition: opacity 0.2s ease !important; }
+      /* PC con el documento abierto: ventana del documento corrida unos px a la derecha (position: relative no altera el layout) */
+      html.tg-panel-seguro.tg-ancho immersive-panel[data-tg-desp] { position: relative !important; left: ${PANEL_DESP_PX}px !important; }
       /* indicador de carga ("pensando"): no se muestra SOLO mientras el panel está abierto (fuera del panel sí aparece) */
       html.tg-panel-seguro:root:root:root thinking-dots-animation, html.tg-panel-seguro:root:root:root [data-tg-puntos] { display: none !important; }
       /* el brillo de fondo (.lm-glow) no se ve: se quita del todo con el panel abierto */
@@ -9867,7 +9910,9 @@ model-response .response-container {
       { const hayVisor = !!(panel && panel.querySelector('.drive-viewer')); // sombra de los botones de arriba solo con el visor abierto; al salir reaparecen sin sombra
         if (raiz.classList.contains('tg-dv-abierto') !== hayVisor) raiz.classList.toggle('tg-dv-abierto', hayVisor);
         if (!hayVisor && raiz.classList.contains('tg-doc-controles-ocultos')) raiz.classList.remove('tg-doc-controles-ocultos'); }
-      if (!panel) { if (activo) { activo = false; raiz.classList.remove('tg-panel-seguro'); } return; }
+      if (!panel) { if (activo) { activo = false; raiz.classList.remove('tg-panel-seguro'); seguidorChat.iniciar(1500); } return; }
+      if (!panel._tgRO2 && window.ResizeObserver) { panel._tgRO2 = true; new ResizeObserver(() => seguidorChat.iniciar(900)).observe(panel); }
+      if (!panel.hasAttribute('data-tg-desp')) { const ps = getComputedStyle(panel).position; if (ps === 'static' || ps === 'relative') panel.setAttribute('data-tg-desp', ''); } // solo si moverlo con left es seguro
       const t = techo();
       if (t !== ultTop) { ultTop = t; raiz.style.setProperty('--tg-panel-top', t + 'px'); }
       // visor de documentos: móvil = como hasta ahora; web = justo debajo de los botones de arriba de Gemini (línea roja)
@@ -9919,7 +9964,7 @@ model-response .response-container {
           rp.insertBefore(b, rp.firstChild);
         } }
       if (!activo) {
-        activo = true;
+        activo = true; seguidorChat.iniciar(1500);
         raiz.classList.remove('tg-panel-seguro'); // se mide el gris ORIGINAL del panel antes de aplicar nuestras reglas
         raiz.style.setProperty('--tg-panel-gris', colorSolido(panel.querySelector('.outer-container') || panel));
         raiz.classList.add('tg-panel-seguro');
@@ -12347,6 +12392,33 @@ model-response .response-container {
         }
         immersive-panel[data-tg-alto] { height: 100vh !important; height: 100dvh !important; }
       }
+      /* PC con panel inmersivo: el contenedor del chat se estira a los lados (ajusta estos dos valores) */
+      @media (hover: hover) and (pointer: fine) and (min-width: 960px) {
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode { --tg-estirar-izq: 24px; --tg-estirar-der: 28px; overflow: visible !important; }
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode .chat-container {
+          margin-left: calc(-1 * var(--tg-estirar-izq)) !important; margin-right: calc(-1 * var(--tg-estirar-der)) !important;
+          width: calc(100% + var(--tg-estirar-izq) + var(--tg-estirar-der)) !important; max-width: none !important;
+        }
+        /* caja de escribir y citas: alineadas con las burbujas, sin salirse (ajusta estos dos valores) */
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode { --tg-borde-izq: 24px; --tg-borde-der: 32px; }
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode input-container {
+          box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important;
+          margin-left: 0 !important; margin-right: 0 !important;
+          padding-left: var(--tg-borde-izq) !important; padding-right: var(--tg-borde-der) !important;
+        }
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode input-container .input-area-container { box-sizing: border-box !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode .file-preview-container:has(> .submitted-quote-in-query) { box-sizing: border-box !important; max-width: 100% !important; min-width: 0 !important; padding-right: var(--tg-borde-der) !important; }
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode .submitted-quote-in-query { box-sizing: border-box !important; max-width: 100% !important; min-width: 0 !important; }
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode .submitted-quote-in-query .submitted-quote-container { max-width: 100% !important; }
+        html:not(.tg-movil).tg-panel-seguro.tg-ancho chat-window.immersives-mode .submitted-quote-in-query .submitted-quote-text { white-space: normal !important; overflow-wrap: anywhere !important; }
+        /* degradado del borde izquierdo del panel, más corto: --tg-grad-fuera = cuánto invade el chat, --tg-grad-largo = largo del degradado */
+        html:not(.tg-movil).tg-panel-seguro.tg-panel-seguro.tg-panel-seguro.tg-ancho { --tg-grad-fuera: 75px; --tg-grad-largo: 90px; }
+        html:not(.tg-movil).tg-panel-seguro.tg-panel-seguro.tg-panel-seguro.tg-ancho:not(.tg-blur-baja):not(.tg-blur-media) [data-tg-panel-blur]::before {
+          inset: 0 0 0 calc(var(--tg-panel-l, 0px) - var(--tg-grad-fuera)) !important;
+          -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--tg-grad-largo)) !important;
+          mask-image: linear-gradient(to right, transparent 0, #000 var(--tg-grad-largo)) !important;
+        }
+      }
 
     @media (hover: hover) and (pointer: fine) and (min-width: 701px) {
   html:not(.tg-movil).tg-panel-seguro immersive-panel:has(.drive-viewer) {
@@ -12357,9 +12429,27 @@ model-response .response-container {
 }
 
 .drive-viewer-toolstrip-rgt-panel{
-right: 15px !important;
+right: 5px !important;
 }
   }
+    
+    /* sombra de la caja de escribir (la misma de .tgc-nav): solo en el chat y sin ningún documento o panel inmersivo abierto */
+    html:not(.tg-panel-seguro) chat-window:not(.immersives-mode):has(user-query) input-container, html:not(.tg-panel-seguro) chat-window:not(.immersives-mode):has(user-query) input-container .input-area-container { overflow: visible !important; }
+    html:not(.tg-panel-seguro) chat-window:not(.immersives-mode):has(user-query) input-area-v2 .input-area-fieldset > .text-input-field { box-shadow: 0 5px 30px 12px rgba(0, 0, 0, 0.5) !important; }
+    
+    /* vista angosta / vertical: el visor de documentos ocupa todo el ancho, sin marcos a los lados (también con zoom) */
+    @media (max-width: 700px), (orientation: portrait) and (max-width: 959.98px) {
+      html.tg-panel-seguro immersive-panel:has(.drive-viewer) {
+        position: fixed !important; inset: 0 !important; width: 100vw !important; max-width: none !important;
+        height: 100vh !important; height: 100dvh !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+      }
+      html.tg-panel-seguro immersive-panel :is(immersive-sources-files-viewer, .outer-container, .drive-viewer, .drive-viewer-carousel, .drive-viewer-carousel-slide, .drive-viewer-paginated, .drive-viewer-paginated-scrollable):not(#_) {
+        left: 0 !important; right: 0 !important; width: 100% !important; max-width: none !important;
+        margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; border-left: 0 !important; border-right: 0 !important; border-radius: 0 !important;
+      }
+    }
+    /* MEDIA: sin el velo oscuro propio, para igualar a ALTA */
+    html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro.tg-blur-media immersive-panel::before { background: transparent !important; }
     `;
     (document.head || document.documentElement).appendChild(est);
 
