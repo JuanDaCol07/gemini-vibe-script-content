@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 63; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 69; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,7 +41,12 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
-• Preguntar a Gemini: zoom del texto con dos dedos o Alt + rueda, título centrado, rebote al arrastrar, nueva curva para cambiar el tamaño y aviso con botón «Volver a la Conversación» al llegar arriba.
+• Preguntar a Gemini: al abrir el menú o enviar, la vista se enfoca en tu último mensaje.
+• Preguntar a Gemini: más separación entre bloques de conversación.
+• Preguntar a Gemini: tu mensaje es más transparente y usa el blur de tu burbuja del chat, y el botón de enviar se colorea con fade cuando hay texto.
+• Preguntar a Gemini: botón de enviar con el color de tu burbuja, «Volver a la Conversación» más oscuro y más separación entre bloques de conversación.
+• Preguntar a Gemini: al arrastrar, la ventana se encoge alrededor del puntero; tus mensajes llevan el color de tu burbuja y se muestran hasta 10 bloques de conversación.
+• Preguntar a Gemini: zoom del texto con dos dedos o Alt + rueda, título centrado, rebote al arrastrar, nueva curva para cambiar el tamaño y, sobre la burbuja más antigua, un aviso con el botón «Volver a la Conversación» que cierra el documento y te lleva al chat.
 • Preguntar a Gemini: puedes mover el menú desde su encabezado y cambiar su tamaño desde la esquina; al volver a tocar el botón regresa a su posición y tamaño iniciales.
 • Nivel Medio: la tarjeta «Preguntar a Gemini» y el menú de tres puntitos del visor tienen blur.
 • Preguntar a Gemini: tu pregunta ya no sale repetida, la respuesta aparece con fade y el menú es más corto.
@@ -627,6 +632,7 @@ html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-vie
         }
         html.tg-blur-media:not([data-tema="claro"]) #tg-dv-menu:not(#_):not(#__) { background: rgba(20, 20, 24, 0.6) !important; }
         html.tg-blur-media #tg-flot-resp .tg-fr-tope button:not(#_):not(#__) { -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; }
+        html.tg-blur-media #tg-flot-resp .tg-fr-pq:not(#_):not(#__) { -webkit-backdrop-filter: blur(8px) !important; backdrop-filter: blur(8px) !important; }
         /* MEDIA: fondo del panel inmersivo con el mismo blur y brillo que ALTA, sin degradado (va dentro de esta capa para ganarle a la regla de arriba) */
         html.tg-panel-seguro.tg-blur-media immersive-panel:not(#_):not(#__)::before {
           -webkit-backdrop-filter: blur(5px) brightness(0.7) !important; backdrop-filter: blur(5px) brightness(0.7) !important;
@@ -10128,11 +10134,20 @@ html:root model-response .response-container {
         '#tg-flot-resp .tg-fr-esq svg{display:block;}#tg-flot-resp .tg-fr-esq path{stroke-width:2.5;transition:stroke-width .2s ease;}',
         '#tg-flot-resp .tg-fr-esq:hover{opacity:1;}#tg-flot-resp .tg-fr-esq.tg-activa{opacity:1;transform:scale(1.14);}#tg-flot-resp .tg-fr-esq.tg-activa path{stroke-width:3.8;}',
         /* aviso al llegar arriba del todo */
-        '#tg-flot-resp .tg-fr-wrap.tg-fr-en-tope .tg-fr-txt{opacity:.18;}',
-        '#tg-flot-resp .tg-fr-tope{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:0 18px;text-align:center;font-size:14px;line-height:1.4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .25s ease,visibility 0s linear .25s;}',
-        '#tg-flot-resp .tg-fr-tope.tg-ver{opacity:1;visibility:visible;transition:opacity .25s ease;}',
-        '#tg-flot-resp .tg-fr-tope button{pointer-events:auto;cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:11px 20px;font:600 14px system-ui,sans-serif;color:var(--tg-q-acento-texto,#fff);background:var(--tg-q-acento,#0059ff);background:color-mix(in srgb,var(--tg-q-acento,#0059ff) 72%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.3);}',
+        '#tg-flot-resp .tg-fr-txt>.tg-fr-tope{display:flex;flex-direction:column;align-items:center;gap:12px;margin:0;padding:8px 6px 22px;text-align:center;font-size:13.5px;line-height:1.4;}',
+        '#tg-flot-resp .tg-fr-tope button{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:11px 20px;font:600 14px system-ui,sans-serif;color:var(--tg-q-acento-texto,#fff);background:var(--tg-q-acento,#0059ff);background:color-mix(in srgb,var(--tg-q-acento,#0059ff) 72%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.3);}',
         'html:not(.tg-blur-baja) #tg-flot-resp .tg-fr-tope button{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}',
+        /* tus mensajes: color de tu burbuja del chat, igual de translúcidos */
+        '#tg-flot-resp .tg-fr-pq{background:var(--tg-q-acento,#0059ff);background:color-mix(in srgb,var(--tg-q-acento,#0059ff) 42%,transparent);color:var(--tg-q-acento-texto,#fff);}',
+        /* botón de enviar: el mismo color de tu burbuja */
+        '#tg-flot-resp #tg-flot-in button{background-color:var(--tg-q-acento,#0059ff);color:var(--tg-q-acento-texto,#fff);transition:background-color .45s ease,color .45s ease,opacity .45s ease;}',
+        '#tg-flot-resp #tg-flot-in button:disabled{background-color:rgba(128,128,128,.28);color:inherit;opacity:.45;}',
+        /* «Volver a la Conversación»: el mismo color, un poco oscurecido */
+        '#tg-flot-resp .tg-fr-txt .tg-fr-tope button{background:rgba(0,45,130,.8);background:color-mix(in srgb,color-mix(in srgb,var(--tg-q-acento,#0059ff) 62%,#000) 82%,transparent);}',
+        /* cada bloque (pregunta + respuesta) separado del siguiente, sin fondo */
+        '#tg-flot-resp .tg-fr-txt>.tg-fr-par{margin:0 0 44px;}',
+        '#tg-flot-resp .tg-fr-txt>.tg-fr-par:last-child{margin-bottom:0;}',
+        'html:not(.tg-blur-baja) #tg-flot-resp .tg-fr-pq{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}',
         /* sin animaciones de burbujas en este modo (el chat queda detrás del documento) */
         'html.tg-flotante-doc :is(.user-query-bubble-with-background,.response-container,.query-file-carousel .scrollable-area > *){animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;filter:none !important;}'
       ].join('\n');
@@ -10161,7 +10176,8 @@ html:root model-response .response-container {
       sb = document.createElement('div'); sb.className = 'tg-fr-sb'; // indicador de scroll a la derecha
       const wrap = document.createElement('div'); wrap.className = 'tg-fr-wrap'; wrap.appendChild(tt); wrap.appendChild(sb);
       tt.addEventListener('scroll', barraScroll, { passive: true });
-      crearAviso(wrap); hacerZoom();
+      hacerZoom();
+      ['wheel', 'touchstart', 'pointerdown'].forEach((n) => tt.addEventListener(n, (e) => { if (!e.altKey) anclar = false; }, { passive: true }));
       tarjeta.appendChild(cab); tarjeta.appendChild(wrap);
       tarjeta.appendChild(barra); // la caja va debajo del scroller
       document.body.appendChild(tarjeta);
@@ -10246,7 +10262,6 @@ html:root model-response .response-container {
     }
     function barraScroll() { // indicador de scroll de la tarjeta (a la derecha)
       if (!tt || !sb) return;
-      revisarTope();
       const ch = tt.clientHeight, sh = tt.scrollHeight;
       if (!ch || sh <= ch + 2) { sb.style.display = 'none'; return; }
       const th = Math.max(28, Math.round(ch * ch / sh)), top = Math.round((tt.scrollTop / (sh - ch)) * (ch - th));
@@ -10257,13 +10272,17 @@ html:root model-response .response-container {
     let dx = 0, dy = 0, tam = null, gesto = null; // tam = { w, h } elegido a mano (null = tamaño automático)
     const ANCHO_MIN = 260, ALTO_MIN = 220;
     const ponerPos = () => { tarjeta.style.translate = dx + 'px ' + dy + 'px'; };
-    function restablecerMenu() { gesto = null; dx = 0; dy = 0; tam = null; tarjeta.style.translate = ''; tarjeta.style.width = ''; tarjeta.style.height = ''; }
+    function restablecerMenu() { tarjeta.style.transformOrigin = ''; gesto = null; dx = 0; dy = 0; tam = null; tarjeta.style.translate = ''; tarjeta.style.width = ''; tarjeta.style.height = ''; }
     function gestos(asa, alMover) {
       asa.addEventListener('pointerdown', (e) => {
         if (e.button > 0 || (e.target.closest && e.target.closest('button'))) return;
         e.preventDefault(); e.stopPropagation();
         const r = tarjeta.getBoundingClientRect();
         gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: dx, dy: dy, l: r.left, t: r.top, w: tarjeta.offsetWidth, h: tarjeta.offsetHeight };
+        if (asa.classList.contains('tg-fr-cab')) { // se encoge ALREDEDOR del punto que agarraste, para que no se escape del mouse (se descuenta el translateX(-50%))
+          const k = r.width / gesto.w || 1;
+          tarjeta.style.transformOrigin = Math.round((e.clientX - r.left) / k - gesto.w / 2) + 'px ' + Math.round((e.clientY - r.top) / k) + 'px';
+        }
         asa.classList.add('tg-activa'); if (asa.classList.contains('tg-fr-cab')) tarjeta.classList.add('tg-fr-arrastre');
         try { asa.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
       });
@@ -10308,19 +10327,25 @@ html:root model-response .response-container {
       const fin = (e) => { if (e.touches.length < 2) d0 = 0; };
       tt.addEventListener('touchend', fin); tt.addEventListener('touchcancel', fin);
     }
-    // al llegar a lo más arriba: aviso del límite y botón para volver al final
-    let aviso = null;
-    function crearAviso(wrap) {
-      aviso = document.createElement('div'); aviso.className = 'tg-fr-tope';
-      const t = document.createElement('div'); t.textContent = 'Solo se miran los últimos 5 bloques de conversación';
+    // arriba de la primera burbuja (el tope): aviso del límite y botón que cierra el documento y te lleva al chat normal
+    function crearAviso(n) {
+      const d = document.createElement('div'); d.className = 'tg-fr-tope';
+      const t = document.createElement('div'); t.textContent = n > 1 ? 'Solo se miran los últimos ' + n + ' bloques de conversación' : 'Solo se mira el último bloque de conversación';
       const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Volver a la Conversación';
-      b.addEventListener('click', () => { aviso.classList.remove('tg-ver'); wrap.classList.remove('tg-fr-en-tope'); tt.scrollTo({ top: tt.scrollHeight, behavior: reducir() ? 'auto' : 'smooth' }); });
-      aviso.appendChild(t); aviso.appendChild(b); wrap.appendChild(aviso);
+      b.addEventListener('click', irAlChat);
+      d.appendChild(t); d.appendChild(b); return d;
     }
-    function revisarTope() {
-      if (!aviso) return;
-      const ver = modo === 'conv' && tt.clientHeight > 0 && tt.scrollHeight > tt.clientHeight + 40 && tt.scrollTop <= 2;
-      aviso.classList.toggle('tg-ver', ver); aviso.parentElement.classList.toggle('tg-fr-en-tope', ver);
+    function irAlChat() {
+      esperando = null; ocultarTarjeta();
+      const pulsar = (el) => ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((n) => el.dispatchEvent(new MouseEvent(n, { bubbles: true, cancelable: true, view: window })));
+      const SEL = ['immersive-panel .drive-viewer-close-button', 'immersive-panel button[data-test-id="close-button"]', 'immersive-panel toolbar button[aria-label*="Cerrar"]', 'immersive-panel toolbar button[aria-label*="Close"]'];
+      let i = 0;
+      (function cerrar() { // si tras un botón el panel sigue abierto, se prueba el siguiente
+        if (!document.querySelector('immersive-panel')) { // ya en el chat: al final de la conversación
+          const sc = document.querySelector('#chat-history infinite-scroller'); if (sc) sc.scrollTop = sc.scrollHeight; return;
+        }
+        while (i < SEL.length) { const el = document.querySelector(SEL[i++]); if (el) { pulsar(el); setTimeout(cerrar, 450); return; } }
+      })();
     }
     function colocarTarjeta() {
       const top = topControles();
@@ -10382,7 +10407,7 @@ html:root model-response .response-container {
       const par = document.createElement('div'); par.className = 'tg-fr-par';
       if (ultima.trim() !== texto) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = texto; par.appendChild(q); }
       const r = document.createElement('div'); r.textContent = 'Pensando…'; par.appendChild(r);
-      tt.appendChild(par); tt.scrollTop = tt.scrollHeight; barraScroll();
+      tt.appendChild(par); enfocarUltima();
     }
     // ---- «Preguntar a Gemini»: las últimas 5 conversaciones en la tarjeta; el scroll empieza abajo y se sube para ver las anteriores ----
     // texto de tu pregunta SIN la copia oculta para lectores de pantalla (era la que salía repetida en el globo)
@@ -10425,17 +10450,34 @@ html:root model-response .response-container {
         n.replaceWith(frag);
       });
     }
+    const MAX_BLOQUES = 10; // cuántos bloques (pregunta + respuesta) muestra el menú; si hay menos, se ven los que haya
+    // tu mensaje en el menú toma el blur de tu burbuja real del chat (la transparencia la fija el CSS del menú)
+    function igualarBurbuja(q, origen) {
+      const real = origen.querySelector('.user-query-bubble-with-background');
+      if (!real) return;
+      const cs = getComputedStyle(real);
+      const bf = cs.backdropFilter || cs.webkitBackdropFilter;
+      if (bf && bf !== 'none' && !raiz.classList.contains('tg-blur-baja')) { q.style.backdropFilter = bf; q.style.webkitBackdropFilter = bf; }
+    }
+    // al abrir (y al enviar) la vista queda enfocada en tu último mensaje, arriba del scroller; en cuanto tú haces scroll, se suelta
+    let anclar = false;
+    function enfocarUltima() {
+      const qs = tt.querySelectorAll('.tg-fr-pq'), q = qs[qs.length - 1];
+      tt.scrollTop = q ? Math.max(0, q.offsetTop - tt.offsetTop - 4) : tt.scrollHeight;
+      barraScroll();
+    }
     function renderConv(primera) {
+      if (primera) anclar = true;
       const abajo = primera || (tt.scrollHeight - tt.scrollTop - tt.clientHeight < 40);
       const pares = []; let cur = null;
       document.querySelectorAll('#chat-history user-query, #chat-history model-response').forEach((n) => {
         if (n.tagName === 'USER-QUERY') { cur = { q: n, r: null }; pares.push(cur); }
         else if (!cur || cur.r) { cur = { q: null, r: n }; pares.push(cur); } else cur.r = n;
       });
-      const ult = pares.slice(-5), frag = document.createDocumentFragment();
+      const ult = pares.slice(-MAX_BLOQUES), frag = document.createDocumentFragment();
       ult.forEach((pa) => {
         const par = document.createElement('div'); par.className = 'tg-fr-par';
-        if (pa.q) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = textoPregunta(pa.q); par.appendChild(q); }
+        if (pa.q) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = textoPregunta(pa.q); igualarBurbuja(q, pa.q); par.appendChild(q); }
         if (pa.r) {
           const r = document.createElement('div'), mc = pa.r.querySelector(SEL_CONTENIDO) || pa.r; r.className = 'tg-fr-pr';
           try { copiarFormato(mc, r); } catch (e) { /* nada */ }
@@ -10446,8 +10488,9 @@ html:root model-response .response-container {
         frag.appendChild(par);
       });
       if (!ult.length) { const v = document.createElement('div'); v.textContent = 'Aún no hay conversación en este chat.'; frag.appendChild(v); }
+      if (ult.length) frag.insertBefore(crearAviso(ult.length), frag.firstChild);
       tt.replaceChildren(frag);
-      if (abajo) tt.scrollTop = tt.scrollHeight;
+      if (anclar) enfocarUltima(); else if (abajo) tt.scrollTop = tt.scrollHeight;
       barraScroll();
     }
     window.tgFlotMostrarConv = function () { // lo llama el botón «Preguntar a Gemini» del menú de tres puntitos del visor
