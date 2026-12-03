@@ -481,7 +481,7 @@
     margin-top: calc(var(--tg-visor-top, 44px) - 4px) !important;
   }
 
-  html:not(.tg-movil).tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable {
+  html:not(.tg-movil).tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-paginated-scrollable, .drive-viewer-text-scrollable) {
     padding-top: calc(var(--tg-visor-top, 44px) + 58px) !important;
   }
 }
@@ -10504,6 +10504,7 @@ html:root model-response .response-container {
       tecladoPx = kb; conTeclado = si;
       tarjeta.classList.toggle('tg-fr-escribe', si);
       if (si && document.activeElement === ta) fijarPagina();
+      if (cambio && !si && ta && document.activeElement === ta) ta.blur();
       if (cambio && !tarjeta.classList.contains('tg-fr-off')) colocarTarjeta();
     }
     function colocarTarjeta() {
@@ -10518,6 +10519,7 @@ html:root model-response .response-container {
     const blurAlta = () => !raiz.classList.contains('tg-blur-baja') && !raiz.classList.contains('tg-blur-media');
     const APERTURA_MS = 750; // duración de la apertura del menú
     function aparecerTarjeta() { // entra desde 0.5 con rebote; el desenfoque sube y se quita
+      raiz.classList.add('tg-doc-controles-ocultos');
       tarjeta.classList.remove('tg-fr-off'); tarjeta.style.visibility = ''; revisarTeclado(); colocarTarjeta();
       if (animTarj) { animTarj.cancel(); animTarj = null; }
       if (reducir() || !tarjeta.animate) return;
@@ -10744,6 +10746,7 @@ html:root model-response .response-container {
         ruta = p; guardia = esChat(p) && !chatNuevo ? { t: ahora, n: -1, desde: ahora, cargado: 0, intento: 0, i: 0, visto: false } : null;
       }
       habiaMensajes = n > 0;
+      if (window.__tgAbriendoDocCubo && (ahora - window.__tgAbriendoDocCubo < 30000)) { guardia = null; return; }
       const g = guardia;
       if (!g) return;
       if (n !== g.n) { g.n = n; g.desde = ahora; }
@@ -12054,6 +12057,7 @@ html:root model-response .response-container {
       if (d) el.insertBefore(iconoDocSvg(d.e), el.firstChild);
     }
    function abrirDocumento(d, destino, mismoChat) {
+  window.__tgAbriendoDocCubo = performance.now();
   const ini = performance.now(), espera = mismoChat ? 0 : 900;
   let ultScroll = 0, forzado = false;
   const t = setInterval(() => {
@@ -12068,7 +12072,7 @@ html:root model-response .response-container {
     if (b && b.isConnected) {
       clearInterval(t);
       try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { /* sin scroll */ }
-      setTimeout(() => { ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((ev) => b.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window }))); b.click(); }, 150);
+      setTimeout(() => { window.__tgAbriendoDocCubo = performance.now(); ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((ev) => b.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window }))); b.click(); }, 150);
       return;
     }
     // no está: se sube el chat para que Gemini cargue turnos antiguos
