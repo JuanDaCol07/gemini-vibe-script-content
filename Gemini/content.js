@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 70; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 75; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,12 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Preguntar a Gemini: el zoom del texto se guarda y se recuerda al volver a abrir.
+• Preguntar a Gemini: al abrir se ven los archivos de tu último mensaje y la apertura es más pausada.
+• Preguntar a Gemini: caja de escribir alineada, con los iconos centrados en sus botones.
+• Preguntar a Gemini: «¿Cargar más chats?», botón «Volver al Chat Principal», scroll suave (Lenis) en el menú y en móvil la página ya no se desplaza al escribir.
+• Preguntar a Gemini: historial sin límite y sin bloques vacíos, se actualiza solo y permite agregar archivos y multimedia.
+• Al abrir un chat se cierra el panel inmersivo que se abre solo.
 • Preguntar a Gemini: en nivel Bajo con tema oscuro, el fondo del menú es negro puro (AMOLED/OLED).
 • Preguntar a Gemini: al abrir el menú o enviar, la vista se enfoca en tu último mensaje.
 • Preguntar a Gemini: más separación entre bloques de conversación.
@@ -10136,21 +10142,36 @@ html:root model-response .response-container {
         '#tg-flot-resp .tg-fr-esq:hover{opacity:1;}#tg-flot-resp .tg-fr-esq.tg-activa{opacity:1;transform:scale(1.14);}#tg-flot-resp .tg-fr-esq.tg-activa path{stroke-width:3.8;}',
         /* aviso al llegar arriba del todo */
         '#tg-flot-resp .tg-fr-txt>.tg-fr-tope{display:flex;flex-direction:column;align-items:center;gap:12px;margin:0;padding:8px 6px 22px;text-align:center;font-size:13.5px;line-height:1.4;}',
-        '#tg-flot-resp .tg-fr-tope button{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:11px 20px;font:600 14px system-ui,sans-serif;color:var(--tg-q-acento-texto,#fff);background:var(--tg-q-acento,#0059ff);background:color-mix(in srgb,var(--tg-q-acento,#0059ff) 72%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.3);}',
+        '#tg-flot-resp .tg-fr-tope button{cursor:pointer;border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:11px 20px;font:600 14px system-ui,sans-serif;color:var(--tg-q-acento-texto,#fff);background:var(--tg-q-acento,#0059ff);background:var(--tg-q-acento,#0059ff);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 18px rgba(0,0,0,.3);}',
         'html:not(.tg-blur-baja) #tg-flot-resp .tg-fr-tope button{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}',
         /* tus mensajes: color de tu burbuja del chat, igual de translúcidos */
         '#tg-flot-resp .tg-fr-pq{background:var(--tg-q-acento,#0059ff);background:color-mix(in srgb,var(--tg-q-acento,#0059ff) 42%,transparent);color:var(--tg-q-acento-texto,#fff);}',
         /* botón de enviar: el mismo color de tu burbuja */
         '#tg-flot-resp #tg-flot-in button{background-color:var(--tg-q-acento,#0059ff);color:var(--tg-q-acento-texto,#fff);transition:background-color .45s ease,color .45s ease,opacity .45s ease;}',
         '#tg-flot-resp #tg-flot-in button:disabled{background-color:rgba(128,128,128,.28);color:inherit;opacity:.45;}',
-        /* «Volver a la Conversación»: el mismo color, un poco oscurecido */
-        '#tg-flot-resp .tg-fr-txt .tg-fr-tope button{background:rgba(0,45,130,.8);background:color-mix(in srgb,color-mix(in srgb,var(--tg-q-acento,#0059ff) 62%,#000) 82%,transparent);}',
+        /* «¿Cargar más chats?»: texto que se puede tocar */
+        '#tg-flot-resp .tg-fr-txt .tg-fr-tope button.tg-fr-mascargar{background:transparent;border:0;box-shadow:none;color:inherit;padding:6px 12px;font:500 13.5px system-ui,sans-serif;-webkit-backdrop-filter:none;backdrop-filter:none;}',
         /* cada bloque (pregunta + respuesta) separado del siguiente, sin fondo */
         '#tg-flot-resp .tg-fr-txt>.tg-fr-par{margin:0 0 44px;}',
         '#tg-flot-resp .tg-fr-txt>.tg-fr-par:last-child{margin-bottom:0;}',
         'html:not(.tg-blur-baja) #tg-flot-resp .tg-fr-pq{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}',
         /* BAJA (tema oscuro): fondo negro puro para pantallas AMOLED / OLED */
         'html.tg-blur-baja:not([data-tema="claro"]) #tg-flot-resp{background:#000 !important;}',
+        /* archivos y multimedia */
+        '#tg-flot-resp #tg-flot-in button.tg-fr-mas{background:transparent;color:inherit;opacity:.9;}',
+        /* caja alineada: los dos botones miden igual, con el icono al centro; una línea queda centrada y con varias se quedan abajo */
+        '#tg-flot-resp #tg-flot-in{display:flex;align-items:flex-end;gap:6px;padding:6px;border-radius:28px;min-height:56px;}',
+        '#tg-flot-resp #tg-flot-in button{flex:0 0 44px;width:44px;height:44px;min-width:0;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;line-height:0;align-self:flex-end;}',
+        '#tg-flot-resp #tg-flot-in button svg{display:block;margin:0;}',
+        '#tg-flot-resp #tg-flot-in textarea{flex:1 1 auto;min-width:0;box-sizing:border-box;margin:0;padding:11px 4px;line-height:22px;min-height:44px;max-height:120px;align-self:flex-end;}',
+        '#tg-flot-resp .tg-fr-adj{display:flex;gap:8px;overflow-x:auto;flex:none;padding:2px 2px 0;}#tg-flot-resp .tg-fr-adj:empty{display:none;}',
+        '#tg-flot-resp .tg-fr-files{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:0 0 8px;}',
+        '#tg-flot-resp .tg-fr-cuadro{position:relative;flex:none;width:72px;height:72px;border-radius:14px;overflow:hidden;background:rgba(128,128,128,.28);display:flex;flex-direction:column;justify-content:center;gap:4px;box-sizing:border-box;}',
+        '#tg-flot-resp .tg-fr-cuadro img{width:100%;height:100%;object-fit:cover;margin:0;}',
+        '#tg-flot-resp .tg-fr-cuadro b{font:700 11px system-ui,sans-serif;text-align:center;}',
+        '#tg-flot-resp .tg-fr-cuadro span{font:400 10px/1.25 system-ui,sans-serif;padding:0 5px;text-align:center;overflow:hidden;max-height:25px;overflow-wrap:anywhere;}',
+        '#tg-flot-resp .tg-fr-cuadro button{position:absolute;top:3px;right:3px;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font:14px/20px system-ui,sans-serif;cursor:pointer;}',
+        '#tg-flot-resp.tg-fr-escribe{translate:none !important;}',
         /* sin animaciones de burbujas en este modo (el chat queda detrás del documento) */
         'html.tg-flotante-doc :is(.user-query-bubble-with-background,.response-container,.query-file-carousel .scrollable-area > *){animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;filter:none !important;}'
       ].join('\n');
@@ -10163,10 +10184,37 @@ html:root model-response .response-container {
       bEnviar = document.createElement('button'); bEnviar.type = 'button'; bEnviar.setAttribute('aria-label', 'Enviar mensaje'); bEnviar.disabled = true;
       const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('width', '22'); sv.setAttribute('height', '22'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('fill', 'none'); sv.setAttribute('stroke', 'currentColor'); sv.setAttribute('stroke-width', '2.2'); sv.setAttribute('stroke-linecap', 'round'); sv.setAttribute('stroke-linejoin', 'round');
       const pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M12 19V5M5 12l7-7 7 7'); sv.appendChild(pa); bEnviar.appendChild(sv);
-      barra.appendChild(ta); barra.appendChild(bEnviar);
+      const mas = document.createElement('button'); mas.type = 'button'; mas.className = 'tg-fr-mas'; mas.setAttribute('aria-label', 'Agregar archivos o multimedia');
+      const sm = document.createElementNS(NS, 'svg'); [['width', '22'], ['height', '22'], ['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2.2'], ['stroke-linecap', 'round']].forEach((x) => sm.setAttribute(x[0], x[1]));
+      const pm = document.createElementNS(NS, 'path'); pm.setAttribute('d', 'M12 5v14M5 12h14'); sm.appendChild(pm); mas.appendChild(sm); // dibujado: queda centrado exacto
+      const elegir = document.createElement('input'); elegir.type = 'file'; elegir.multiple = true; elegir.hidden = true; elegir.setAttribute('data-tg', '');
+      mas.addEventListener('click', () => elegir.click());
+      elegir.addEventListener('change', () => { agregarArchivos(elegir.files); elegir.value = ''; });
+      ta.addEventListener('paste', (e) => { const f = e.clipboardData && e.clipboardData.files; if (f && f.length) { e.preventDefault(); agregarArchivos(f); } });
+      cajaAdj = document.createElement('div'); cajaAdj.className = 'tg-fr-adj';
+      barra.appendChild(mas); barra.appendChild(elegir); barra.appendChild(ta); barra.appendChild(bEnviar);
       const tactil = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-      const crece = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; bEnviar.disabled = !ta.value.trim(); };
+      const crece = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; bEnviar.disabled = !ta.value.trim() && !adjuntos.length; };
+      refrescarEnviar = crece;
       ta.addEventListener('input', crece);
+      if (tactil) {
+        let toque = null;
+        ta.addEventListener('touchstart', (e) => { const t = e.touches[0]; toque = t ? [t.clientX, t.clientY] : null; }, { passive: true });
+        // se acomoda el menú ANTES de enfocar (queda por encima del teclado) y se enfoca sin que el navegador desplace la página
+        ta.addEventListener('touchend', (e) => {
+          const t = e.changedTouches[0];
+          if (document.activeElement === ta || !toque || !t || Math.hypot(t.clientX - toque[0], t.clientY - toque[1]) > 10) return;
+          e.preventDefault(); escribiendo(true); ta.focus({ preventScroll: true });
+        }, { passive: false });
+        ta.addEventListener('focus', () => escribiendo(true));
+        // al salir se espera un momento: si el menú creciera al instante, el toque en «enviar» o «+» caería en el vacío
+        ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) escribiendo(false); }, 350));
+        [bEnviar, mas].forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
+        const quieto = () => { if (document.activeElement === ta) { fijarPagina(); colocarTarjeta(); } };
+        window.addEventListener('scroll', quieto, { passive: true });
+        window.addEventListener('resize', quieto, { passive: true });
+        if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, quieto, { passive: true }));
+      }
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !tactil) { e.preventDefault(); enviar(crece, tactil); } });
       bEnviar.addEventListener('click', () => enviar(crece, tactil));
       tarjeta = document.createElement('div'); tarjeta.id = 'tg-flot-resp'; tarjeta.className = 'tg-fr-off'; tarjeta.setAttribute('role', 'status');
@@ -10179,9 +10227,11 @@ html:root model-response .response-container {
       sb = document.createElement('div'); sb.className = 'tg-fr-sb'; // indicador de scroll a la derecha
       const wrap = document.createElement('div'); wrap.className = 'tg-fr-wrap'; wrap.appendChild(tt); wrap.appendChild(sb);
       tt.addEventListener('scroll', barraScroll, { passive: true });
+      tt.style.setProperty('--tg-fr-z', zoom.toFixed(3)); // zoom guardado
       hacerZoom();
       ['wheel', 'touchstart', 'pointerdown'].forEach((n) => tt.addEventListener(n, (e) => { if (!e.altKey) anclar = false; }, { passive: true }));
       tarjeta.appendChild(cab); tarjeta.appendChild(wrap);
+      tarjeta.appendChild(cajaAdj);
       tarjeta.appendChild(barra); // la caja va debajo del scroller
       document.body.appendChild(tarjeta);
       hacerAjustable(cab);
@@ -10192,13 +10242,15 @@ html:root model-response .response-container {
       const av = document.createElement('div'); av.className = 'tg-fr-par'; av.textContent = texto; tt.appendChild(av); tt.scrollTop = tt.scrollHeight; barraScroll();
     }
     // escribe el texto en la caja real de Gemini. Devuelve cómo lo logró ('foco' | 'directo') o '' si no pudo
-    function ponerEnCaja(ed, texto) {
+    function ponerEnCaja(ed, texto, sinFoco) {
       const hay = () => (ed.innerText || '').replace(/\s+/g, ' ').trim();
       const igual = () => hay().indexOf(texto.replace(/\s+/g, ' ').trim().slice(0, 20)) >= 0;
       // 1) como si lo escribieras: enfocar y escribir (el fondo puede estar «inerte» con el panel abierto: se le quita un momento)
       const inertes = []; for (let n = ed; n; n = n.parentElement) if (n.hasAttribute && n.hasAttribute('inert')) { inertes.push(n); n.removeAttribute('inert'); }
-      try { ed.focus({ preventScroll: true }); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, texto); } catch (e) { /* sin foco */ }
-      if (igual()) return { como: 'foco', inertes: inertes };
+      if (!sinFoco) {
+        try { ed.focus({ preventScroll: true }); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, texto); } catch (e) { /* sin foco */ }
+        if (igual()) return { como: 'foco', inertes: inertes };
+      }
       // 2) directo en el DOM + eventos, para que Gemini se entere (sin depender del foco)
       try {
         const pp = document.createElement('p'); pp.textContent = texto; ed.replaceChildren(pp); ed.classList.remove('ql-blank');
@@ -10206,14 +10258,67 @@ html:root model-response .response-container {
       } catch (e) { /* nada */ }
       return { como: igual() ? 'directo' : '', inertes: inertes };
     }
+    // ---- archivos y multimedia: se eligen en el menú y se le entregan a la caja real de Gemini al enviar ----
+    let adjuntos = [], cajaAdj = null, refrescarEnviar = () => { };
+    function cuadro(nombre, urlImg) { // cuadrito como los de Gemini: miniatura o tipo + nombre
+      const d = document.createElement('div'); d.className = 'tg-fr-cuadro'; d.title = nombre || '';
+      if (urlImg) { const i = document.createElement('img'); i.src = urlImg; i.alt = nombre || ''; d.appendChild(i); }
+      else {
+        const ext = /\.([a-z0-9]{1,5})\b/i.exec(nombre || '');
+        const e = document.createElement('b'); e.textContent = ext ? ext[1].toUpperCase() : 'ARCHIVO';
+        const n = document.createElement('span'); n.textContent = nombre || '';
+        d.appendChild(e); d.appendChild(n);
+      }
+      return d;
+    }
+    function pintarAdjuntos() {
+      cajaAdj.replaceChildren();
+      adjuntos.forEach((a, i) => {
+        const d = cuadro(a.file.name, a.url);
+        const q = document.createElement('button'); q.type = 'button'; q.textContent = '×'; q.setAttribute('aria-label', 'Quitar archivo');
+        q.addEventListener('click', () => { if (a.url) URL.revokeObjectURL(a.url); adjuntos.splice(i, 1); pintarAdjuntos(); });
+        d.appendChild(q); cajaAdj.appendChild(d);
+      });
+      refrescarEnviar(); if (anclar) enfocarUltima();
+    }
+    function agregarArchivos(lista) {
+      Array.from(lista || []).forEach((f) => adjuntos.push({ file: f, url: /^image\//.test(f.type) ? URL.createObjectURL(f) : '' }));
+      pintarAdjuntos();
+    }
+    function limpiarAdjuntos() { adjuntos.forEach((a) => { if (a.url) URL.revokeObjectURL(a.url); }); adjuntos = []; pintarAdjuntos(); }
+    const contarAdj = () => document.querySelectorAll('input-container uploader-file-preview, uploader-file-preview-container uploader-file-preview, input-container gem-attachment').length;
+    function entregarArchivos(ed, files, listo) { // pegar en la caja y, si no aparecen, soltar sobre ella
+      const antes = contarAdj(), dtNuevo = () => { const dt = new DataTransfer(); files.forEach((f) => dt.items.add(f)); return dt; };
+      const vias = [
+        () => { try { ed.focus({ preventScroll: true }); } catch (e) { /* sin foco */ } ed.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dtNuevo(), bubbles: true, cancelable: true })); },
+        () => { const dest = document.querySelector('input-container') || document.querySelector('chat-window') || document.body, dt = dtNuevo(); ['dragenter', 'dragover', 'drop'].forEach((t) => dest.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true }))); }
+      ];
+      let v = 0;
+      (function probar() {
+        if (v >= vias.length) { listo(false); return; }
+        try { vias[v++](); } catch (e) { /* siguiente vía */ }
+        const t0 = performance.now();
+        (function mirar() { if (contarAdj() > antes) listo(true); else if (performance.now() - t0 > 3000) probar(); else setTimeout(mirar, 150); })();
+      })();
+    }
     const RETRASO_ENVIO_MS = 350;
     function enviar(crece, tactil) {
       const texto = ta.value.trim();
-      if (!texto || (esperando && esperando.enviando)) return;
+      const files = adjuntos.map((a) => a.file);
+      if ((!texto && !files.length) || (esperando && esperando.enviando)) return;
       const ed = document.querySelector(SEL_ED);
       if (!ed) { mostrar(texto, 'No se encontró la caja de escribir de Gemini.'); return; }
       esperando = { q: texto, n0: document.querySelectorAll('model-response').length, t: performance.now(), enviando: true, ult: '', estable: 0, listo: false };
-      const res = ponerEnCaja(ed, texto);
+      const maxIntentos = files.length ? 900 : 25; // con archivos se espera a que Gemini termine de subirlos
+      if (files.length) {
+        bEnviar.disabled = true;
+        entregarArchivos(ed, files, (ok) => {
+          if (!ok) { esperando = null; refrescarEnviar(); mostrar(texto, 'No se pudieron pasar los archivos a la caja de Gemini.'); return; }
+          limpiarAdjuntos(); seguir();
+        });
+      } else seguir();
+      function seguir() {
+      const res = texto ? ponerEnCaja(ed, texto, tactil) : { como: 'archivos', inertes: [] };
       const restaurar = () => setTimeout(() => res.inertes.forEach((n) => { try { n.setAttribute('inert', ''); } catch (e) { /* nada */ } }), 400);
       let intentos = 0;
       setTimeout(function pulsar() {
@@ -10224,10 +10329,10 @@ html:root model-response .response-container {
           arrancarEnvio(texto);
           return;
         }
-        if (intentos === 12 && res.como) { // el botón no aparece: se prueba con Enter en la caja
+        if (intentos === 12 && res.como && !files.length) { // el botón no aparece: se prueba con Enter en la caja
           try { ['keydown', 'keypress', 'keyup'].forEach((t) => ed.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }))); } catch (e) { /* nada */ }
         }
-        if (++intentos < 25) { setTimeout(pulsar, 100); return; }
+        if (++intentos < maxIntentos) { setTimeout(pulsar, 100); return; }
         restaurar();
         const sigue = (ed.innerText || '').trim();
         if (!sigue && res.como) { // la caja quedó vacía: Enter la envió
@@ -10236,6 +10341,7 @@ html:root model-response .response-container {
         esperando = null;
         mostrar(texto, 'No se pudo enviar el mensaje (' + (res.como ? 'la caja de Gemini tiene el texto pero no apareció su botón de enviar' : 'no se pudo escribir en la caja de Gemini') + ').');
       }, RETRASO_ENVIO_MS); // pausa para que Gemini asiente el texto antes de enviarlo
+      }
     }
     function topControles() { // justo debajo de los controles de arriba (botones de Gemini y barra del documento)
       let b = 0;
@@ -10313,16 +10419,31 @@ html:root model-response .response-container {
     }
     // zoom del texto: pellizco con dos dedos o Alt + rueda, dentro del scroller
     const ZOOM_MIN = 0.6, ZOOM_MAX = 1.8;
+    // el zoom elegido se guarda y el menú siempre abre con él
+    const CLAVE_ZOOM = 'tg-fr-zoom';
     let zoom = 1;
+    try { const z = parseFloat(localStorage.getItem(CLAVE_ZOOM)); if (isFinite(z)) zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z)); } catch (e) { /* sin localStorage */ }
     function ponerZoom(z) {
       z = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, z));
       if (Math.abs(z - zoom) < 0.005) return;
       const max = tt.scrollHeight - tt.clientHeight, pos = max > 0 ? tt.scrollTop / max : 1;
       zoom = z; tt.style.setProperty('--tg-fr-z', z.toFixed(3));
+      try { localStorage.setItem(CLAVE_ZOOM, z.toFixed(3)); } catch (e) { /* sin localStorage */ }
       tt.scrollTop = pos * Math.max(0, tt.scrollHeight - tt.clientHeight); barraScroll();
     }
+    // scroll suave (Lenis) propio del menú; solo con ratón/trackpad, en táctil el nativo ya es fluido. Sin efecto elástico.
+    let lenisMenu = null, rafMenu = 0, actMenu = 0;
+    function lenisDelMenu() {
+      const quiere = typeof Lenis !== 'undefined' && typeof LENIS_OPCIONES !== 'undefined' && lenisUsuario && !esTactil() && !reducir();
+      if (!quiere) { if (lenisMenu) { try { lenisMenu.destroy(); } catch (e) { /* nada */ } lenisMenu = null; } return; }
+      if (!lenisMenu) { try { lenisMenu = new Lenis(Object.assign({}, LENIS_OPCIONES, { wrapper: tt, content: tt })); } catch (e) { lenisMenu = null; } }
+      if (!lenisMenu) return;
+      try { lenisMenu.resize(); } catch (e) { /* sin resize */ }
+      actMenu = performance.now();
+      if (!rafMenu) rafMenu = requestAnimationFrame(function bucle(t) { if (!lenisMenu) { rafMenu = 0; return; } lenisMenu.raf(t); rafMenu = performance.now() - actMenu < 1500 ? requestAnimationFrame(bucle) : 0; });
+    }
     function hacerZoom() {
-      tt.addEventListener('wheel', (e) => { if (!e.altKey) return; e.preventDefault(); e.stopPropagation(); ponerZoom(zoom * Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 0.04 : 0.0012))); }, { passive: false });
+      tt.addEventListener('wheel', (e) => { if (!e.altKey) { lenisDelMenu(); return; } e.preventDefault(); e.stopImmediatePropagation(); ponerZoom(zoom * Math.exp(-(e.deltaY || e.deltaX) * (e.deltaMode === 1 ? 0.04 : 0.0012))); }, { passive: false });
       let d0 = 0, z0 = 1;
       const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
       tt.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = zoom; } }, { passive: true });
@@ -10331,10 +10452,11 @@ html:root model-response .response-container {
       tt.addEventListener('touchend', fin); tt.addEventListener('touchcancel', fin);
     }
     // arriba de la primera burbuja (el tope): aviso del límite y botón que cierra el documento y te lleva al chat normal
-    function crearAviso(n) {
+    function crearAviso() {
       const d = document.createElement('div'); d.className = 'tg-fr-tope';
-      const t = document.createElement('div'); t.textContent = n > 1 ? 'Solo se miran los últimos ' + n + ' bloques de conversación' : 'Solo se mira el último bloque de conversación';
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Volver a la Conversación';
+      const t = document.createElement('button'); t.type = 'button'; t.className = 'tg-fr-mascargar'; t.textContent = '¿Cargar más chats?';
+      t.addEventListener('click', () => { t.textContent = 'Cargando…'; anclar = false; cargarTodo(() => { t.textContent = '¿Cargar más chats?'; firma = ''; }, true); });
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Volver al Chat Principal';
       b.addEventListener('click', irAlChat);
       d.appendChild(t); d.appendChild(b); return d;
     }
@@ -10350,7 +10472,23 @@ html:root model-response .response-container {
         while (i < SEL.length) { const el = document.querySelector(SEL[i++]); if (el) { pulsar(el); setTimeout(cerrar, 450); return; } }
       })();
     }
+    let conTeclado = false, altoSin = window.innerHeight;
+    function fijarPagina() {
+      if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+      [document.scrollingElement, document.body].forEach((n) => { if (n && n.scrollTop) n.scrollTop = 0; });
+    }
+    function escribiendo(si) {
+      if (si && !conTeclado) altoSin = Math.max(window.innerHeight, window.visualViewport ? window.visualViewport.height : 0);
+      conTeclado = si; tarjeta.classList.toggle('tg-fr-escribe', si); colocarTarjeta();
+      if (si) [0, 80, 250, 500, 800].forEach((ms) => setTimeout(() => { if (conTeclado) { fijarPagina(); colocarTarjeta(); } }, ms));
+    }
     function colocarTarjeta() {
+      if (conTeclado) { // el menú termina donde empieza el teclado (si aún no se sabe su alto, se estima)
+        const vv = window.visualViewport, top = topControles();
+        const fondo = Math.min(vv ? vv.height : window.innerHeight, window.innerHeight, altoSin * 0.56);
+        tarjeta.style.top = top + 'px'; tarjeta.style.height = Math.max(180, fondo - top - 8) + 'px';
+        return;
+      }
       const top = topControles();
       tarjeta.style.top = top + 'px';
       tarjeta.style.height = (tam ? Math.min(tam.h, window.innerHeight - 8) : Math.max(ALTO_MIN, Math.min(window.innerHeight * ALTO_MENU, window.innerHeight - top - 12))) + 'px';
@@ -10358,12 +10496,13 @@ html:root model-response .response-container {
     // ---- animaciones (solo con JS/Web Animations; el desenfoque solo en calidad Alta) ----
     const reducir = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const blurAlta = () => !raiz.classList.contains('tg-blur-baja') && !raiz.classList.contains('tg-blur-media');
+    const APERTURA_MS = 750; // duración de la apertura del menú
     function aparecerTarjeta() { // entra desde 0.5 con rebote; el desenfoque sube y se quita
       tarjeta.classList.remove('tg-fr-off'); tarjeta.style.visibility = ''; colocarTarjeta();
       if (animTarj) { animTarj.cancel(); animTarj = null; }
       if (reducir() || !tarjeta.animate) return;
       const f = blurAlta(), kf = (offset, sc, bl, op) => Object.assign({ offset: offset, transform: 'translateX(-50%) scale(' + sc + ')', opacity: op }, f ? { filter: 'blur(' + bl + 'px)' } : {});
-      const a = tarjeta.animate([kf(0, 0.5, 22, 0), kf(0.55, 1.06, 8, 1), kf(0.78, 0.98, 2, 1), kf(1, 1, 0, 1)], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+      const a = tarjeta.animate([kf(0, 0.5, 22, 0), kf(0.55, 1.06, 8, 1), kf(0.78, 0.98, 2, 1), kf(1, 1, 0, 1)], { duration: APERTURA_MS, easing: 'cubic-bezier(.22,1,.36,1)' });
       animTarj = a; a.onfinish = a.oncancel = () => { if (animTarj === a) animTarj = null; };
     }
     function ocultarTarjeta(cb) { // se encoge y se desvanece con desenfoque
@@ -10408,7 +10547,7 @@ html:root model-response .response-container {
       if (document.querySelectorAll('model-response').length > (esperando ? esperando.n0 : 0)) return;
       const qs = tt.querySelectorAll('.tg-fr-pq'), ultima = qs.length ? qs[qs.length - 1].textContent : '';
       const par = document.createElement('div'); par.className = 'tg-fr-par';
-      if (ultima.trim() !== texto) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = texto; par.appendChild(q); }
+      if (texto && ultima.trim() !== texto) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = texto; par.appendChild(q); }
       const r = document.createElement('div'); r.textContent = 'Pensando…'; par.appendChild(r);
       tt.appendChild(par); enfocarUltima();
     }
@@ -10453,7 +10592,47 @@ html:root model-response .response-container {
         n.replaceWith(frag);
       });
     }
-    const MAX_BLOQUES = 10; // cuántos bloques (pregunta + respuesta) muestra el menú; si hay menos, se ven los que haya
+    // archivos y multimedia de un mensaje tuyo del chat
+    function adjuntosDe(q) {
+      let els = Array.from(q.querySelectorAll('user-query-file-preview'));
+      if (!els.length) els = Array.from(q.querySelectorAll('user-query-file-carousel img, .query-file-carousel img'));
+      return els.map((el) => {
+        const img = el.tagName === 'IMG' ? el : el.querySelector('img:not([class*="icon"])');
+        const con = el.querySelector('[aria-label], [title]');
+        const nombre = (el.textContent || '').replace(/\s+/g, ' ').trim() || (img && img.alt) || (con && (con.getAttribute('aria-label') || con.getAttribute('title'))) || '';
+        const v = el.querySelector('video');
+        return { nombre: nombre, img: img ? (img.currentSrc || img.src) : (v && v.poster) || '' };
+      });
+    }
+    // ---- actualización constante: si algo cambia en el chat principal (mensaje nuevo, respuesta, historial cargado), el menú se repinta ----
+    let firma = '', ultimaQ = null, primerVisto = null;
+    function firmaChat() {
+      const l = document.querySelectorAll('#chat-history user-query, #chat-history model-response');
+      let n = 0; l.forEach((e) => { n += e.textContent.length + e.querySelectorAll('img').length * 7; });
+      return l.length + ':' + n;
+    }
+    function vigilarChat() {
+      const qs = document.querySelectorAll('#chat-history user-query'), ult = qs.length ? qs[qs.length - 1] : null;
+      const nueva = ult !== ultimaQ; ultimaQ = ult;
+      if (tarjeta.classList.contains('tg-fr-off') || (esperando && esperando.enviando) || firmaChat() === firma) return;
+      if (nueva) anclar = true; // llegó un mensaje nuevo (desde aquí o desde el chat): se enfoca
+      renderConv(false);
+    }
+    // sin límite: Gemini solo carga los mensajes antiguos al subir en el chat, así que se sube por él hasta que no aparezcan más
+    let cargando = false;
+    function cargarTodo(alTerminar, quedarArriba) {
+      const sc = document.querySelector('#chat-history infinite-scroller') || document.querySelector('infinite-scroller');
+      if (!sc || cargando) { if (alTerminar && !cargando) alTerminar(); return; }
+      cargando = true;
+      let antes = -1, quietas = 0, vueltas = 0;
+      (function paso() {
+        const n = document.querySelectorAll('#chat-history user-query').length;
+        quietas = n === antes ? quietas + 1 : 0; antes = n;
+        if (quietas >= 3 || ++vueltas > 200 || tarjeta.classList.contains('tg-fr-off') || !sc.isConnected) { cargando = false; sc.scrollTop = sc.scrollHeight; if (alTerminar) alTerminar(); if (quedarArriba) { renderConv(false); tt.scrollTop = 0; } return; }
+        sc.scrollTop = 0; sc.dispatchEvent(new Event('scroll'));
+        setTimeout(paso, 600);
+      })();
+    }
     // tu mensaje en el menú toma el blur de tu burbuja real del chat (la transparencia la fija el CSS del menú)
     function igualarBurbuja(q, origen) {
       const real = origen.querySelector('.user-query-bubble-with-background');
@@ -10466,47 +10645,53 @@ html:root model-response .response-container {
     let anclar = false;
     function enfocarUltima() {
       const qs = tt.querySelectorAll('.tg-fr-pq'), q = qs[qs.length - 1];
-      tt.scrollTop = q ? Math.max(0, q.offsetTop - tt.offsetTop - 4) : tt.scrollHeight;
+      const bloque = q ? (q.closest('.tg-fr-par') || q) : null; // desde el inicio del bloque: así se ven también sus archivos
+      tt.scrollTop = bloque ? Math.max(0, bloque.offsetTop - tt.offsetTop - 4) : tt.scrollHeight;
       barraScroll();
     }
     function renderConv(primera) {
       if (primera) anclar = true;
+      const arriba = tt.scrollTop, primero = document.querySelector('#chat-history user-query'), antiguos = primero !== primerVisto; primerVisto = primero;
       const abajo = primera || (tt.scrollHeight - tt.scrollTop - tt.clientHeight < 40);
       const pares = []; let cur = null;
       document.querySelectorAll('#chat-history user-query, #chat-history model-response').forEach((n) => {
         if (n.tagName === 'USER-QUERY') { cur = { q: n, r: null }; pares.push(cur); }
         else if (!cur || cur.r) { cur = { q: null, r: n }; pares.push(cur); } else cur.r = n;
       });
-      const ult = pares.slice(-MAX_BLOQUES), frag = document.createDocumentFragment();
+      // sin límite; se omiten los bloques sin mensaje tuyo (ni texto ni archivos)
+      const ult = pares.filter((pa) => { if (!pa.q) return false; pa.texto = textoPregunta(pa.q); pa.adj = adjuntosDe(pa.q); return !!(pa.texto || pa.adj.length); });
+      const frag = document.createDocumentFragment(), desdeAbajo = tt.scrollHeight - tt.scrollTop;
       ult.forEach((pa) => {
         const par = document.createElement('div'); par.className = 'tg-fr-par';
-        if (pa.q) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = textoPregunta(pa.q); igualarBurbuja(q, pa.q); par.appendChild(q); }
+        if (pa.adj.length) { const f = document.createElement('div'); f.className = 'tg-fr-files'; pa.adj.forEach((x) => f.appendChild(cuadro(x.nombre, x.img))); par.appendChild(f); }
+        const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = pa.texto; if (!pa.texto) q.hidden = true; else igualarBurbuja(q, pa.q); par.appendChild(q);
         if (pa.r) {
           const r = document.createElement('div'), mc = pa.r.querySelector(SEL_CONTENIDO) || pa.r; r.className = 'tg-fr-pr';
           try { copiarFormato(mc, r); } catch (e) { /* nada */ }
           if (!r.firstChild) r.textContent = String(mc.innerText || '').trim();
           if (esperando && !esperando.enviando && pa === ult[ult.length - 1] && document.querySelectorAll('model-response').length > esperando.n0) fundirNuevo(r);
-          par.appendChild(r);
+          if (r.textContent.trim() || r.querySelector('img,table')) par.appendChild(r);
         }
         frag.appendChild(par);
       });
       if (!ult.length) { const v = document.createElement('div'); v.textContent = 'Aún no hay conversación en este chat.'; frag.appendChild(v); }
-      if (ult.length) frag.insertBefore(crearAviso(ult.length), frag.firstChild);
+      else frag.insertBefore(crearAviso(), frag.firstChild);
       tt.replaceChildren(frag);
-      if (anclar) enfocarUltima(); else if (abajo) tt.scrollTop = tt.scrollHeight;
+      firma = firmaChat();
+      if (anclar) enfocarUltima(); else if (abajo) tt.scrollTop = tt.scrollHeight; else tt.scrollTop = antiguos ? Math.max(0, tt.scrollHeight - desdeAbajo) : arriba;
       barraScroll();
     }
     window.tgFlotMostrarConv = function () { // lo llama el botón «Preguntar a Gemini» del menú de tres puntitos del visor
       if (!barra) crear();
       ocultarTarjeta(() => {
         restablecerMenu(); modo = 'conv'; tq.textContent = 'Preguntar a Gemini'; esperando = esperando && !esperando.listo ? esperando : null;
-        aparecerTarjeta(); renderConv(true);
+        aparecerTarjeta(); renderConv(true); cargarTodo();
       });
     };
     function tick() {
       if (!raiz.classList.contains(CLASE)) { if (altoPrev !== 0) { altoPrev = 0; raiz.style.removeProperty('--tg-flot-alto'); } return; }
       if (!barra) crear();
-      if (!tarjeta.classList.contains('tg-fr-off') && tarjeta.style.visibility !== 'hidden') { colocarTarjeta(); barraScroll(); }
+      if (!tarjeta.classList.contains('tg-fr-off') && tarjeta.style.visibility !== 'hidden') { colocarTarjeta(); barraScroll(); vigilarChat(); }
       if (!esperando || esperando.enviando || esperando.listo) return;
       const lista = document.querySelectorAll('model-response');
       if (lista.length > esperando.n0) { // llegó la respuesta nueva: se sigue leyendo hasta que Gemini termina
@@ -10517,6 +10702,43 @@ html:root model-response .response-container {
       } else if (performance.now() - esperando.t > 180000) { esperando.listo = true; }
     }
     setInterval(tick, 350);
+  })();
+
+  // ============================================================================================
+  // AL ABRIR UN CHAT: si Gemini abre solo un panel inmersivo (cuestionarios, tarjetas...) mientras cargan los mensajes, se cierra.
+  // Se cierra una sola vez por apertura, así lo que abra después el cubo de accesos (o tú) se queda abierto.
+  // ============================================================================================
+  (function () {
+    const MARGEN_MS = 6000, TOPE_MS = 30000; // vigilancia: hasta 6 s después de cargados los mensajes (30 s como máximo)
+    const SEL_CERRAR = ['immersive-panel .drive-viewer-close-button', 'immersive-panel button[data-test-id="close-button"]', 'immersive-panel toolbar button[aria-label*="Cerrar"]', 'immersive-panel toolbar button[aria-label*="Close"]', 'immersive-panel button[aria-label*="Cerrar"]', 'immersive-panel button[aria-label*="Close"]'];
+    const esChat = (p) => /\/(app|gem)\/[^/]*[0-9a-f]{8,}/i.test(p);
+    let ruta = '', habiaMensajes = false, guardia = null;
+    document.addEventListener('pointerdown', (e) => { // si TÚ tocas algo que abre un documento, no se cierra
+      if (e.isTrusted && guardia && e.target.closest && e.target.closest('immersive-entry-chip, [class*="entry-chip"], gem-attachment, [data-test-id*="file"], user-query-file-preview, immersive-panel')) guardia = null;
+    }, true);
+    setInterval(() => {
+      const p = location.pathname, n = document.querySelectorAll('#chat-history user-query, #chat-history model-response').length, ahora = performance.now();
+      if (p !== ruta) {
+        const chatNuevo = ruta && !esChat(ruta) && habiaMensajes; // acabas de enviar el primer mensaje de un chat nuevo: no es «abrir un chat»
+        ruta = p; guardia = esChat(p) && !chatNuevo ? { t: ahora, n: -1, desde: ahora, cargado: 0, intento: 0, i: 0, visto: false } : null;
+      }
+      habiaMensajes = n > 0;
+      const g = guardia;
+      if (!g) return;
+      if (n !== g.n) { g.n = n; g.desde = ahora; }
+      if (!g.cargado && n > 0 && ahora - g.desde > 800) g.cargado = ahora;
+      const panel = document.querySelector('immersive-panel');
+      if (panel && panel.offsetWidth) {
+        g.visto = true;
+        if (ahora - g.intento > 500) {
+          for (let k = 0; k < SEL_CERRAR.length; k++) {
+            const el = document.querySelector(SEL_CERRAR[g.i++ % SEL_CERRAR.length]);
+            if (el) { g.intento = ahora; ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((t) => el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }))); break; }
+          }
+        }
+      } else if (g.visto) { guardia = null; return; }
+      if ((g.cargado && ahora - g.cargado > MARGEN_MS) || ahora - g.t > TOPE_MS) guardia = null;
+    }, 250);
   })();
 
   // ============================================================================================
