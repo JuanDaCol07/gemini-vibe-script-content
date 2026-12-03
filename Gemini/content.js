@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 76; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 77; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Preguntar a Gemini (móvil): al ocultar el teclado el menú vuelve a su lugar sin necesidad de salir de la caja.
 • Visor de documentos: se oculta el aviso «Sin vista previa disponible».
 • Preguntar a Gemini: el zoom del texto se guarda y se recuerda al volver a abrir.
 • Preguntar a Gemini: al abrir se ven los archivos de tu último mensaje y la apertura es más pausada.
@@ -10204,17 +10205,25 @@ html:root model-response .response-container {
         // se acomoda el menú ANTES de enfocar (queda por encima del teclado) y se enfoca sin que el navegador desplace la página
         ta.addEventListener('touchend', (e) => {
           const t = e.changedTouches[0];
-          if (document.activeElement === ta || !toque || !t || Math.hypot(t.clientX - toque[0], t.clientY - toque[1]) > 10) return;
+          if (document.activeElement === ta) { if (!conTeclado) { e.preventDefault(); ta.blur(); escribiendo(true); ta.focus({ preventScroll: true }); } return; } // seguía enfocada con el teclado oculto: vuelve a salir
+          if (!toque || !t || Math.hypot(t.clientX - toque[0], t.clientY - toque[1]) > 10) return;
           e.preventDefault(); escribiendo(true); ta.focus({ preventScroll: true });
         }, { passive: false });
         ta.addEventListener('focus', () => escribiendo(true));
         // al salir se espera un momento: si el menú creciera al instante, el toque en «enviar» o «+» caería en el vacío
         ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) escribiendo(false); }, 350));
         [bEnviar, mas].forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
-        const quieto = () => { if (document.activeElement === ta) { fijarPagina(); colocarTarjeta(); } };
+        const quieto = () => { revisarTeclado(); if (conTeclado && document.activeElement === ta) { fijarPagina(); colocarTarjeta(); } };
         window.addEventListener('scroll', quieto, { passive: true });
         window.addEventListener('resize', quieto, { passive: true });
         if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, quieto, { passive: true }));
+        // en la app (Flutter) el teclado se avisa con tgSetTeclado(px): 0 = se ocultó
+        const avisoApp = window.tgSetTeclado;
+        if (typeof avisoApp === 'function') window.tgSetTeclado = (px) => {
+          avisoApp(px);
+          if (!conTeclado) return;
+          if (Number(px) > 0) tecladoVisto = true; else if (tecladoVisto) escribiendo(false);
+        };
       }
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !tactil) { e.preventDefault(); enviar(crece, tactil); } });
       bEnviar.addEventListener('click', () => enviar(crece, tactil));
@@ -10473,14 +10482,21 @@ html:root model-response .response-container {
         while (i < SEL.length) { const el = document.querySelector(SEL[i++]); if (el) { pulsar(el); setTimeout(cerrar, 450); return; } }
       })();
     }
-    let conTeclado = false, altoSin = window.innerHeight;
+    let conTeclado = false, altoSin = window.innerHeight, tecladoVisto = false;
+    // detecta que el teclado se ocultó aunque la caja siga enfocada (botón atrás, flecha de bajar...): la pantalla recupera su alto
+    function revisarTeclado() {
+      if (!conTeclado) return;
+      const alto = Math.min(window.visualViewport ? window.visualViewport.height * Math.max(1, window.visualViewport.scale) : window.innerHeight, window.innerHeight);
+      if (alto < altoSin * 0.8) tecladoVisto = true;
+      else if (tecladoVisto && alto > altoSin * 0.9) escribiendo(false);
+    }
     function fijarPagina() {
       if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
       [document.scrollingElement, document.body].forEach((n) => { if (n && n.scrollTop) n.scrollTop = 0; });
     }
     function escribiendo(si) {
       if (si && !conTeclado) altoSin = Math.max(window.innerHeight, window.visualViewport ? window.visualViewport.height : 0);
-      conTeclado = si; tarjeta.classList.toggle('tg-fr-escribe', si); colocarTarjeta();
+      conTeclado = si; tecladoVisto = false; tarjeta.classList.toggle('tg-fr-escribe', si); colocarTarjeta();
       if (si) [0, 80, 250, 500, 800].forEach((ms) => setTimeout(() => { if (conTeclado) { fijarPagina(); colocarTarjeta(); } }, ms));
     }
     function colocarTarjeta() {
@@ -10690,6 +10706,7 @@ html:root model-response .response-container {
       });
     };
     function tick() {
+      if (barra) revisarTeclado();
       if (!raiz.classList.contains(CLASE)) { if (altoPrev !== 0) { altoPrev = 0; raiz.style.removeProperty('--tg-flot-alto'); } return; }
       if (!barra) crear();
       if (!tarjeta.classList.contains('tg-fr-off') && tarjeta.style.visibility !== 'hidden') { colocarTarjeta(); barraScroll(); vigilarChat(); }
