@@ -41,6 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Preguntar a Gemini: nueva posición y tamaño iniciales; al aparecer el teclado el menú sube por abajo lo justo (se detecta el teclado real, ya no el foco de la caja) y todo con transición.
 • Preguntar a Gemini (móvil): al ocultar el teclado el menú vuelve a su lugar sin necesidad de salir de la caja.
 • Visor de documentos: se oculta el aviso «Sin vista previa disponible».
 • Preguntar a Gemini: el zoom del texto se guarda y se recuerda al volver a abrir.
@@ -10136,7 +10137,8 @@ html:root model-response .response-container {
         '#tg-flot-resp .tg-fr-x{position:absolute;right:0;top:50%;translate:0 -50%;}',
         '#tg-flot-resp .tg-fr-cab.tg-fr-asa .tg-fr-x{right:6px;top:calc(50% + 2px);}',
         /* al arrastrar se encoge un poco; al soltar vuelve con rebote */
-        '#tg-flot-resp{transition:scale .8s cubic-bezier(.34,1.8,.5,1),opacity .25s ease;}',
+        '#tg-flot-resp{transition:scale .8s cubic-bezier(.34,1.8,.5,1),opacity .25s ease,top .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1);}',
+        '#tg-flot-resp.tg-fr-gest{transition:scale .8s cubic-bezier(.34,1.8,.5,1),opacity .25s ease;}',
         '#tg-flot-resp.tg-fr-arrastre{scale:.9;transition:scale .25s ease,opacity .25s ease;}',
         /* curva para cambiar el tamaño */
         '#tg-flot-resp .tg-fr-esq{width:28px;height:28px;opacity:.7;transform-origin:100% 100%;transition:transform .25s cubic-bezier(.34,1.56,.64,1),opacity .2s ease;}',
@@ -10202,28 +10204,23 @@ html:root model-response .response-container {
       if (tactil) {
         let toque = null;
         ta.addEventListener('touchstart', (e) => { const t = e.touches[0]; toque = t ? [t.clientX, t.clientY] : null; }, { passive: true });
-        // se acomoda el menú ANTES de enfocar (queda por encima del teclado) y se enfoca sin que el navegador desplace la página
+        // se enfoca sin que el navegador desplace la página; el menú se acomoda solo cuando el teclado de verdad aparece (se mide el teclado, no el foco)
         ta.addEventListener('touchend', (e) => {
           const t = e.changedTouches[0];
-          if (document.activeElement === ta) { if (!conTeclado) { e.preventDefault(); ta.blur(); escribiendo(true); ta.focus({ preventScroll: true }); } return; } // seguía enfocada con el teclado oculto: vuelve a salir
+          if (document.activeElement === ta) { if (!conTeclado) { e.preventDefault(); ta.blur(); ta.focus({ preventScroll: true }); } return; } // seguía enfocada con el teclado oculto: vuelve a salir
           if (!toque || !t || Math.hypot(t.clientX - toque[0], t.clientY - toque[1]) > 10) return;
-          e.preventDefault(); escribiendo(true); ta.focus({ preventScroll: true });
+          e.preventDefault(); ta.focus({ preventScroll: true });
         }, { passive: false });
-        ta.addEventListener('focus', () => escribiendo(true));
-        // al salir se espera un momento: si el menú creciera al instante, el toque en «enviar» o «+» caería en el vacío
-        ta.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ta) escribiendo(false); }, 350));
         [bEnviar, mas].forEach((b) => b.addEventListener('mousedown', (e) => e.preventDefault()));
-        const quieto = () => { revisarTeclado(); if (conTeclado && document.activeElement === ta) { fijarPagina(); colocarTarjeta(); } };
-        window.addEventListener('scroll', quieto, { passive: true });
-        window.addEventListener('resize', quieto, { passive: true });
-        if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, quieto, { passive: true }));
-        // en la app (Flutter) el teclado se avisa con tgSetTeclado(px): 0 = se ocultó
+        // el teclado se mide: lo avisa la app (tgSetTeclado) o se nota porque la pantalla visible se encoge; se revisa una vez por fotograma
+        let prog = false;
+        const mirar = () => { if (prog) return; prog = true; requestAnimationFrame(() => { prog = false; revisarTeclado(); }); };
+        window.addEventListener('scroll', mirar, { passive: true });
+        window.addEventListener('resize', mirar, { passive: true });
+        if (window.visualViewport) ['resize', 'scroll'].forEach((n) => window.visualViewport.addEventListener(n, mirar, { passive: true }));
+        try { new MutationObserver(mirar).observe(raiz, { attributes: true, attributeFilter: ['data-tg-teclado', 'style'] }); } catch (e) { /* sin observador */ }
         const avisoApp = window.tgSetTeclado;
-        if (typeof avisoApp === 'function') window.tgSetTeclado = (px) => {
-          avisoApp(px);
-          if (!conTeclado) return;
-          if (Number(px) > 0) tecladoVisto = true; else if (tecladoVisto) escribiendo(false);
-        };
+        if (typeof avisoApp === 'function') window.tgSetTeclado = (px) => { avisoApp(px); mirar(); };
       }
       ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !tactil) { e.preventDefault(); enviar(crece, tactil); } });
       bEnviar.addEventListener('click', () => enviar(crece, tactil));
@@ -10386,7 +10383,9 @@ html:root model-response .response-container {
       const th = Math.max(28, Math.round(ch * ch / sh)), top = Math.round((tt.scrollTop / (sh - ch)) * (ch - th));
       sb.style.display = 'block'; sb.style.height = th + 'px'; sb.style.top = top + 'px';
     }
-    const ALTO_MENU = 0.58; // alto del menú respecto a la pantalla (menor = más corto)
+    // posición y tamaño INICIALES del menú (como en la foto de referencia), en fracción del alto de la pantalla:
+    // empieza justo debajo de la barra de estado (4.6 %) y mide 69 % de alto (termina al 74 %)
+    const TOP_MENU = 0.046, ALTO_MENU = 0.693;
     // el menú se mueve desde su encabezado y se cambia de tamaño desde la curva blanca de la esquina; al volver a tocar «Preguntar a Gemini» regresa a su lugar y tamaño
     let dx = 0, dy = 0, tam = null, gesto = null; // tam = { w, h } elegido a mano (null = tamaño automático)
     const ANCHO_MIN = 260, ALTO_MIN = 220;
@@ -10402,11 +10401,11 @@ html:root model-response .response-container {
           const k = r.width / gesto.w || 1;
           tarjeta.style.transformOrigin = Math.round((e.clientX - r.left) / k - gesto.w / 2) + 'px ' + Math.round((e.clientY - r.top) / k) + 'px';
         }
-        asa.classList.add('tg-activa'); if (asa.classList.contains('tg-fr-cab')) tarjeta.classList.add('tg-fr-arrastre');
+        tarjeta.classList.add('tg-fr-gest'); asa.classList.add('tg-activa'); if (asa.classList.contains('tg-fr-cab')) tarjeta.classList.add('tg-fr-arrastre');
         try { asa.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
       });
       asa.addEventListener('pointermove', (e) => { if (gesto && e.pointerId === gesto.id) alMover(gesto, e.clientX - gesto.x, e.clientY - gesto.y); });
-      const soltar = () => { gesto = null; asa.classList.remove('tg-activa'); tarjeta.classList.remove('tg-fr-arrastre'); };
+      const soltar = () => { gesto = null; asa.classList.remove('tg-activa'); tarjeta.classList.remove('tg-fr-arrastre'); tarjeta.classList.remove('tg-fr-gest'); };
       asa.addEventListener('lostpointercapture', soltar);
       asa.addEventListener('pointerup', soltar); asa.addEventListener('pointercancel', soltar);
     }
@@ -10482,40 +10481,44 @@ html:root model-response .response-container {
         while (i < SEL.length) { const el = document.querySelector(SEL[i++]); if (el) { pulsar(el); setTimeout(cerrar, 450); return; } }
       })();
     }
-    let conTeclado = false, altoSin = window.innerHeight, tecladoVisto = false;
-    // detecta que el teclado se ocultó aunque la caja siga enfocada (botón atrás, flecha de bajar...): la pantalla recupera su alto
-    function revisarTeclado() {
-      if (!conTeclado) return;
-      const alto = Math.min(window.visualViewport ? window.visualViewport.height * Math.max(1, window.visualViewport.scale) : window.innerHeight, window.innerHeight);
-      if (alto < altoSin * 0.8) tecladoVisto = true;
-      else if (tecladoVisto && alto > altoSin * 0.9) escribiendo(false);
+    // ---- TECLADO: se mide si de verdad está en pantalla (no se mira el foco de la caja) ----
+    const tactilMedido = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const altoVisible = () => { const v = window.visualViewport; return Math.min(window.innerHeight, v ? v.height * Math.max(1, v.scale) : window.innerHeight); };
+    let conTeclado = false, tecladoPx = 0, altoBase = Math.max(window.innerHeight, altoVisible()), anchoBase = window.innerWidth;
+    function medirTeclado() { // px de teclado que tapan la pantalla (0 = oculto)
+      if (!tactilMedido) { altoBase = window.innerHeight; return 0; } // ventana de escritorio: no hay teclado en pantalla
+      if (window.innerWidth !== anchoBase) { anchoBase = window.innerWidth; altoBase = window.innerHeight; } // giro de pantalla
+      const vis = altoVisible();
+      if (vis > altoBase) altoBase = vis; // la base solo crece (con el teclado cerrado)
+      const app = parseFloat(raiz.style.getPropertyValue('--tg-teclado')) || 0; // lo que informa la app y de verdad tapa la página
+      const encogido = altoBase - vis; // lo que ya se encogió la pantalla visible
+      return Math.max(app, encogido > 80 ? encogido : 0);
     }
     function fijarPagina() {
       if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
       [document.scrollingElement, document.body].forEach((n) => { if (n && n.scrollTop) n.scrollTop = 0; });
     }
-    function escribiendo(si) {
-      if (si && !conTeclado) altoSin = Math.max(window.innerHeight, window.visualViewport ? window.visualViewport.height : 0);
-      conTeclado = si; tecladoVisto = false; tarjeta.classList.toggle('tg-fr-escribe', si); colocarTarjeta();
-      if (si) [0, 80, 250, 500, 800].forEach((ms) => setTimeout(() => { if (conTeclado) { fijarPagina(); colocarTarjeta(); } }, ms));
+    function revisarTeclado() { // el menú sigue al teclado: sube por abajo lo justo al aparecer y vuelve a su sitio al ocultarse
+      if (!tarjeta) return;
+      const kb = medirTeclado(), si = kb > 80, cambio = si !== conTeclado || Math.abs(kb - tecladoPx) > 4;
+      tecladoPx = kb; conTeclado = si;
+      tarjeta.classList.toggle('tg-fr-escribe', si);
+      if (si && document.activeElement === ta) fijarPagina();
+      if (cambio && !tarjeta.classList.contains('tg-fr-off')) colocarTarjeta();
     }
     function colocarTarjeta() {
-      if (conTeclado) { // el menú termina donde empieza el teclado (si aún no se sabe su alto, se estima)
-        const vv = window.visualViewport, top = topControles();
-        const fondo = Math.min(vv ? vv.height : window.innerHeight, window.innerHeight, altoSin * 0.56);
-        tarjeta.style.top = top + 'px'; tarjeta.style.height = Math.max(180, fondo - top - 8) + 'px';
-        return;
-      }
-      const top = topControles();
-      tarjeta.style.top = top + 'px';
-      tarjeta.style.height = (tam ? Math.min(tam.h, window.innerHeight - 8) : Math.max(ALTO_MIN, Math.min(window.innerHeight * ALTO_MENU, window.innerHeight - top - 12))) + 'px';
+      const H = Math.max(altoBase, window.innerHeight), safe = parseFloat(raiz.style.getPropertyValue('--tg-safe-top')) || 0;
+      const top = Math.round(Math.max(H * TOP_MENU, safe + 8));
+      let alto = tam ? Math.min(tam.h, H - 8) : Math.max(ALTO_MIN, Math.min(H * ALTO_MENU, H - top - 12));
+      if (conTeclado) alto = Math.max(180, Math.min(alto, H - tecladoPx - 8 - top)); // solo se sube por abajo lo justo para quedar encima del teclado
+      tarjeta.style.top = top + 'px'; tarjeta.style.height = Math.round(alto) + 'px';
     }
     // ---- animaciones (solo con JS/Web Animations; el desenfoque solo en calidad Alta) ----
     const reducir = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const blurAlta = () => !raiz.classList.contains('tg-blur-baja') && !raiz.classList.contains('tg-blur-media');
     const APERTURA_MS = 750; // duración de la apertura del menú
     function aparecerTarjeta() { // entra desde 0.5 con rebote; el desenfoque sube y se quita
-      tarjeta.classList.remove('tg-fr-off'); tarjeta.style.visibility = ''; colocarTarjeta();
+      tarjeta.classList.remove('tg-fr-off'); tarjeta.style.visibility = ''; revisarTeclado(); colocarTarjeta();
       if (animTarj) { animTarj.cancel(); animTarj = null; }
       if (reducir() || !tarjeta.animate) return;
       const f = blurAlta(), kf = (offset, sc, bl, op) => Object.assign({ offset: offset, transform: 'translateX(-50%) scale(' + sc + ')', opacity: op }, f ? { filter: 'blur(' + bl + 'px)' } : {});
