@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 69; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 70; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Preguntar a Gemini: en nivel Bajo con tema oscuro, el fondo del menú es negro puro (AMOLED/OLED).
 • Preguntar a Gemini: al abrir el menú o enviar, la vista se enfoca en tu último mensaje.
 • Preguntar a Gemini: más separación entre bloques de conversación.
 • Preguntar a Gemini: tu mensaje es más transparente y usa el blur de tu burbuja del chat, y el botón de enviar se colorea con fade cuando hay texto.
@@ -10148,6 +10149,8 @@ html:root model-response .response-container {
         '#tg-flot-resp .tg-fr-txt>.tg-fr-par{margin:0 0 44px;}',
         '#tg-flot-resp .tg-fr-txt>.tg-fr-par:last-child{margin-bottom:0;}',
         'html:not(.tg-blur-baja) #tg-flot-resp .tg-fr-pq{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}',
+        /* BAJA (tema oscuro): fondo negro puro para pantallas AMOLED / OLED */
+        'html.tg-blur-baja:not([data-tema="claro"]) #tg-flot-resp{background:#000 !important;}',
         /* sin animaciones de burbujas en este modo (el chat queda detrás del documento) */
         'html.tg-flotante-doc :is(.user-query-bubble-with-background,.response-container,.query-file-carousel .scrollable-area > *){animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;filter:none !important;}'
       ].join('\n');
