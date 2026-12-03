@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 57; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 59; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
   // ============================================================================================
@@ -41,6 +41,8 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Preguntar a Gemini: tu pregunta ya no sale repetida, la respuesta aparece con fade y el menú es más corto.
+• Documento abierto en vista angosta: nuevo menú «Preguntar a Gemini» (en los tres puntitos) con la conversación y la caja de escribir debajo; desde ahí se envía y se lee la respuesta.
 • Nivel Medio: el fondo del panel inmersivo tiene blur. En vista angosta el visor de documentos ocupa todo el ancho, sin marcos a los lados.
 • La caja de escribir tiene sombra en el chat cuando no hay ningún documento abierto. En nivel Medio el panel inmersivo ya no lleva degradado.
 • En PC, con un panel inmersivo abierto, el chat ahora se estira hacia los lados y aprovecha el espacio libre; la caja de escribir y las citas ya no se salen, el degradado del panel es más corto.
@@ -5153,8 +5155,10 @@ html:root model-response .response-container {
     if (!p) return;
     const r = p.getBoundingClientRect();
     if (r.width < 1) return;
-    envioHasta = performance.now() + DURACION_ENVIO_MS;
-    ultimoEnvio = { t: performance.now(), x: r.left + Math.min(180, r.width / 3), y: r.top + r.height / 2, usado: false };
+    if (!document.documentElement.classList.contains('tg-flotante-doc')) { // en la vista angosta con documento no hay animación de envío (ahorra recursos)
+      envioHasta = performance.now() + DURACION_ENVIO_MS;
+      ultimoEnvio = { t: performance.now(), x: r.left + Math.min(180, r.width / 3), y: r.top + r.height / 2, usado: false };
+    }
     puntosInicio = 0; puntosSinVerDesde = 0; envioParaScroll = performance.now(); usuarioMovioScroll = false; // nuevo envío: se vuelve a seguir mensaje y respuesta
   }
   document.addEventListener('keydown', (e) => {
@@ -9910,7 +9914,7 @@ html:root model-response .response-container {
       { const hayVisor = !!(panel && panel.querySelector('.drive-viewer')); // sombra de los botones de arriba solo con el visor abierto; al salir reaparecen sin sombra
         if (raiz.classList.contains('tg-dv-abierto') !== hayVisor) raiz.classList.toggle('tg-dv-abierto', hayVisor);
         if (!hayVisor && raiz.classList.contains('tg-doc-controles-ocultos')) raiz.classList.remove('tg-doc-controles-ocultos'); }
-      if (!panel) { if (activo) { activo = false; raiz.classList.remove('tg-panel-seguro'); seguidorChat.iniciar(1500); } return; }
+      if (!panel) { raiz.classList.remove('tg-flotante-doc'); if (activo) { activo = false; raiz.classList.remove('tg-panel-seguro'); seguidorChat.iniciar(1500); } return; }
       if (!panel._tgRO2 && window.ResizeObserver) { panel._tgRO2 = true; new ResizeObserver(() => seguidorChat.iniciar(900)).observe(panel); }
       if (!panel.hasAttribute('data-tg-desp')) { const ps = getComputedStyle(panel).position; if (ps === 'static' || ps === 'relative') panel.setAttribute('data-tg-desp', ''); } // solo si moverlo con left es seguro
       const t = techo();
@@ -9939,10 +9943,11 @@ html:root model-response .response-container {
             e.stopPropagation(); e.preventDefault();
             { const ex = document.getElementById('tg-dv-menu'); if (ex) { if (!ex.dataset.s) { cerrar(); return; } ex.remove(); } }
             const m = document.createElement('div'); m.id = 'tg-dv-menu';
-            [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Guardar acceso directo', ''], ['Más acciones', '.drive-viewer-more-button']].forEach(([txt, sel]) => {
+            [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Guardar acceso directo', ''], ['Preguntar a Gemini', ''], ['Más acciones', '.drive-viewer-more-button']].filter((x) => x[0] !== 'Preguntar a Gemini' || raiz.classList.contains('tg-flotante-doc')).forEach(([txt, sel]) => {
               const it = document.createElement('div'); it.textContent = txt;
               it.addEventListener('click', async (ev) => {
                 ev.stopPropagation(); cerrar();
+                if (txt === 'Preguntar a Gemini') { try { if (window.tgFlotMostrarConv) window.tgFlotMostrarConv(); } catch (e) { /* sin tarjeta */ } return; }
                 if (txt === 'Guardar acceso directo') { try { if (window.tgCuboGuardarDoc) window.tgCuboGuardarDoc(panel); } catch (e) { /* sin cubo */ } return; } // abre el cubo para elegir la cara
                 let objetivo = sel;
                 // app móvil: Dart recoge la descarga; para imprimir también se pulsa el botón nativo de DESCARGAR (el de imprimir no funciona en el WebView)
@@ -9973,6 +9978,7 @@ html:root model-response .response-container {
         const pr = panel.getBoundingClientRect(), ancho = window.innerWidth / Math.max(1, window.innerHeight) > 1.3 && pr.left > 100;
         const pl = ancho ? Math.round(pr.left) : 0, fd = ancho ? '220px' : '0px';
         raiz.classList.toggle('tg-ancho', !!ancho);
+        raiz.classList.toggle('tg-flotante-doc', !ancho && !!panel.querySelector('.drive-viewer')); // vista angosta con documento: caja de escribir flotante
         if (panel._tgPL !== pl) { panel._tgPL = pl; raiz.style.setProperty('--tg-panel-l', pl + 'px'); raiz.style.setProperty('--tg-fade', fd); raiz.style.setProperty('--tg-fade-out', ancho ? '110px' : '0px'); }
         const T = panel.querySelector('toolbar');
         const bs = Array.from(panel.querySelectorAll('toolbar button')).map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0);
@@ -10035,6 +10041,331 @@ html:root model-response .response-container {
     if (e.key === 'Escape') raiz.classList.remove(clase);
   }, true);
 })();
+  })();
+
+  // ============================================================================================
+  // DOCUMENTO ABIERTO EN VISTA ANGOSTA (móvil / ventana estrecha): caja de escribir flotante abajo + tarjeta con la respuesta
+  // - Solo con html.tg-flotante-doc (visor de documentos abierto y sin espacio al lado para el chat). Se esconde junto con los controles del documento (tg-doc-controles-ocultos).
+  // - La caja es propia: lo que escribes se pasa a la caja real de Gemini y se pulsa su botón de enviar. Los botones de página/zoom del documento suben para no taparse.
+  // - Tras enviar, una tarjeta bajo los controles de arriba muestra tu pregunta y la respuesta (se actualiza hasta que termina). En este modo no hay animaciones de envío ni de burbujas.
+  // ============================================================================================
+  (function () {
+    const raiz = document.documentElement, CLASE = 'tg-flotante-doc';
+    const SEL_ED = 'input-area-v2 .ql-editor, rich-textarea .ql-editor';
+    const SEL_ENVIAR = 'input-area-v2 button.send-button, input-container button.send-button, input-area-v2 button[aria-label*="Enviar"], input-area-v2 button[aria-label*="Send"], input-container button[aria-label*="Enviar"], input-container button[aria-label*="Send"]';
+    const SEL_DETENER = 'input-area-v2 button[aria-label*="Detener"], input-area-v2 button[aria-label*="Stop"], input-area-v2 button.send-button.stop';
+    let barra = null, ta = null, bEnviar = null, tarjeta = null, tq = null, tt = null, esperando = null, altoPrev = -1, sb = null, modo = 'resp', animTarj = null; // modo: 'resp' (pregunta y respuesta en vivo) o 'conv' (últimas conversaciones)
+    const NS = 'http://www.w3.org/2000/svg';
+    function css() {
+      const st = document.createElement('style'); st.id = 'tg-flot-css';
+      st.textContent = [
+        '#tg-flot-in,#tg-flot-resp{position:fixed;z-index:2147481000;left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));box-sizing:border-box;color:#fff;font:400 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--tg-panel-gris,#1e1f22);box-shadow:0 8px 22px rgba(0,0,0,.32),0 2px 8px rgba(0,0,0,.2);transition:opacity .25s ease,visibility 0s linear 0s;}',
+        'html:not(.tg-blur-baja) :is(#tg-flot-in,#tg-flot-resp){background:rgba(20,20,24,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}',
+        'html[data-tema="claro"] :is(#tg-flot-in,#tg-flot-resp){background:rgba(255,255,255,.82);color:#1f1f1f;}',
+        '#tg-flot-resp{border:1px solid rgba(255,255,255,.14);}',
+        'html:not(.tg-blur-baja) #tg-flot-resp{background:rgba(15,18,24,.72);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%);}',
+        'html[data-tema="claro"] #tg-flot-resp{background:rgba(255,255,255,.86);border-color:rgba(0,0,0,.12);}',
+        'html:not(.tg-flotante-doc) :is(#tg-flot-in,#tg-flot-resp),#tg-flot-resp.tg-fr-off{display:none !important;}',
+        'body:has(#tg-cubo) :is(#tg-flot-in,#tg-flot-resp){display:none !important;}',
+        '#tg-flot-in{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;align-items:flex-end;gap:6px;padding:7px 7px 7px 20px;border-radius:32px;}',
+        '#tg-flot-in textarea{flex:1;min-width:0;resize:none;border:0;outline:0;background:transparent;color:inherit;font:inherit;padding:11px 0;max-height:120px;overflow-y:auto;}',
+        '#tg-flot-in textarea::placeholder{color:inherit;opacity:.6;}',
+        '#tg-flot-in button{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(128,128,128,.28);color:inherit;display:grid;place-items:center;cursor:pointer;padding:0;}',
+        '#tg-flot-in button:disabled{opacity:.4;cursor:default;}',
+        '#tg-flot-resp{border-radius:28px;padding:16px 22px 20px;display:flex;flex-direction:column;gap:8px;}',
+        '#tg-flot-resp .tg-fr-cab{display:flex;align-items:center;gap:8px;font-size:12.5px;opacity:.75;}',
+        '#tg-flot-resp .tg-fr-q{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+        '#tg-flot-resp .tg-fr-x{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:rgba(128,128,128,.28);color:inherit;font:400 18px/1 system-ui,sans-serif;cursor:pointer;padding:0;}',
+        '#tg-flot-resp .tg-fr-txt{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-wrap:anywhere;font-size:16px;line-height:1.55;scrollbar-width:none;-webkit-overflow-scrolling:touch;}',
+        '#tg-flot-resp .tg-fr-txt::-webkit-scrollbar{display:none;}',
+        '#tg-flot-resp .tg-fr-txt>*{margin:0 0 .85em;}#tg-flot-resp .tg-fr-txt>*:last-child{margin-bottom:0;}',
+        '#tg-flot-resp .tg-fr-txt strong{font-weight:700;}#tg-flot-resp .tg-fr-txt em{font-style:italic;}',
+        '#tg-flot-resp .tg-fr-txt :is(ul,ol){padding-left:1.3em;}#tg-flot-resp .tg-fr-txt li{margin:.25em 0;}',
+        '#tg-flot-resp .tg-fr-txt code{font:13.5px ui-monospace,Consolas,monospace;background:rgba(128,128,128,.25);padding:1px 6px;border-radius:6px;}',
+        '#tg-flot-resp .tg-fr-txt pre{overflow-x:auto;background:rgba(128,128,128,.2);padding:10px 12px;border-radius:14px;white-space:pre;}#tg-flot-resp .tg-fr-txt pre code{background:none;padding:0;}',
+        '#tg-flot-resp .tg-fr-txt blockquote{margin-left:0;padding-left:12px;border-left:3px solid rgba(128,128,128,.5);}',
+        '#tg-flot-resp .tg-fr-wrap{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;}',
+        '#tg-flot-resp .tg-fr-sb{position:absolute;right:-14px;top:0;width:4px;border-radius:2px;background:rgba(255,255,255,.5);pointer-events:none;display:none;}',
+        'html[data-tema="claro"] #tg-flot-resp .tg-fr-sb{background:rgba(0,0,0,.4);}',
+        '#tg-flot-resp .tg-fr-par{margin:0 0 1.2em;}#tg-flot-resp .tg-fr-par:last-child{margin-bottom:0;}',
+        '#tg-flot-resp .tg-fr-pq{margin:0 0 .6em auto;width:fit-content;max-width:88%;padding:8px 14px;border-radius:18px;background:rgba(128,128,128,.28);font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;}',
+        '#tg-flot-resp .tg-fr-pr>*{margin:0 0 .85em;}#tg-flot-resp .tg-fr-pr>*:last-child{margin-bottom:0;}',
+        /* mensaje que «vuela» desde la caja hasta la tarjeta: con el aspecto del menú contextual del documento */
+        '#tg-flot-fantasma{position:fixed;z-index:2147481500;left:0;top:0;max-width:min(300px,70vw);box-sizing:border-box;padding:14px 18px;border-radius:18px;font:500 15px/1.3 system-ui,sans-serif;color:#fff;background:rgba(20,20,24,.82);box-shadow:0 8px 28px rgba(0,0,0,.45);pointer-events:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;}',
+        'html:not(.tg-blur-baja) #tg-flot-fantasma{-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);}',
+        'html.tg-blur-baja #tg-flot-fantasma{background:#1a1a1e;}',
+        'html[data-tema="claro"] #tg-flot-fantasma{background:rgba(255,255,255,.88);color:#1f1f1f;}',
+        /* la caja de escribir vive DENTRO del menú «Preguntar a Gemini», debajo del scroller */
+        '#tg-flot-resp #tg-flot-in{position:static;transform:none;width:100%;flex:none;z-index:auto;margin-top:4px;box-shadow:none;background:rgba(128,128,128,.22);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:26px;padding:5px 5px 5px 16px;}',
+        '#tg-flot-resp{padding:14px 18px 14px;}',
+        '@keyframes tg-fr-fade{from{opacity:0}to{opacity:1}}',
+        '#tg-flot-resp .tg-fr-fade{animation:tg-fr-fade .7s ease both;}',
+        /* sin animaciones de burbujas en este modo (el chat queda detrás del documento) */
+        'html.tg-flotante-doc :is(.user-query-bubble-with-background,.response-container,.query-file-carousel .scrollable-area > *){animation:none !important;transition:none !important;opacity:1 !important;transform:none !important;filter:none !important;}'
+      ].join('\n');
+      (document.head || raiz).appendChild(st);
+    }
+    function crear() {
+      css();
+      barra = document.createElement('div'); barra.id = 'tg-flot-in';
+      ta = document.createElement('textarea'); ta.rows = 1; ta.placeholder = 'Preguntarle a Gemini'; ta.setAttribute('aria-label', 'Preguntarle a Gemini'); ta.setAttribute('enterkeyhint', 'send');
+      bEnviar = document.createElement('button'); bEnviar.type = 'button'; bEnviar.setAttribute('aria-label', 'Enviar mensaje'); bEnviar.disabled = true;
+      const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('width', '22'); sv.setAttribute('height', '22'); sv.setAttribute('viewBox', '0 0 24 24'); sv.setAttribute('fill', 'none'); sv.setAttribute('stroke', 'currentColor'); sv.setAttribute('stroke-width', '2.2'); sv.setAttribute('stroke-linecap', 'round'); sv.setAttribute('stroke-linejoin', 'round');
+      const pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M12 19V5M5 12l7-7 7 7'); sv.appendChild(pa); bEnviar.appendChild(sv);
+      barra.appendChild(ta); barra.appendChild(bEnviar);
+      const tactil = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      const crece = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; bEnviar.disabled = !ta.value.trim(); };
+      ta.addEventListener('input', crece);
+      ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !tactil) { e.preventDefault(); enviar(crece, tactil); } });
+      bEnviar.addEventListener('click', () => enviar(crece, tactil));
+      tarjeta = document.createElement('div'); tarjeta.id = 'tg-flot-resp'; tarjeta.className = 'tg-fr-off'; tarjeta.setAttribute('role', 'status');
+      const cab = document.createElement('div'); cab.className = 'tg-fr-cab';
+      tq = document.createElement('span'); tq.className = 'tg-fr-q';
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'tg-fr-x'; x.setAttribute('aria-label', 'Cerrar'); x.textContent = '×';
+      x.addEventListener('click', () => { esperando = null; ocultarTarjeta(); });
+      cab.appendChild(tq); cab.appendChild(x);
+      tt = document.createElement('div'); tt.className = 'tg-fr-txt';
+      sb = document.createElement('div'); sb.className = 'tg-fr-sb'; // indicador de scroll a la derecha
+      const wrap = document.createElement('div'); wrap.className = 'tg-fr-wrap'; wrap.appendChild(tt); wrap.appendChild(sb);
+      tt.addEventListener('scroll', barraScroll, { passive: true });
+      tarjeta.appendChild(cab); tarjeta.appendChild(wrap);
+      tarjeta.appendChild(barra); // la caja va debajo del scroller
+      document.body.appendChild(tarjeta);
+    }
+    function mostrar(q, texto) { // aviso (p. ej. un error de envío) al final de la conversación
+      if (tarjeta.classList.contains('tg-fr-off')) aparecerTarjeta();
+      renderConv(false);
+      const av = document.createElement('div'); av.className = 'tg-fr-par'; av.textContent = texto; tt.appendChild(av); tt.scrollTop = tt.scrollHeight; barraScroll();
+    }
+    // escribe el texto en la caja real de Gemini. Devuelve cómo lo logró ('foco' | 'directo') o '' si no pudo
+    function ponerEnCaja(ed, texto) {
+      const hay = () => (ed.innerText || '').replace(/\s+/g, ' ').trim();
+      const igual = () => hay().indexOf(texto.replace(/\s+/g, ' ').trim().slice(0, 20)) >= 0;
+      // 1) como si lo escribieras: enfocar y escribir (el fondo puede estar «inerte» con el panel abierto: se le quita un momento)
+      const inertes = []; for (let n = ed; n; n = n.parentElement) if (n.hasAttribute && n.hasAttribute('inert')) { inertes.push(n); n.removeAttribute('inert'); }
+      try { ed.focus({ preventScroll: true }); document.execCommand('selectAll', false, null); document.execCommand('insertText', false, texto); } catch (e) { /* sin foco */ }
+      if (igual()) return { como: 'foco', inertes: inertes };
+      // 2) directo en el DOM + eventos, para que Gemini se entere (sin depender del foco)
+      try {
+        const pp = document.createElement('p'); pp.textContent = texto; ed.replaceChildren(pp); ed.classList.remove('ql-blank');
+        ed.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: texto }));
+      } catch (e) { /* nada */ }
+      return { como: igual() ? 'directo' : '', inertes: inertes };
+    }
+    const RETRASO_ENVIO_MS = 350;
+    function enviar(crece, tactil) {
+      const texto = ta.value.trim();
+      if (!texto || (esperando && esperando.enviando)) return;
+      const ed = document.querySelector(SEL_ED);
+      if (!ed) { mostrar(texto, 'No se encontró la caja de escribir de Gemini.'); return; }
+      esperando = { q: texto, n0: document.querySelectorAll('model-response').length, t: performance.now(), enviando: true, ult: '', estable: 0, listo: false };
+      const res = ponerEnCaja(ed, texto);
+      const restaurar = () => setTimeout(() => res.inertes.forEach((n) => { try { n.setAttribute('inert', ''); } catch (e) { /* nada */ } }), 400);
+      let intentos = 0;
+      setTimeout(function pulsar() {
+        const b = document.querySelector(SEL_ENVIAR);
+        if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') {
+          b.click(); esperando.enviando = false; esperando.t = performance.now(); restaurar();
+          ta.value = ''; crece(); try { ed.blur(); } catch (e) { /* nada */ } if (tactil) ta.blur();
+          arrancarEnvio(texto);
+          return;
+        }
+        if (intentos === 12 && res.como) { // el botón no aparece: se prueba con Enter en la caja
+          try { ['keydown', 'keypress', 'keyup'].forEach((t) => ed.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true }))); } catch (e) { /* nada */ }
+        }
+        if (++intentos < 25) { setTimeout(pulsar, 100); return; }
+        restaurar();
+        const sigue = (ed.innerText || '').trim();
+        if (!sigue && res.como) { // la caja quedó vacía: Enter la envió
+          esperando.enviando = false; esperando.t = performance.now(); ta.value = ''; crece(); arrancarEnvio(texto); return;
+        }
+        esperando = null;
+        mostrar(texto, 'No se pudo enviar el mensaje (' + (res.como ? 'la caja de Gemini tiene el texto pero no apareció su botón de enviar' : 'no se pudo escribir en la caja de Gemini') + ').');
+      }, RETRASO_ENVIO_MS); // pausa para que Gemini asiente el texto antes de enviarlo
+    }
+    function topControles() { // justo debajo de los controles de arriba (botones de Gemini y barra del documento)
+      let b = 0;
+      document.querySelectorAll('immersive-panel .drive-viewer-toolstrip :is(.drive-viewer-close-button, .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel), top-bar-actions button').forEach((x) => { const r = x.getBoundingClientRect(); if (r.height > 0 && r.top < 260 && r.bottom > b) b = r.bottom; });
+      return Math.round((b || 90) + 8);
+    }
+    // copia la respuesta de Gemini con su formato (párrafos, negritas, cursivas, listas, código), solo con etiquetas permitidas
+    const OK_TAGS = { P: 'p', STRONG: 'strong', B: 'strong', EM: 'em', I: 'em', UL: 'ul', OL: 'ol', LI: 'li', CODE: 'code', PRE: 'pre', BR: 'br', BLOCKQUOTE: 'blockquote', H1: 'h', H2: 'h', H3: 'h', H4: 'h', H5: 'h', H6: 'h' };
+    const SALTAR_TAGS = /^(button|svg|mat-icon|script|style|source-footnote|sources-carousel-inline)$/i;
+    function copiarFormato(de, a) {
+      de.childNodes.forEach((n) => {
+        if (n.nodeType === 3) { a.appendChild(document.createTextNode(n.nodeValue)); return; }
+        if (n.nodeType !== 1 || SALTAR_TAGS.test(n.tagName) || (n.classList && (n.classList.contains('cdk-visually-hidden') || n.classList.contains('sr-only')))) return;
+        const t = OK_TAGS[String(n.tagName).toUpperCase()];
+        if (!t) { copiarFormato(n, a); return; }
+        if (t === 'br') { a.appendChild(document.createElement('br')); return; }
+        const el = document.createElement(t === 'h' ? 'p' : t);
+        if (t === 'h') { const st = document.createElement('strong'); el.appendChild(st); copiarFormato(n, st); } else copiarFormato(n, el);
+        a.appendChild(el);
+      });
+    }
+    const SEL_CONTENIDO = 'message-content .markdown, .markdown, message-content, .model-response-text';
+    function pintarResp(origen, txt) {
+      try { const frag = document.createDocumentFragment(); copiarFormato(origen, frag); tt.replaceChildren(frag); } catch (e) { tt.textContent = txt; }
+      if (!tt.firstChild) tt.textContent = txt;
+      barraScroll();
+    }
+    function barraScroll() { // indicador de scroll de la tarjeta (a la derecha)
+      if (!tt || !sb) return;
+      const ch = tt.clientHeight, sh = tt.scrollHeight;
+      if (!ch || sh <= ch + 2) { sb.style.display = 'none'; return; }
+      const th = Math.max(28, Math.round(ch * ch / sh)), top = Math.round((tt.scrollTop / (sh - ch)) * (ch - th));
+      sb.style.display = 'block'; sb.style.height = th + 'px'; sb.style.top = top + 'px';
+    }
+    const ALTO_MENU = 0.58; // alto del menú respecto a la pantalla (menor = más corto)
+    function colocarTarjeta() {
+      const top = topControles();
+      tarjeta.style.top = top + 'px';
+      tarjeta.style.height = Math.max(220, Math.min(window.innerHeight * ALTO_MENU, window.innerHeight - top - 12)) + 'px';
+    }
+    // ---- animaciones (solo con JS/Web Animations; el desenfoque solo en calidad Alta) ----
+    const reducir = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const blurAlta = () => !raiz.classList.contains('tg-blur-baja') && !raiz.classList.contains('tg-blur-media');
+    function aparecerTarjeta() { // entra desde 0.5 con rebote; el desenfoque sube y se quita
+      tarjeta.classList.remove('tg-fr-off'); tarjeta.style.visibility = ''; colocarTarjeta();
+      if (animTarj) { animTarj.cancel(); animTarj = null; }
+      if (reducir() || !tarjeta.animate) return;
+      const f = blurAlta(), kf = (offset, sc, bl, op) => Object.assign({ offset: offset, transform: 'translateX(-50%) scale(' + sc + ')', opacity: op }, f ? { filter: 'blur(' + bl + 'px)' } : {});
+      const a = tarjeta.animate([kf(0, 0.5, 22, 0), kf(0.55, 1.06, 8, 1), kf(0.78, 0.98, 2, 1), kf(1, 1, 0, 1)], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' });
+      animTarj = a; a.onfinish = a.oncancel = () => { if (animTarj === a) animTarj = null; };
+    }
+    function ocultarTarjeta(cb) { // se encoge y se desvanece con desenfoque
+      if (!tarjeta || tarjeta.classList.contains('tg-fr-off')) { if (cb) cb(); return; }
+      if (animTarj) { animTarj.cancel(); animTarj = null; }
+      const fin = () => { tarjeta.classList.add('tg-fr-off'); tarjeta.style.visibility = ''; if (cb) cb(); };
+      if (reducir() || !tarjeta.animate) { fin(); return; }
+      const f = blurAlta();
+      const a = tarjeta.animate([
+        Object.assign({ transform: 'translateX(-50%) scale(1)', opacity: 1 }, f ? { filter: 'blur(0px)' } : {}),
+        Object.assign({ transform: 'translateX(-50%) scale(.9)', opacity: 0 }, f ? { filter: 'blur(12px)' } : {})
+      ], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+      animTarj = a; a.onfinish = () => { if (animTarj === a) animTarj = null; fin(); a.cancel(); };
+    }
+    // el mensaje sale del centro de la caja (tamaño 0.7), sube a la tarjeta encogiéndose a 0.5 y allí aparece la tarjeta (tamaño 1, con rebote)
+    function volarMensaje(texto, alLlegar) {
+      if (reducir() || !barra.animate) { alLlegar(); return; }
+      const f = blurAlta(), br = barra.getBoundingClientRect(), cr = tarjeta.getBoundingClientRect();
+      const x0 = br.left + br.width / 2, y0 = br.top + br.height / 2, x1 = cr.left + cr.width / 2, y1 = cr.top + cr.height / 2;
+      const g = document.createElement('div'); g.id = 'tg-flot-fantasma'; g.textContent = texto; document.body.appendChild(g);
+      const T = (x, y, sc) => 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) translate(-50%,-50%) scale(' + sc + ')';
+      const F = f ? { filter: 'blur(10px)' } : {};
+      let llegado = false;
+      const llegar = () => {
+        if (llegado) return; llegado = true;
+        alLlegar();
+        const o = g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
+        o.onfinish = o.oncancel = () => g.remove();
+      };
+      const a = g.animate([
+        Object.assign({ offset: 0, opacity: 0, transform: T(x0, y0, 0.7), easing: 'ease-out' }, F),
+        Object.assign({ offset: 0.22, opacity: 1, transform: T(x0, y0, 0.7), easing: 'cubic-bezier(.3,.7,.25,1)' }, F),
+        Object.assign({ offset: 1, opacity: 1, transform: T(x1, y1, 0.5) }, F)
+      ], { duration: 1000, fill: 'forwards' });
+      a.onfinish = llegar; a.oncancel = llegar;
+      setTimeout(llegar, 1600); // por si la animación no termina
+    }
+    function arrancarEnvio(texto) { // todo ocurre dentro del menú: tu mensaje aparece en la conversación y debajo la respuesta
+      modo = 'conv';
+      if (tarjeta.classList.contains('tg-fr-off')) aparecerTarjeta();
+      renderConv(true);
+      if (document.querySelectorAll('model-response').length > (esperando ? esperando.n0 : 0)) return;
+      const qs = tt.querySelectorAll('.tg-fr-pq'), ultima = qs.length ? qs[qs.length - 1].textContent : '';
+      const par = document.createElement('div'); par.className = 'tg-fr-par';
+      if (ultima.trim() !== texto) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = texto; par.appendChild(q); }
+      const r = document.createElement('div'); r.textContent = 'Pensando…'; par.appendChild(r);
+      tt.appendChild(par); tt.scrollTop = tt.scrollHeight; barraScroll();
+    }
+    // ---- «Preguntar a Gemini»: las últimas 5 conversaciones en la tarjeta; el scroll empieza abajo y se sube para ver las anteriores ----
+    // texto de tu pregunta SIN la copia oculta para lectores de pantalla (era la que salía repetida en el globo)
+    function textoPregunta(n) {
+      const lineas = n.querySelectorAll('.query-text-line');
+      let t;
+      if (lineas.length) t = Array.from(lineas).map((l) => l.textContent.trim()).join('\n');
+      else {
+        const c = (n.querySelector('.query-text') || n).cloneNode(true);
+        c.querySelectorAll('.cdk-visually-hidden, .sr-only, .screen-reader-only, button, mat-icon').forEach((e) => e.remove());
+        t = c.textContent || '';
+      }
+      t = t.replace(/^\s*(Tú dijiste|You said)\s*:?\s*/i, '').trim();
+      return t;
+    }
+    // la respuesta va apareciendo con fade: solo se anima el texto nuevo (cada tramo recuerda cuándo llegó, para no reiniciarse al repintar)
+    const FADE_MS = 700;
+    function fundirNuevo(el) {
+      if (!esperando || reducir()) return;
+      const ahora = performance.now(), total = el.textContent.length, m = esperando.marcas || (esperando.marcas = []);
+      const visto = m.length ? m[m.length - 1].hasta : 0;
+      if (total > visto) m.push({ desde: visto, hasta: total, t: ahora });
+      const vivas = m.filter((x) => ahora - x.t < FADE_MS);
+      if (!vivas.length) return;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodos = [];
+      for (let n = w.nextNode(); n; n = w.nextNode()) nodos.push(n);
+      let pos = 0;
+      nodos.forEach((n) => {
+        const ini = pos, fin = ini + n.nodeValue.length; pos = fin;
+        const trozos = vivas.filter((x) => x.desde < fin && x.hasta > ini);
+        if (!trozos.length) return;
+        const frag = document.createDocumentFragment(); let c = ini;
+        trozos.forEach((x) => {
+          const a = Math.max(x.desde, ini), b = Math.min(x.hasta, fin);
+          if (a > c) frag.appendChild(document.createTextNode(n.nodeValue.slice(c - ini, a - ini)));
+          const sp = document.createElement('span'); sp.className = 'tg-fr-fade'; sp.style.animationDelay = '-' + Math.round(ahora - x.t) + 'ms';
+          sp.textContent = n.nodeValue.slice(a - ini, b - ini); frag.appendChild(sp); c = b;
+        });
+        if (c < fin) frag.appendChild(document.createTextNode(n.nodeValue.slice(c - ini)));
+        n.replaceWith(frag);
+      });
+    }
+    function renderConv(primera) {
+      const abajo = primera || (tt.scrollHeight - tt.scrollTop - tt.clientHeight < 40);
+      const pares = []; let cur = null;
+      document.querySelectorAll('#chat-history user-query, #chat-history model-response').forEach((n) => {
+        if (n.tagName === 'USER-QUERY') { cur = { q: n, r: null }; pares.push(cur); }
+        else if (!cur || cur.r) { cur = { q: null, r: n }; pares.push(cur); } else cur.r = n;
+      });
+      const ult = pares.slice(-5), frag = document.createDocumentFragment();
+      ult.forEach((pa) => {
+        const par = document.createElement('div'); par.className = 'tg-fr-par';
+        if (pa.q) { const q = document.createElement('div'); q.className = 'tg-fr-pq'; q.textContent = textoPregunta(pa.q); par.appendChild(q); }
+        if (pa.r) {
+          const r = document.createElement('div'), mc = pa.r.querySelector(SEL_CONTENIDO) || pa.r; r.className = 'tg-fr-pr';
+          try { copiarFormato(mc, r); } catch (e) { /* nada */ }
+          if (!r.firstChild) r.textContent = String(mc.innerText || '').trim();
+          if (esperando && !esperando.enviando && pa === ult[ult.length - 1] && document.querySelectorAll('model-response').length > esperando.n0) fundirNuevo(r);
+          par.appendChild(r);
+        }
+        frag.appendChild(par);
+      });
+      if (!ult.length) { const v = document.createElement('div'); v.textContent = 'Aún no hay conversación en este chat.'; frag.appendChild(v); }
+      tt.replaceChildren(frag);
+      if (abajo) tt.scrollTop = tt.scrollHeight;
+      barraScroll();
+    }
+    window.tgFlotMostrarConv = function () { // lo llama el botón «Preguntar a Gemini» del menú de tres puntitos del visor
+      if (!barra) crear();
+      ocultarTarjeta(() => {
+        modo = 'conv'; tq.textContent = 'Preguntar a Gemini'; esperando = esperando && !esperando.listo ? esperando : null;
+        aparecerTarjeta(); renderConv(true);
+      });
+    };
+    function tick() {
+      if (!raiz.classList.contains(CLASE)) { if (altoPrev !== 0) { altoPrev = 0; raiz.style.removeProperty('--tg-flot-alto'); } return; }
+      if (!barra) crear();
+      if (!tarjeta.classList.contains('tg-fr-off') && tarjeta.style.visibility !== 'hidden') { colocarTarjeta(); barraScroll(); }
+      if (!esperando || esperando.enviando || esperando.listo) return;
+      const lista = document.querySelectorAll('model-response');
+      if (lista.length > esperando.n0) { // llegó la respuesta nueva: se sigue leyendo hasta que Gemini termina
+        const r = lista[lista.length - 1], mc = r.querySelector(SEL_CONTENIDO) || r;
+        const txt = (mc.innerText || '').trim();
+        if (txt !== esperando.ult) { esperando.ult = txt; esperando.estable = performance.now(); if (txt) { if (modo === 'conv') renderConv(false); else pintarResp(mc, txt); } }
+        if (txt && !document.querySelector(SEL_DETENER) && performance.now() - esperando.estable > 1200) esperando.listo = true;
+      } else if (performance.now() - esperando.t > 180000) { esperando.listo = true; }
+    }
+    setInterval(tick, 350);
   })();
 
   // ============================================================================================
@@ -11704,6 +12035,7 @@ html:root model-response .response-container {
       // ---- título, «Editar» y tarjeta: siguen a la cara que está enfocada (la que se usaría al tocar el cubo) ----
       const chatId = idDeUrlCubo(location.pathname);
       const chat = chatId ? { id: chatId, nombre: tituloChatActual(chatId) } : null; // chat abierto al abrir el cubo (puede no haber)
+      let asig = null, hojaAsig = null; // asig: importación por caras { d, fuentes, i, pares } mientras se eligen las caras destino en el cubo real
       let caraTit = null, moverEt = null, hoja = null, volviendoA = null, nombreMover = ''; // moverEt: cara de origen mientras se elige con qué cara intercambiarla (hoja abierta)
       const UMBRAL_ENFOQUE = Math.cos(10 * Math.PI / 180); // |punto| de cuaterniones: la cara cuenta como enfocada si está a menos de ~20° de quedar de frente (el reposo inclinado, ~10°, sí)
       function caraEnfoque() { // null = posición intermedia (p. ej. la diagonal del inicio): no hay cara enfocada, no se guarda nada y el toque no hace nada
@@ -11902,6 +12234,14 @@ html:root model-response .response-container {
         if (iNav >= 0) sel.style.transform = 'translateX(calc(' + iNav * 100 + '% + ' + iNav * 4 + 'px))';
         const todas = leerCaras(); // el nombre de cada cara, debajo de su letra
         for (let i = 0; i < 6; i++) { const gi = todas[ETIQUETAS[i]], tx = gi ? (gi.t || 'Chat guardado') : '(Vacío)'; ponerNombreDoc(nombres[i], tx, gi && gi.d ? gi.d : null); }
+        if (asig) { // importación por caras: se pide dejar de frente la cara que se va a reemplazar
+          const sf = asig.fuentes[asig.i], rf = asig.d.caras[sf];
+          titulo.classList.remove('tgc-oculto'); editar.style.display = 'none';
+          tTxt.textContent = 'Mueve el cubo';
+          tSub.classList.add('tgc-largo'); tSub.style.display = ''; tSub.textContent = 'para reemplazar la cara con «' + ((rf && rf.t) || 'Chat guardado') + '» (cara ' + sf + ' del archivo · ' + (asig.i + 1) + ' de ' + asig.fuentes.length + ')';
+          tHint.style.display = ''; tHint.textContent = !et ? 'Deja una cara de frente para elegirla' : asig.pares.some((p) => p[1] === et) ? 'Esa cara ya está elegida · cara ' + et : 'Toca el cubo para reemplazar la cara ' + et;
+          return;
+        }
         if (moverEt) { // modo mover: el título pide girar el cubo y se confirma tocándolo
           titulo.classList.remove('tgc-oculto'); editar.style.display = 'none';
           tTxt.textContent = 'Mueve el cubo';
@@ -11989,6 +12329,51 @@ html:root model-response .response-container {
         intercambiarCaras(src, dst); sincronizarPeg(); actualizarTitulo(true); brillarTitulo();
         const n1 = '«' + ((gs && gs.t) || 'Chat guardado') + '»';
         avisoCubo(gd ? 'Se intercambiaron ' + n1 + ' (cara ' + src + ') y «' + (gd.t || 'Chat guardado') + '» (cara ' + dst + ')' : 'Se movió ' + n1 + ' de la cara ' + src + ' a la cara ' + dst);
+      }
+      // ---- IMPORTAR SOLO ALGUNAS CARAS: se eligen en la vista previa (en orden) y luego se toca en el cubo real la cara que reemplaza a cada una, en ese mismo orden ----
+      function cerrarAsig() { if (hojaAsig) { const h = hojaAsig; hojaAsig = null; h.classList.remove('tgc-hoja-on'); setTimeout(() => h.remove(), reduce ? 0 : 230); } if (asig) { asig = null; actualizarTitulo(true); } }
+      function iniciarAsignacion(d, fuentes) {
+        if (est.cerrando || !fuentes.length) return;
+        if (hoja) cerrarHoja();
+        cerrarTarjeta(); cerrarMenu();
+        asig = { d: d, fuentes: fuentes, i: 0, pares: [] };
+        const h = document.createElement('div'); h.className = 'tgc-hoja'; h.setAttribute('role', 'dialog'); h.setAttribute('aria-label', 'Importar caras');
+        const cajaC = document.createElement('div'); cajaC.className = 'tgc-hoja-caja';
+        const canc = document.createElement('button'); canc.type = 'button'; canc.className = 'tgc-hoja-cancel'; canc.textContent = 'Cancelar importación';
+        canc.addEventListener('click', () => { if (!est.cerrando) cerrarAsig(); });
+        cajaC.appendChild(canc); h.appendChild(cajaC); root.appendChild(h); hojaAsig = h;
+        requestAnimationFrame(() => requestAnimationFrame(() => { if (hojaAsig === h) h.classList.add('tgc-hoja-on'); }));
+        actualizarTitulo(true);
+      }
+      function confirmarAsignacion() { // tocar el cubo con la cara destino de frente
+        if (!asig || est.cerrando) return;
+        const dst = caraEnfoque();
+        if (!dst) { avisoCubo('Deja una cara de frente para elegirla'); return; }
+        if (asig.pares.some((p) => p[1] === dst)) { avisoCubo('Esa cara ya está elegida: elige otra'); return; }
+        pulsarCubo();
+        asig.pares.push([asig.fuentes[asig.i], dst]); asig.i++;
+        if (asig.i < asig.fuentes.length) { actualizarTitulo(true); return; }
+        const a = asig; cerrarAsig();
+        aplicarSeleccion(a.d, a.pares).catch((e) => { console.warn('[tg] no se pudo importar las caras:', e); avisoCubo('No se pudo importar las caras'); });
+      }
+      async function aplicarSeleccion(d, pares) { // reemplaza solo las caras elegidas (pares = [[cara del archivo, cara del cubo], ...]); el resto del cubo queda igual
+        if (hoja) cerrarHoja();
+        cerrarTarjeta();
+        const c0 = leerCaras(), o0 = c0._o || {}, viejos = {};
+        pares.forEach((p) => { [c0[p[1]], o0[p[1]]].forEach((h) => { (h && Array.isArray(h.s) ? h.s : []).forEach((sp) => { viejos[sp.i] = 1; }); }); });
+        const mapa = {};
+        for (const p of pares) { const r = d.caras[p[0]]; for (const sp of ((r && r.s) || [])) { if (mapa[sp.i] || !d.pegatinas[sp.i]) continue; const nid = idPegNuevo(); try { await bdGuardar('peg-' + nid, d.pegatinas[sp.i].blob); mapa[sp.i] = nid; } catch (e) { /* esa imagen no se pudo guardar */ } } }
+        const remap = (l) => (l || []).filter((sp) => mapa[sp.i]).map((sp) => ({ i: mapa[sp.i], x: sp.x, y: sp.y, w: sp.w, r: sp.r }));
+        const nuevas = Object.assign({}, c0), huer = Object.assign({}, o0); let nPeg = 0;
+        pares.forEach((p) => {
+          const r = d.caras[p[0]], n = { u: r.u, t: r.t, f: r.f }, l = remap(r.s); if (r.d) n.d = r.d; if (l.length) { n.s = l; nPeg += l.length; }
+          nuevas[p[1]] = n; delete huer[p[1]];
+        });
+        delete nuevas._o; if (Object.keys(huer).length) nuevas._o = huer;
+        guardarCaras(nuevas);
+        Object.keys(viejos).forEach((id) => { bdBorrar('peg-' + id).catch(() => { /* ya no estaba */ }); if (pegUrls[id]) { try { URL.revokeObjectURL(pegUrls[id]); } catch (e) { /* nada */ } delete pegUrls[id]; } delete PEG_IMGS[id]; });
+        sincronizarPeg(); actualizarTitulo(true); brillarTitulo();
+        avisoCubo('Se reemplazaron ' + pares.length + (pares.length === 1 ? ' cara' : ' caras') + ' (' + pares.map((p) => p[0] + ' → ' + p[1]).join(', ') + ') y ' + nPeg + (nPeg === 1 ? ' pegatina' : ' pegatinas'));
       }
       opMover.addEventListener('click', () => { if (est.cerrando || dlg) return; abrirHoja(); });
       // ---- confirmación al eliminar: alerta estilo iOS (tarjeta con blur centrada, fondo difuminado y tintado con el color de la interfaz) ----
@@ -12092,8 +12477,9 @@ html:root model-response .response-container {
         const tt = document.createElement('div'); tt.className = 'tgc-dlg-t'; tt.id = 'tgc-dlg-t'; tt.textContent = '¿Reemplazar el cubo actual?';
         // vista previa 3D: mismas posiciones de caras que el cubo real
         const prev = document.createElement('div'); prev.className = 'tgc-prev'; const cubo = document.createElement('div'); cubo.className = 'tgc-prev-cubo';
+        const carasPrev = {};
         ETIQUETAS.forEach((et, i) => {
-          const f = document.createElement('div'); f.className = 'tgc-prev-f tgc-pf' + i;
+          const f = document.createElement('div'); f.className = 'tgc-prev-f tgc-pf' + i; f.dataset.et = et; carasPrev[et] = f;
           const r = d.caras[et], h = r || d.huerfanas[et];
           const l = document.createElement('div'); l.className = 'tgc-prev-l'; l.textContent = et;
           const n = document.createElement('div'); n.className = 'tgc-prev-n'; n.textContent = r ? (r.t || 'Chat guardado') : '(Vacío)';
@@ -12123,13 +12509,49 @@ html:root model-response .response-container {
         prev.addEventListener('pointerup', soltarP); prev.addEventListener('pointercancel', soltarP);
         const mm = document.createElement('div'); mm.className = 'tgc-dlg-m'; mm.id = 'tgc-dlg-m';
         mm.textContent = 'Este cubo tiene ' + nAcc + (nAcc === 1 ? ' acceso directo' : ' accesos directos') + ' y ' + nPeg + (nPeg === 1 ? ' pegatina' : ' pegatinas') + '. Gira la vista previa para verlo. Al reemplazar se borra todo lo que hay ahora en tu cubo.';
-        cuerpo.appendChild(tt); cuerpo.appendChild(prev); cuerpo.appendChild(mm); caja.appendChild(cuerpo);
+        const fila = document.createElement('div'); fila.style.cssText = 'display:none;justify-content:center;flex-wrap:wrap;gap:8px;margin:6px 0 2px;'; // letras de las caras con acceso (modo «Seleccionar caras»)
+        cuerpo.appendChild(tt); cuerpo.appendChild(prev); cuerpo.appendChild(fila); cuerpo.appendChild(mm); caja.appendChild(cuerpo);
         const botones = []; let aplicando = false;
         const boton = (texto, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tgc-dlg-b' + (cls ? ' ' + cls : ''); b.textContent = texto; b.addEventListener('click', () => { if (est.cerrando || aplicando) return; fn(); }); caja.appendChild(b); botones.push(b); return b; };
-        boton('Reemplazar cubo actual', 'tgc-dlg-peligro', async () => {
+        const btnRep = boton('Reemplazar cubo actual', 'tgc-dlg-peligro', async () => {
           aplicando = true; botones.forEach((b) => { b.disabled = true; });
           try { await aplicarImportacion(d); cerrarDialogo(); }
           catch (e) { console.warn('[tg] no se pudo importar el cubo:', e); aplicando = false; botones.forEach((b) => { b.disabled = false; }); avisoCubo('No se pudo importar el cubo'); }
+        });
+        // ---- «Seleccionar caras»: se tocan (en la vista previa o en las letras) las caras a importar, en el orden deseado; luego se elige en el cubo real qué cara reemplaza cada una ----
+        const sel = [], mmOrig = mm.textContent, ttOrig = tt.textContent; let modoSel = false, tapIni = null;
+        const chips = {};
+        ['A', 'B', '1', '2', '3', '4'].filter((et) => d.caras[et]).forEach((et) => {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = et;
+          b.style.cssText = 'min-width:44px;height:34px;padding:0 12px;border-radius:17px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit;font:700 15px system-ui,-apple-system,sans-serif;cursor:pointer;';
+          b.addEventListener('click', () => { if (modoSel) alternarSel(et); });
+          chips[et] = b; fila.appendChild(b);
+        });
+        const btnSel = boton('Seleccionar caras', '', () => entrarSel());
+        const btnCont = boton('Continuar', 'tgc-dlg-cancel', () => { if (!sel.length) return; const fuentes = sel.slice(); cerrarDialogo(); iniciarAsignacion(d, fuentes); });
+        const btnVolver = boton('Volver', '', () => salirSel());
+        btnCont.style.display = 'none'; btnVolver.style.display = 'none';
+        function pintarSel() {
+          Object.keys(chips).forEach((et) => { const n = sel.indexOf(et) + 1; chips[et].textContent = n ? et + ' · ' + n : et; chips[et].style.background = n ? 'rgba(77,163,255,.55)' : 'rgba(255,255,255,.1)'; });
+          Object.keys(carasPrev).forEach((et) => {
+            const f = carasPrev[et], n = sel.indexOf(et) + 1; let b = f.querySelector('.tgc-ord');
+            f.style.boxShadow = n ? 'inset 0 0 0 3px #4da3ff' : '';
+            if (!n) { if (b) b.remove(); return; }
+            if (!b) { b = document.createElement('div'); b.className = 'tgc-ord'; b.style.cssText = 'position:absolute;top:5px;right:5px;min-width:22px;height:22px;border-radius:11px;background:#4da3ff;color:#fff;font:700 13px/22px system-ui,sans-serif;text-align:center;'; f.appendChild(b); }
+            b.textContent = String(n);
+          });
+          btnCont.textContent = sel.length ? 'Continuar (' + sel.length + ')' : 'Continuar'; btnCont.disabled = !sel.length;
+          if (modoSel) mm.textContent = sel.length ? 'Orden: ' + sel.join(' → ') + '. Después tocarás en tu cubo la cara que reemplaza a cada una, en ese orden.' : 'Toca las caras del cubo (o sus letras) en el orden en que quieras importarlas. Solo esas caras reemplazarán las de tu cubo.';
+        }
+        function alternarSel(et) { if (!modoSel || !d.caras[et]) return; const i = sel.indexOf(et); if (i >= 0) sel.splice(i, 1); else sel.push(et); pintarSel(); }
+        function entrarSel() { modoSel = true; tt.textContent = 'Elige las caras a importar'; fila.style.display = 'flex'; btnRep.style.display = 'none'; btnSel.style.display = 'none'; btnCont.style.display = ''; btnVolver.style.display = ''; pintarSel(); }
+        function salirSel() { modoSel = false; sel.length = 0; pintarSel(); tt.textContent = ttOrig; mm.textContent = mmOrig; fila.style.display = 'none'; btnRep.style.display = ''; btnSel.style.display = ''; btnCont.style.display = 'none'; btnVolver.style.display = 'none'; }
+        prev.addEventListener('pointerdown', (e) => { tapIni = { x: e.clientX, y: e.clientY }; });
+        prev.addEventListener('pointerup', (e) => { // un toque (sin arrastrar) sobre una cara de la vista previa la marca o desmarca
+          const t0 = tapIni; tapIni = null;
+          if (!modoSel || !t0 || Math.hypot(e.clientX - t0.x, e.clientY - t0.y) > 6) return;
+          const el = document.elementFromPoint(e.clientX, e.clientY), f = el && el.closest ? el.closest('.tgc-prev-f') : null;
+          if (f && f.dataset.et) alternarSel(f.dataset.et);
         });
         const cancelar = boton('Cancelar', 'tgc-dlg-cancel', cerrarDialogo);
         fondoD.appendChild(caja); root.appendChild(fondoD); dlg = fondoD;
@@ -12163,7 +12585,7 @@ html:root model-response .response-container {
 
       function cerrar() {
         if (est.cerrando) return;
-        est.cerrando = true; docPend = null;
+        est.cerrando = true; docPend = null; asig = null;
         if (anim) { cancelAnimationFrame(anim); anim = null; }
         limpiarTilt();
         document.removeEventListener('keydown', alTeclear, true);
@@ -12266,6 +12688,7 @@ html:root model-response .response-container {
         const fueLargo = largoHecho; largoHecho = false;
         stage.classList.remove('tgc-drag', 'tgc-pressed');
         if (!moviendo) {
+          if (asig) { if (!cancelado && sobreCubo && !fueLargo) confirmarAsignacion(); return; } // importación por caras: tocar el cubo asigna la cara de frente
           if (moverEt) { if (!cancelado && sobreCubo && !fueLargo) confirmarMover(); return; } // eligiendo cara: tocar el cubo confirma el intercambio con la cara de frente
           if (fueLargo) return; // el editor ya se abrió al mantener: soltar no hace nada más // fue un toque: no se mueve nada. Solo cuenta si hay una cara enfocada (si aún gira, la cara hacia la que va); en diagonal no hace nada
           if (!cancelado && sobreCubo && !cerroTarjeta) {
@@ -12296,6 +12719,7 @@ html:root model-response .response-container {
         if (est.cerrando) return;
         if (document.getElementById('tg-personalizar-backdrop')) return; // con Personalizar abierto, el teclado es del panel (Esc, flechas de los controles…)
         if (dlg) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarDialogo(); } else if (/^Arrow/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } return; } // con el diálogo abierto, Esc lo cancela y el cubo no se mueve
+        if (asig && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarAsig(); return; }
         if (hoja && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelarMover(); return; } // con la hoja de mover abierta, Esc la cancela (las flechas siguen girando el cubo)
         if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (tarjetaAbierta() || menuAbierto()) { cerrarTarjeta(); cerrarMenu(); } else cerrar(); return; }
         const mapa = { ArrowLeft: [0, 1, 0, -H], ArrowRight: [0, 1, 0, H], ArrowUp: [1, 0, 0, -H], ArrowDown: [1, 0, 0, H] }, m = mapa[e.key];
