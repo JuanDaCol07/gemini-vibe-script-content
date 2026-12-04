@@ -24,7 +24,8 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 77; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 92; // Reiniciar a cero si yo cambio TG_KERNEL 
+
 
 
   // ============================================================================================
@@ -41,6 +42,12 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Visor de TXT: el zoom de los botones tiene transición y se puede controlar con dos dedos.
+• Visor de TXT: 95% de ancho en vista angosta y zoom real (amplía la hoja entera).
+• Visor de TXT: la hoja abre al 80% de ancho con 135px de margen arriba.
+• Visor de TXT: hoja con formato fijo, adaptada a vertical, y los botones de zoom cambian su ancho sin agrandar la letra.
+• Visor de documentos: los archivos sin vista previa ya no muestran ese bloque.
+• Visor de documentos: carrusel propio con los archivos del mensaje desde el que abriste (sustituye las flechas de Google).
 • Preguntar a Gemini: nueva posición y tamaño iniciales; al aparecer el teclado el menú sube por abajo lo justo (se detecta el teclado real, ya no el foco de la caja) y todo con transición.
 • Preguntar a Gemini (móvil): al ocultar el teclado el menú vuelve a su lugar sin necesidad de salir de la caja.
 • Visor de documentos: se oculta el aviso «Sin vista previa disponible».
@@ -514,7 +521,7 @@ html.tg-doc-controles-ocultos :is(top-bar-actions, .side-nav-menu-button, chat-a
    EXCEPTO botones, cápsulas (título, acciones, página/zoom) y las páginas del documento.
    Solo background-color: así no se pierde el ícono PDF (background-image) ni el degradado ::before/::after */
 html.tg-panel-seguro immersive-panel .drive-viewer,
-html.tg-panel-seguro immersive-panel .drive-viewer div:not(:is(.drive-viewer-button, [role="button"], .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel, .drive-viewer-toolchest, .drive-viewer-paginated-page, .drive-viewer-button *, [role="button"] *, .drive-viewer-toolstrip-metadata *, .drive-viewer-toolstrip-rgt-panel *, .drive-viewer-toolchest *, .drive-viewer-paginated-page *)) {
+html.tg-panel-seguro immersive-panel .drive-viewer div:not(:is(.drive-viewer-button, [role="button"], .drive-viewer-toolstrip-metadata, .drive-viewer-toolstrip-rgt-panel, .drive-viewer-toolchest, .drive-viewer-paginated-page, .tg-txt-hoja, .drive-viewer-button *, [role="button"] *, .drive-viewer-toolstrip-metadata *, .drive-viewer-toolstrip-rgt-panel *, .drive-viewer-toolchest *, .drive-viewer-paginated-page *, .tg-txt-hoja *)) {
   background-color: transparent !important;
 }
 
@@ -586,7 +593,8 @@ html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-vie
       PERMITIDOS.push(
         'bard-sidenav', 'mat-sidenav', '.mat-drawer.mat-sidenav', 'side-navigation-content', '.sidenav-with-history-container', '[data-tg-capa]',
         '[data-tg-menu-capa="blur"]', '.desktop-settings-menu:not([data-tg-menu-capa])',
-        '.drive-viewer-paginated-page' // hojas del documento: conservan el blur en Media solo en PC (en móvil pesa)
+        '.drive-viewer-paginated-page', // hojas del documento: conservan el blur en Media solo en PC (en móvil pesa)
+        '.tg-txt-hoja'
       );
     }
     const PERMITIDOS_SEL = PERMITIDOS.join(', ');
@@ -8216,9 +8224,6 @@ html:root model-response .response-container {
     if (visibles.length || document.querySelector('[data-tg-creando-caja]')) puntosSinVerDesde = 0;
     else if (!puntosSinVerDesde) puntosSinVerDesde = performance.now();
     else if (performance.now() - puntosSinVerDesde > 3000) puntosInicio = 0;
-    document.querySelectorAll('[data-tg-burbuja]').forEach((el) => { if (!envolturas.has(el)) { el.removeAttribute('data-tg-burbuja'); el.style.removeProperty('translate'); } });
-    envolturas.forEach((el) => { if (!el.hasAttribute('data-tg-burbuja')) el.setAttribute('data-tg-burbuja', ''); });
-    // alineación a la izquierda: se mide dónde quedó y se corrige el desfase (cualquier margen/relleno heredado de Gemini)
     const histo = document.querySelector('#chat-history');
     if (histo && performance.now() - ultimaAlineacion > 500) {
       ultimaAlineacion = performance.now();
@@ -9522,7 +9527,7 @@ html:root model-response .response-container {
       html.tg-panel-seguro:not(.tg-blur-baja):not(.tg-blur-media) immersive-panel learning-immersive-panel,
       html.tg-panel-seguro:not(.tg-blur-baja):not(.tg-blur-media) immersive-panel .outer-container { background-color: transparent !important; }
       /* fondos que Gemini pone en capas internas (los detecta ajustar()): también transparentes; el blur va en UNA sola capa que cubre el panel */
-      html.tg-panel-seguro:not(.tg-blur-baja):not(.tg-blur-media) [data-tg-panel-fondo] { background: transparent !important; }
+      html.tg-panel-seguro:not(.tg-blur-baja):not(.tg-blur-media) [data-tg-panel-fondo]:not(.drive-viewer-text-content, .drive-viewer-text-page, .tg-txt-hoja) { background: transparent !important; }
       /* el blur (12px + brightness 0.85) va en una capa APARTE (::before) y no en el propio panel: un backdrop-filter en el panel impide que los botones de dentro difuminen el fondo */
       html.tg-panel-seguro:not(.tg-blur-baja):not(.tg-blur-media) [data-tg-panel-blur] { isolation: isolate !important; }
       html.tg-panel-seguro:not(.tg-blur-baja):not(.tg-blur-media) [data-tg-panel-blur]::before {
@@ -9709,7 +9714,7 @@ html:root model-response .response-container {
       html.tg-panel-seguro.tg-panel-seguro immersive-panel .scroll-container { padding-bottom: 84px !important; box-sizing: border-box !important; }
       /* ===== BAJA y MEDIA: fondo del menú negro semitransparente 0.5, SIN blur ===== */
       html.tg-panel-seguro:is(.tg-blur-baja, .tg-blur-media) chat-window.immersives-mode, html.tg-panel-seguro:is(.tg-blur-baja, .tg-blur-media) chat-window.lm-canvas-styling { background: transparent !important; background-color: transparent !important; }
-      html.tg-panel-seguro.tg-panel-seguro:is(.tg-blur-baja, .tg-blur-media) :is(learning-immersive-panel, .outer-container, [data-tg-panel-fondo]) { background: transparent !important; background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+      html.tg-panel-seguro.tg-panel-seguro:is(.tg-blur-baja, .tg-blur-media) :is(learning-immersive-panel, .outer-container, [data-tg-panel-fondo]:not(.drive-viewer-text-content, .drive-viewer-text-page, .tg-txt-hoja)) { background: transparent !important; background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
       html.tg-panel-seguro.tg-panel-seguro:is(.tg-blur-baja, .tg-blur-media) immersive-panel { background: transparent !important; background-color: transparent !important; isolation: isolate !important; }
       html.tg-panel-seguro.tg-panel-seguro:is(.tg-blur-baja, .tg-blur-media) immersive-panel::before {
         content: '' !important; position: fixed !important; inset: 0 0 0 var(--tg-panel-l, 0px) !important; z-index: -1 !important; pointer-events: none !important;
@@ -9818,19 +9823,19 @@ html:root model-response .response-container {
       /* interfaz ancha (no vertical): controles superiores un poco más arriba y menos margen arriba del documento */
       @media not all and (orientation: portrait) and (max-width: 700px) {
         html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip-inner { margin-top: calc(var(--tg-visor-top, 44px) + 4px) !important; }
-        html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable { padding-top: calc(var(--tg-visor-top, 44px) + 62px) !important; }
+        html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-paginated-scrollable, .drive-viewer-text-scrollable) { padding-top: calc(var(--tg-visor-top, 44px) + 62px) !important; }
       }
       /* documento en vertical: ocupa todo el ancho (respeta el zoom) con más margen alrededor */
       @media (orientation: portrait) and (max-width: 700px) {
-        html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-pages { margin-bottom: 110px !important; }
-        html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable { padding-top: calc(var(--tg-visor-top, 44px) + 104px) !important; }
+        html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-paginated-pages, .drive-viewer-text-panel) { margin-bottom: 110px !important; }
+        html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-paginated-scrollable, .drive-viewer-text-scrollable) { padding-top: calc(var(--tg-visor-top, 44px) + 104px) !important; }
       }
       /* el documento sube hasta arriba del todo (pasa por debajo de la barra); el relleno de arriba lo deja empezar bajo la barra */
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated { align-items: stretch !important; }
-      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable { margin-top: 0 !important; height: 100% !important; padding-top: calc(var(--tg-visor-top, 44px) + 100px) !important; box-sizing: border-box !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-paginated-scrollable, .drive-viewer-text-scrollable) { top: 0 !important; margin-top: 0 !important; height: 100% !important; padding-top: calc(var(--tg-visor-top, 44px) + 100px) !important; box-sizing: border-box !important; }
       /* visor de documentos: página centrada, sin margen lateral al hacer zoom y sin esquinas redondeadas */
       html.tg-panel-seguro immersive-panel .drive-viewer,
-      html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-carousel-slide, .drive-viewer-paginated-page, .drive-viewer-paginated-page-img, .drive-viewer-paginated-scrollable) { border-radius: 0 !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-carousel-slide, .drive-viewer-paginated-page, .drive-viewer-paginated-page-img, .drive-viewer-paginated-scrollable, .drive-viewer-text-content, .drive-viewer-text-scrollable) { border-radius: 0 !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated { justify-content: safe center !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-scrollable {
   min-width: 0 !important;
@@ -9841,7 +9846,18 @@ html:root model-response .response-container {
   box-sizing: border-box !important;
   overflow: auto !important;
 }
-      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-paginated-pages { margin-left: auto !important; margin-right: auto !important; left: 0 !important; }
+      html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-text-scrollable {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  box-sizing: border-box !important;
+  overflow: auto !important;
+}
+      html.tg-panel-seguro immersive-panel .drive-viewer :is(.drive-viewer-paginated-pages, .drive-viewer-text-panel) { margin-left: auto !important; margin-right: auto !important; left: 0 !important; }
       /* barra del visor: iconos y nombre en blanco puro */
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip { color: #fff !important; }
       html.tg-panel-seguro immersive-panel .drive-viewer .drive-viewer-toolstrip :is(.drive-viewer-toolstrip-name, .drive-viewer-toolstrip-secondary-name) { color: #fff !important; opacity: 1 !important; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7) !important; }
@@ -13274,9 +13290,12 @@ right: 5px !important;
     html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro.tg-blur-media immersive-panel::before { background: transparent !important; }
     
     /* visor de documentos: se quita el aviso «Sin vista previa disponible» (con sus botones Descargar / Conectar más apps) */
-    immersive-panel .drive-viewer-carousel-slide:has(> .drive-viewer-msg-error),
     .drive-viewer-carousel-slide .drive-viewer-msg-error { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     .drive-viewer-carousel-slide .drive-viewer-msg-error * { visibility: hidden !important; }
+    /* archivo sin vista previa: se quita la diapositiva entera */
+    immersive-panel .drive-viewer-carousel-slide:has(> .drive-viewer-msg-error:not([style*="display: none"])):not(#_) { display: none !important; }
+    /* TXT vacío (visor de texto sin contenido): se esconde y deja pasar el toque/arrastre para poder moverse */
+    immersive-panel .drive-viewer-carousel-slide.drive-viewer-close-enabled:has(.drive-viewer-text-content:empty) { display: none !important; }
     `;
     (document.head || document.documentElement).appendChild(est);
 
@@ -13302,5 +13321,275 @@ right: 5px !important;
       }
     }
     setInterval(() => { if (!document.hidden && !pantallaBloqueada) ajustarPanel(); }, 300);
+  })();
+
+  // CARRUSEL PROPIO DE ARCHIVOS: sustituye las flechas de Drive. La lista son los archivos del mensaje del chat desde el que se abrió (izquierda = primeros, derecha = últimos).
+  (function () {
+    const SEL_CHIP = 'user-query .new-file-preview-file';
+    const SEL_CAJA = 'user-query-file-carousel, .query-file-carousel';
+    const limpio = (x) => String(x || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const nombreChip = (b) => limpio(b.getAttribute('aria-label') || (b.querySelector('.filename-label') || {}).textContent);
+    const chipsDe = (caja) => Array.from(caja.querySelectorAll('.new-file-preview-file'));
+    let sel = null;       // { caja, idConv, i, nombres }
+    let pendiente = null; // { nombre, hasta }: archivo pedido que aún se está abriendo
+    let ui = null;
+
+    const css = document.createElement('style');
+    css.textContent = `
+    immersive-panel .drive-viewer :is(.drive-viewer-prev-button, .drive-viewer-next-button):not(#_):not(#__) { display: none !important; }
+    .tg-car-btn { position: fixed; z-index: 990; width: 50px; height: 50px; margin-top: -25px; padding: 0; border: 0; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; background: rgba(18, 18, 20, 0.86); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); transition: opacity .25s ease, transform .15s ease, visibility .25s; -webkit-tap-highlight-color: transparent; }
+    .tg-car-btn svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .tg-car-btn:active { transform: scale(.92); }
+    .tg-car-btn:disabled { opacity: .35; cursor: default; transform: none; }
+    html.tg-doc-controles-ocultos .tg-car-btn { opacity: 0; visibility: hidden; pointer-events: none; }
+    `;
+    (document.head || document.documentElement).appendChild(css);
+
+    function elegir(chip) {
+      const caja = chip.closest(SEL_CAJA) || chip.closest('user-query');
+      if (!caja) return false;
+      const lista = chipsDe(caja), conv = chip.closest('.conversation-container');
+      sel = { caja: caja, idConv: conv ? conv.id : '', i: lista.indexOf(chip), nombres: lista.map(nombreChip) };
+      return true;
+    }
+    // Gemini puede volver a crear los mensajes: se recupera la lista por el id del bloque
+    function listaActual() {
+      if (!sel) return [];
+      if (!sel.caja.isConnected) {
+        const conv = sel.idConv && document.getElementById(sel.idConv);
+        const caja = conv && conv.querySelector(SEL_CAJA);
+        if (caja) sel.caja = caja;
+      }
+      return sel.caja.isConnected ? chipsDe(sel.caja) : [];
+    }
+    function visorAbierto() {
+      return Array.from(document.querySelectorAll('immersive-panel .drive-viewer')).reverse().find((v) => v.getBoundingClientRect().width > 0) || null;
+    }
+    function nombreVisor(v) {
+      const el = Array.from(v.querySelectorAll('.drive-viewer-toolstrip-name')).find((e) => limpio(e.textContent));
+      return el ? limpio(el.textContent) : '';
+    }
+    function sincronizar(v) {
+      const n = nombreVisor(v);
+      if (pendiente) {
+        if (n === pendiente.nombre || performance.now() > pendiente.hasta) pendiente = null;
+        else return;
+      }
+      if (!n) return;
+      const lista = listaActual();
+      if (lista.length && sel.nombres[sel.i] === n) return;
+      const k = lista.length ? sel.nombres.indexOf(n) : -1;
+      if (k >= 0) { sel.i = k; return; }
+      const chip = Array.from(document.querySelectorAll(SEL_CHIP)).reverse().find((b) => nombreChip(b) === n);
+      if (chip) elegir(chip); else sel = null;
+    }
+    function pulsar(b) {
+      window.__tgAbriendoDocCubo = performance.now();
+      ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((ev) => b.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window })));
+      b.click();
+    }
+    function ir(paso) {
+      const lista = listaActual(); if (!lista.length) return;
+      const i = sel.i + paso; if (i < 0 || i >= lista.length) return;
+      sel.i = i;
+      sel.nombres = lista.map(nombreChip);
+      const nombre = sel.nombres[i];
+      const yo = pendiente = { nombre: nombre, hasta: performance.now() + 6000 };
+      pulsar(lista[i]);
+      pintar();
+      // si Gemini no cambia de documento con el panel abierto, se cierra y se vuelve a pulsar
+      setTimeout(() => {
+        const v = visorAbierto();
+        if (pendiente !== yo || (v && nombreVisor(v) === nombre)) return;
+        const x = v && v.querySelector('.drive-viewer-close-button');
+        if (x) x.click();
+        setTimeout(() => { const l = listaActual(); if (pendiente === yo && l[i]) pulsar(l[i]); }, 450);
+      }, 1800);
+    }
+    function crear() {
+      const hacer = (paso, texto, d) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'tg-car-btn'; b.setAttribute('aria-label', texto);
+        const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path');
+        s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', d); s.appendChild(p); b.appendChild(s);
+        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); ir(paso); });
+        document.body.appendChild(b);
+        return b;
+      };
+      ui = { ant: hacer(-1, 'Archivo anterior', 'M15 5l-7 7 7 7'), sig: hacer(1, 'Archivo siguiente', 'M9 5l7 7-7 7') };
+    }
+    function pintar() {
+      const v = visorAbierto();
+      if (v) sincronizar(v);
+      const total = sel ? sel.nombres.length : 0;
+      // mientras se cambia de archivo las flechas se mantienen aunque el visor se esté recargando
+      const ver = total > 1 && (v || pendiente) && !(typeof pantallaBloqueada !== 'undefined' && pantallaBloqueada);
+      if (!ui) { if (!ver) return; crear(); }
+      if (!ver) { ui.ant.style.display = ui.sig.style.display = 'none'; return; }
+      if (v) {
+        const r = v.getBoundingClientRect(), y = Math.round(r.top + r.height / 2) + 'px';
+        ui.ant.style.top = ui.sig.style.top = y;
+        ui.ant.style.left = Math.round(r.left + 16) + 'px';
+        ui.sig.style.left = Math.round(r.right - 66) + 'px';
+      }
+      ui.ant.style.display = ui.sig.style.display = 'flex';
+      ui.ant.disabled = sel.i <= 0;
+      ui.sig.disabled = sel.i >= total - 1;
+    }
+    // el archivo que se toca en el chat fija la lista y la posición
+    document.addEventListener('click', (e) => {
+      const chip = e.target instanceof Element && e.target.closest(SEL_CHIP);
+      if (chip && e.isTrusted) { pendiente = null; if (elegir(chip)) pendiente = { nombre: sel.nombres[sel.i], hasta: performance.now() + 6000 }; }
+    }, true);
+    // flechas del teclado: se usa este carrusel en lugar del de Drive
+    window.addEventListener('keydown', (e) => {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey) return;
+      const t = e.target;
+      if (t instanceof Element && t.closest('input, textarea:not([readonly]), [contenteditable="true"]')) return;
+      if (!visorAbierto() || !sel || sel.nombres.length < 2) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      ir(e.key === 'ArrowLeft' ? -1 : 1);
+    }, true);
+    setInterval(() => { if (!document.hidden) pintar(); }, 250);
+  })();
+
+  // VISOR DE TXT: hoja con formato fijo (80% de ancho; 95% en vista angosta) y botones de zoom propios que amplían la hoja entera.
+  (function () {
+    const CLAVE = 'tg-txt-zoom';
+    const MIN = 0.5, MAX = 3, BASE = 1, PASO = 0.25;
+    const ANGOSTA = '(max-width: 700px), (orientation: portrait) and (max-width: 959.98px)';
+    const acotar = (n) => Math.min(MAX, Math.max(MIN, n));
+    let nivel = BASE;
+    try { const g = parseFloat(localStorage.getItem(CLAVE)); if (g) nivel = acotar(g); } catch (e) { /* sin almacenamiento */ }
+
+    const HOJA = 'html immersive-panel .drive-viewer .drive-viewer-text-content:not(#_):not(#__)';
+    const css = document.createElement('style');
+    css.textContent = `
+    ${HOJA} { width: var(--tg-txt-px, 80%) !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box !important; margin: calc(135px / var(--tg-txt-z, 1)) auto !important; height: auto !important; text-align: left !important; font-size: 14px !important; left: auto !important; right: auto !important; transform: none !important; zoom: var(--tg-txt-z, 1) !important; flex: none !important; }
+    html immersive-panel .drive-viewer [data-tg-txt-caja]:not(#_):not(#__) { display: block !important; overflow: auto !important; touch-action: pan-x pan-y; }
+    ${HOJA} .drive-viewer-text-page { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; margin: 0 !important; font-size: 14px !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important; word-break: normal !important; }
+    @media (max-width: 700px), (orientation: portrait) and (max-width: 959.98px) {
+      ${HOJA} { width: var(--tg-txt-px, 95%) !important; margin-bottom: calc(96px / var(--tg-txt-z, 1)) !important; }
+      ${HOJA} .drive-viewer-text-page { padding: 18px 14px !important; }
+    }
+    html immersive-panel .drive-viewer[data-tg-txt] .drive-viewer-zoom-controls-v3 > [role="button"]:not(#_) { pointer-events: auto !important; opacity: 1 !important; cursor: pointer !important; }
+    html immersive-panel .drive-viewer[data-tg-txt] .drive-viewer-zoom-controls-v3 > [role="button"][data-tg-tope]:not(#_) { opacity: .35 !important; cursor: default !important; }
+    `;
+    (document.head || document.documentElement).appendChild(css);
+
+    // el ancho va en px (la proporción del visor) para que el zoom amplíe hoja, letra y saltos de línea por igual
+    function medir(h) {
+      const caja = h.parentElement; if (!caja || !caja.clientWidth) return;
+      if (!caja.hasAttribute('data-tg-txt-caja')) caja.setAttribute('data-tg-txt-caja', '');
+      const px = Math.round(caja.clientWidth * (window.matchMedia(ANGOSTA).matches ? 0.95 : 0.8)) + 'px';
+      if (h.style.getPropertyValue('--tg-txt-px') !== px) h.style.setProperty('--tg-txt-px', px);
+      if (h.style.getPropertyValue('--tg-txt-z') !== String(nivel)) h.style.setProperty('--tg-txt-z', String(nivel));
+    }
+    const esTxt = (v) => Array.from(v.querySelectorAll('.drive-viewer-text-content')).some((e) => e.getBoundingClientRect().width > 0);
+    function marcar() {
+      document.querySelectorAll('immersive-panel .drive-viewer').forEach((v) => {
+        const si = esTxt(v);
+        if (v.hasAttribute('data-tg-txt') !== si) v.toggleAttribute('data-tg-txt', si);
+        if (!si) return;
+        v.querySelectorAll('.drive-viewer-text-content').forEach(medir);
+        v.querySelectorAll('.drive-viewer-zoom-controls-v3 > [role="button"]').forEach((b) => {
+          const tope = b.matches('.drive-viewer-zoom-in-button') ? nivel >= MAX : b.matches('.drive-viewer-zoom-out-button') ? nivel <= MIN : nivel === BASE;
+          if (b.hasAttribute('data-tg-tope') !== tope) b.toggleAttribute('data-tg-tope', tope);
+        });
+      });
+    }
+    const hojaDe = (v) => Array.from(v.querySelectorAll('.drive-viewer-text-content')).find((e) => e.getBoundingClientRect().width > 0);
+    function guardar() { try { localStorage.setItem(CLAVE, String(nivel)); } catch (e) { /* sin almacenamiento */ } }
+    function scrollerY(h) {
+      for (let p = h.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+      }
+      return document.scrollingElement;
+    }
+    // punto de la hoja (en fracción) que está bajo la posición x,y de la pantalla
+    function ancla(h, x, y) {
+      const r = h.getBoundingClientRect();
+      return { h: h, fx: (x - r.left) / (r.width || 1), fy: (y - r.top) / (r.height || 1) };
+    }
+    // aplica el nivel y desplaza para que el punto anclado quede en x,y
+    function poner(n, a, x, y) {
+      nivel = acotar(n);
+      marcar();
+      if (!a || !a.h.isConnected) return;
+      const r = a.h.getBoundingClientRect(), cx = a.h.parentElement, cy = scrollerY(a.h);
+      if (cx) cx.scrollLeft += r.left + a.fx * r.width - x;
+      if (cy) cy.scrollTop += r.top + a.fy * r.height - y;
+    }
+    let anim = 0, meta = null;
+    function cambiar(destino, v) {
+      cancelAnimationFrame(anim);
+      destino = meta = acotar(destino);
+      const h = v && hojaDe(v); let a = null, x = 0, y = 0;
+      if (h) {
+        const c = h.parentElement.getBoundingClientRect();
+        x = c.left + c.width / 2; y = (Math.max(c.top, 0) + Math.min(c.bottom, window.innerHeight)) / 2;
+        a = ancla(h, x, y);
+      }
+      const desde = nivel, ini = performance.now();
+      const paso = () => {
+        const t = Math.min(1, (performance.now() - ini) / 320), k = 1 - Math.pow(1 - t, 3);
+        poner(desde + (destino - desde) * k, a, x, y);
+        if (t < 1) anim = requestAnimationFrame(paso); else { meta = null; guardar(); }
+      };
+      anim = requestAnimationFrame(paso);
+    }
+    // DOS DEDOS sobre la hoja: pellizco
+    let pz = null;
+    const distancia = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const centro = (t) => ({ x: (t[0].clientX + t[1].clientX) / 2, y: (t[0].clientY + t[1].clientY) / 2 });
+    function visorTxt(e) {
+      const v = e.target instanceof Element && e.target.closest('immersive-panel .drive-viewer');
+      return v && esTxt(v) ? v : null;
+    }
+    const frenar = (e) => { if (e.cancelable) e.preventDefault(); e.stopImmediatePropagation(); };
+    window.addEventListener('touchstart', (e) => {
+      const v = e.touches.length === 2 && visorTxt(e); if (!v) return;
+      cancelAnimationFrame(anim); meta = null;
+      const c = centro(e.touches);
+      pz = { d: distancia(e.touches) || 1, n: nivel, a: ancla(hojaDe(v), c.x, c.y) };
+      frenar(e);
+    }, { capture: true, passive: false });
+    window.addEventListener('touchmove', (e) => {
+      if (!pz || e.touches.length < 2) return;
+      frenar(e);
+      const c = centro(e.touches);
+      poner(pz.n * distancia(e.touches) / pz.d, pz.a, c.x, c.y);
+    }, { capture: true, passive: false });
+    const soltar = (e) => { if (pz && e.touches.length < 2) { pz = null; guardar(); } };
+    window.addEventListener('touchend', soltar, true);
+    window.addEventListener('touchcancel', soltar, true);
+    // pellizco en panel táctil de PC (llega como Ctrl + rueda)
+    let tGuardar = 0;
+    window.addEventListener('wheel', (e) => {
+      const v = e.ctrlKey && visorTxt(e); if (!v) return;
+      frenar(e);
+      cancelAnimationFrame(anim); meta = null;
+      const d = Math.max(-50, Math.min(50, e.deltaY));
+      poner(nivel * Math.exp(-d * 0.004), ancla(hojaDe(v), e.clientX, e.clientY), e.clientX, e.clientY);
+      clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 300);
+    }, { capture: true, passive: false });
+    // se interceptan antes que Drive, para que no agrande la letra
+    function interceptar(e) {
+      const b = e.target instanceof Element && e.target.closest('immersive-panel .drive-viewer-zoom-controls-v3 > [role="button"]');
+      if (!b) return;
+      const v = b.closest('.drive-viewer');
+      if (!v || !esTxt(v)) return;
+      const tecla = e.type.indexOf('key') === 0;
+      if (tecla && e.key !== 'Enter' && e.key !== ' ') return;
+      e.stopImmediatePropagation();
+      if (tecla) e.preventDefault();
+      if (e.type !== 'click' && e.type !== 'keydown') return;
+      if (b.matches('.drive-viewer-zoom-in-button')) cambiar((meta || nivel) + PASO, v);
+      else if (b.matches('.drive-viewer-zoom-out-button')) cambiar((meta || nivel) - PASO, v);
+      else cambiar(BASE, v);
+    }
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup'].forEach((t) => window.addEventListener(t, interceptar, { capture: true, passive: false }));
+    window.addEventListener('resize', marcar);
+    setInterval(() => { if (!document.hidden) marcar(); }, 300);
   })();
 })();
