@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 94; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 97; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -42,6 +42,8 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Visor de PDF: las flechas se acomodan por fuera de la barra con contador de páginas.
+• Visor de documentos: las flechas ahora van abajo, a los lados de la barra de zoom, con su mismo tamaño y desenfoque.
 • Visor de documentos: se quita el deslizamiento con el dedo para cambiar de archivo (el nuestro y el de Google).
 • Visor de documentos: las flechas se ocultan junto con las herramientas.
 • Visor de TXT: el zoom de los botones tiene transición y se puede controlar con dos dedos.
@@ -13339,10 +13341,13 @@ right: 5px !important;
     const css = document.createElement('style');
     css.textContent = `
     immersive-panel .drive-viewer :is(.drive-viewer-prev-button, .drive-viewer-next-button):not(#_):not(#__) { display: none !important; }
-    .tg-car-btn { position: fixed; z-index: 990; width: 50px; height: 50px; margin-top: -25px; padding: 0; border: 0; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; background: rgba(18, 18, 20, 0.86); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35); transition: opacity .25s ease, transform .15s ease, visibility .25s; -webkit-tap-highlight-color: transparent; }
+    .tg-car-btn { position: fixed; z-index: 990; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; background: rgba(70, 70, 74, 0.45); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); transition: opacity .25s ease, transform .15s ease, visibility .25s; -webkit-tap-highlight-color: transparent; }
+    @layer tg-blur { html.tg-blur-media .tg-car-btn.tg-car-btn:not(#_):not(#__) { -webkit-backdrop-filter: blur(18px) saturate(1.4) !important; backdrop-filter: blur(18px) saturate(1.4) !important; } }
+    html.tg-blur-baja .tg-car-btn:not(#_) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(32, 32, 35, 0.95) !important; }
     .tg-car-btn svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .tg-car-btn:active { transform: scale(.92); }
-    .tg-car-btn:disabled { opacity: .35; cursor: default; transform: none; }
+    .tg-car-btn:disabled svg { opacity: .35; }
+    .tg-car-btn:disabled { cursor: default; transform: none; }
     html.tg-doc-controles-ocultos .tg-car-btn, .tg-car-btn.tg-car-oculto { opacity: 0; visibility: hidden; pointer-events: none; }
     `;
     (document.head || document.documentElement).appendChild(css);
@@ -13428,16 +13433,40 @@ right: 5px !important;
       const ver = total > 1 && (v || pendiente) && !(typeof pantallaBloqueada !== 'undefined' && pantallaBloqueada);
       if (!ui) { if (!ver) return; crear(); }
       if (!ver) { ui.ant.style.display = ui.sig.style.display = 'none'; return; }
-      if (v) {
-        const r = v.getBoundingClientRect(), y = Math.round(r.top + r.height / 2) + 'px';
-        ui.ant.style.top = ui.sig.style.top = y;
-        ui.ant.style.left = Math.round(r.left + 16) + 'px';
-        ui.sig.style.left = Math.round(r.right - 66) + 'px';
-      }
+      if (v) colocar(v);
       ui.ant.style.display = ui.sig.style.display = 'flex';
       sincronizarControles(v);
       ui.ant.disabled = sel.i <= 0;
       ui.sig.disabled = sel.i >= total - 1;
+    }
+    // abajo, a los lados de la barra de zoom: mismo alto, mismo fondo y mismo desenfoque que ella
+    function colocar(v) {
+      const r = v.getBoundingClientRect();
+      const zc = v.querySelector('.drive-viewer-zoom-controls-v3');
+      let b = zc && zc.getBoundingClientRect();
+      const pg = v.querySelector('.drive-viewer-page-count-v3'), p = pg && pg.getBoundingClientRect();
+      if (b && b.width > 40 && p && p.width > 10) { // PDF: la barra incluye el contador de páginas; se mide completa
+        let l = Math.min(b.left, p.left), d = Math.max(b.right, p.right);
+        const caja = zc.parentElement.getBoundingClientRect(); // la barra que envuelve ambos, si está ajustada a ellos
+        if (caja.left <= l && caja.right >= d && caja.width <= d - l + 64) { l = caja.left; d = caja.right; }
+        else if (p.left < b.left) l -= 0; // el borde de la barra sobresale ~8px del contador: así el hueco queda igual a los dos lados
+        b = { left: l, right: d, top: b.top, width: d - l, height: b.height };
+      }
+      let tam = 56, izq, der, y;
+      if (b && b.width > 40 && b.height > 24) {
+        tam = Math.round(Math.min(64, Math.max(44, b.height)));
+        const hueco = Math.max(6, Math.min(12, (r.width - b.width - tam * 2) / 4));
+        izq = b.left - hueco - tam; der = b.right + hueco; y = b.top + (b.height - tam) / 2;
+        if (izq < r.left + 4 || der + tam > r.right - 4) { // no caben a los lados: quedan justo encima de los extremos de la barra
+          izq = b.left; der = b.right - tam; y = b.top - tam - 8;
+        }
+        const fondo = [zc, zc.parentElement].map((e) => getComputedStyle(e)).find((c) => !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor));
+        [ui.ant, ui.sig].forEach((x) => { x.style.backgroundColor = fondo ? fondo.backgroundColor : ''; if (fondo && fondo.boxShadow !== 'none') x.style.boxShadow = fondo.boxShadow; });
+      } else { // sin barra de zoom (archivo sin vista previa): centradas abajo
+        const c = r.left + r.width / 2; izq = c - tam - 8; der = c + 8; y = r.bottom - tam - 28;
+      }
+      izq = Math.max(r.left + 4, izq); der = Math.min(r.right - tam - 4, der);
+      [[ui.ant, izq], [ui.sig, der]].forEach((p) => { p[0].style.left = Math.round(p[1]) + 'px'; p[0].style.top = Math.round(y) + 'px'; p[0].style.width = p[0].style.height = tam + 'px'; });
     }
     // las flechas aparecen y desaparecen junto con las herramientas del documento (zoom o barra de arriba)
     function sincronizarControles(v) {
