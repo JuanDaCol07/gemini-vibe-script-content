@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 98; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 102; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -10248,7 +10248,7 @@ html:root model-response .response-container {
       const cab = document.createElement('div'); cab.className = 'tg-fr-cab';
       tq = document.createElement('span'); tq.className = 'tg-fr-q';
       const x = document.createElement('button'); x.type = 'button'; x.className = 'tg-fr-x'; x.setAttribute('aria-label', 'Cerrar'); x.textContent = '×';
-      x.addEventListener('click', () => { esperando = null; ocultarTarjeta(); });
+      x.addEventListener('click', () => { esperando = null; raiz.classList.remove('tg-doc-controles-ocultos'); ocultarTarjeta(); }); // al cerrar con la X vuelven todos los controles y la interfaz
       cab.appendChild(tq); cab.appendChild(x);
       tt = document.createElement('div'); tt.className = 'tg-fr-txt';
       sb = document.createElement('div'); sb.className = 'tg-fr-sb'; // indicador de scroll a la derecha
@@ -13341,7 +13341,7 @@ right: 5px !important;
     const css = document.createElement('style');
     css.textContent = `
     immersive-panel .drive-viewer :is(.drive-viewer-prev-button, .drive-viewer-next-button):not(#_):not(#__) { display: none !important; }
-    .tg-car-btn { position: fixed; z-index: 990; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; background: rgba(70, 70, 74, 0.45); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); transition: opacity .25s ease, transform .15s ease, visibility .25s; -webkit-tap-highlight-color: transparent; }
+    .tg-car-btn { position: fixed; z-index: 990; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; background: rgba(70, 70, 74, 0.45); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); transition: opacity .25s ease, transform .15s ease, visibility .25s, left .3s cubic-bezier(.2,.8,.2,1), top .3s cubic-bezier(.2,.8,.2,1), width .3s cubic-bezier(.2,.8,.2,1), height .3s cubic-bezier(.2,.8,.2,1); -webkit-tap-highlight-color: transparent; }
     @layer tg-blur { html.tg-blur-media .tg-car-btn.tg-car-btn:not(#_):not(#__) { -webkit-backdrop-filter: blur(18px) saturate(1.4) !important; backdrop-filter: blur(18px) saturate(1.4) !important; } }
     html.tg-blur-baja .tg-car-btn:not(#_) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: rgba(32, 32, 35, 0.95) !important; }
     .tg-car-btn svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -13370,7 +13370,9 @@ right: 5px !important;
       return sel.caja.isConnected ? chipsDe(sel.caja) : [];
     }
     function visorAbierto() {
-      return Array.from(document.querySelectorAll('immersive-panel .drive-viewer')).reverse().find((v) => v.getBoundingClientRect().width > 0) || null;
+      const todos = Array.from(document.querySelectorAll('immersive-panel .drive-viewer')).reverse();
+      // si Drive esconde el visor un momento (modo inactivo), se sigue usando el que existe: las flechas no se van solas
+      return todos.find((v) => v.getBoundingClientRect().width > 0) || todos[0] || null;
     }
     function nombreVisor(v) {
       const el = Array.from(v.querySelectorAll('.drive-viewer-toolstrip-name')).find((e) => limpio(e.textContent));
@@ -13388,7 +13390,7 @@ right: 5px !important;
       const k = lista.length ? sel.nombres.indexOf(n) : -1;
       if (k >= 0) { sel.i = k; return; }
       const chip = Array.from(document.querySelectorAll(SEL_CHIP)).reverse().find((b) => nombreChip(b) === n);
-      if (chip) elegir(chip); else sel = null;
+      if (chip) elegir(chip); // si no se encuentra, se queda la lista que ya había (antes se borraba y las flechas desaparecían)
     }
     function pulsar(b) {
       window.__tgAbriendoDocCubo = performance.now();
@@ -13433,7 +13435,7 @@ right: 5px !important;
       const ver = total > 1 && (v || pendiente) && !(typeof pantallaBloqueada !== 'undefined' && pantallaBloqueada);
       if (!ui) { if (!ver) return; crear(); }
       if (!ver) { ui.ant.style.display = ui.sig.style.display = 'none'; return; }
-      if (v) colocar(v);
+      if (v && v.getBoundingClientRect().width > 0) colocar(v); // visor escondido un momento: se quedan donde estaban
       ui.ant.style.display = ui.sig.style.display = 'flex';
       sincronizarControles(v);
       ui.ant.disabled = sel.i <= 0;
@@ -13469,14 +13471,18 @@ right: 5px !important;
         const c = r.left + r.width / 2; izq = c - tam - 8; der = c + 8; y = r.bottom - tam - 28;
       }
       izq = Math.max(r.left + 4, izq); der = Math.min(r.right - tam - 4, der);
+      // recién aparecidas: se colocan sin animación (la transición es solo para cuando cambia la pantalla o la barra)
+      const nuevo = ui.ant.style.display !== 'flex';
+      if (nuevo) [ui.ant, ui.sig].forEach((x) => { x.style.transition = 'none'; });
       [[ui.ant, izq], [ui.sig, der]].forEach((p) => { p[0].style.left = Math.round(p[1]) + 'px'; p[0].style.top = Math.round(y) + 'px'; p[0].style.width = p[0].style.height = tam + 'px'; });
+      if (nuevo) { void ui.ant.offsetWidth; [ui.ant, ui.sig].forEach((x) => { x.style.transition = ''; }); }
     }
     // las flechas aparecen y desaparecen junto con las herramientas del documento (zoom o barra de arriba)
     function sincronizarControles(v) {
       if (!ui || !v) return;
       const h = v.querySelector('.drive-viewer-toolchest') || v.querySelector('.drive-viewer-toolstrip');
-      let oculto = false;
-      if (h) { const c = getComputedStyle(h); oculto = c.visibility === 'hidden' || c.display === 'none' || parseFloat(h.style.opacity === '' ? c.opacity : c.opacity) < 0.05; }
+      void h; // ya no se copia el fundido automático de Drive: solo las esconde el toque del usuario (html.tg-doc-controles-ocultos, por CSS)
+      const oculto = false;
       ui.ant.classList.toggle('tg-car-oculto', oculto);
       ui.sig.classList.toggle('tg-car-oculto', oculto);
     }
@@ -13541,6 +13547,12 @@ right: 5px !important;
     @media (max-width: 700px), (orientation: portrait) and (max-width: 959.98px) {
       ${HOJA} { width: var(--tg-txt-px, 95%) !important; margin-bottom: calc(96px / var(--tg-txt-z, 1)) !important; }
       ${HOJA} .drive-viewer-text-page { padding: 18px 14px !important; }
+    }
+    /* una sola hoja blanca (Flutter le metía una caja translúcida con relleno detrás de la hoja): el papel es el contenedor y el texto va sin fondo propio */
+    ${HOJA} { padding: 0 !important; background: #fff !important; background-color: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 8px 22px rgba(0,0,0,.32), 0 2px 8px rgba(0,0,0,.18) !important; outline: 0 !important; }
+    ${HOJA} .drive-viewer-text-page { background: transparent !important; background-color: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border: 0 !important; color: #111 !important; padding: 40px 42px !important; }
+    @media (max-width: 700px), (orientation: portrait) and (max-width: 959.98px) {
+      ${HOJA} .drive-viewer-text-page { padding: 40px 28px !important; }
     }
     html immersive-panel .drive-viewer[data-tg-txt] .drive-viewer-zoom-controls-v3 > [role="button"]:not(#_) { pointer-events: auto !important; opacity: 1 !important; cursor: pointer !important; }
     html immersive-panel .drive-viewer[data-tg-txt] .drive-viewer-zoom-controls-v3 > [role="button"][data-tg-tope]:not(#_) { opacity: .35 !important; cursor: default !important; }
