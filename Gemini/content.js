@@ -10755,6 +10755,8 @@ html:root model-response .response-container {
     const MARGEN_MS = 6000, TOPE_MS = 30000; // vigilancia: hasta 6 s después de cargados los mensajes (30 s como máximo)
     const SEL_CERRAR = ['immersive-panel .drive-viewer-close-button', 'immersive-panel button[data-test-id="close-button"]', 'immersive-panel toolbar button[aria-label*="Cerrar"]', 'immersive-panel toolbar button[aria-label*="Close"]', 'immersive-panel button[aria-label*="Cerrar"]', 'immersive-panel button[aria-label*="Close"]'];
     const esChat = (p) => /\/(app|gem)\/[^/]*[0-9a-f]{8,}/i.test(p);
+    const norm = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const docCubo = () => { try { const w = window.tgDocCubo || JSON.parse(sessionStorage.getItem('tgDocCubo') || 'null'); return (w && w.n && Date.now() - w.t < 90000) ? w : null; } catch (e) { return null; } }; // documento abierto desde un acceso directo del cubo
     let ruta = '', habiaMensajes = false, guardia = null;
     document.addEventListener('pointerdown', (e) => { // si TÚ tocas algo que abre un documento, no se cierra
       if (e.isTrusted && guardia && e.target.closest && e.target.closest('immersive-entry-chip, [class*="entry-chip"], gem-attachment, [data-test-id*="file"], user-query-file-preview, immersive-panel')) guardia = null;
@@ -10773,7 +10775,14 @@ html:root model-response .response-container {
       if (!g.cargado && n > 0 && ahora - g.desde > 800) g.cargado = ahora;
       const panel = document.querySelector('immersive-panel');
       if (panel && panel.offsetWidth) {
+        if (!g.visto) g.vistoT = ahora;
         g.visto = true;
+        const dc = docCubo(); // si el documento que se ve es el que abrió el cubo, no se cierra
+        if (dc) {
+          const el = panel.querySelector('.drive-viewer-toolstrip-name'), nom = el ? norm(el.textContent) : '', nd = norm(dc.n);
+          if (nom && (nom === nd || nom.indexOf(nd) >= 0 || nd.indexOf(nom) >= 0)) { guardia = null; return; }
+          if (!nom && ahora - g.vistoT < 3000) return; // aún no se lee el nombre del documento
+        }
         if (ahora - g.intento > 500) {
           for (let k = 0; k < SEL_CERRAR.length; k++) {
             const el = document.querySelector(SEL_CERRAR[g.i++ % SEL_CERRAR.length]);
@@ -12226,7 +12235,9 @@ html:root model-response .response-container {
     }
     function usarCara(et) {
       const g = leerCaras()[et];
-      if (g && g.u) { const mismo = g.u === location.pathname + location.search; irAChat(g.u); if (g.d && g.d.n) abrirDocumento(g.d, g.u, mismo); return false; }        // la cara ya tiene acceso directo (si es un documento, también se abre)
+      if (g && g.u) { const mismo = g.u === location.pathname + location.search;
+      if (g.d && g.d.n) { const m = { n: g.d.n, t: Date.now() }; window.tgDocCubo = m; try { sessionStorage.setItem('tgDocCubo', JSON.stringify(m)); } catch (e) { /* nada */ } } // este documento lo abre el cubo: la vigilancia de inmersivos no lo cierra
+      irAChat(g.u); if (g.d && g.d.n) abrirDocumento(g.d, g.u, mismo); return false; }        // la cara ya tiene acceso directo (si es un documento, también se abre)
       return guardarEnCara(et);
     }
 
@@ -13985,6 +13996,19 @@ right: 5px !important;
     .tg-media-btn:active { transform: scale(.92); }
     .tg-media-vol { display: flex; align-items: center; gap: 8px; max-width: 160px; margin-left: 8px; flex: 1; }
     .tg-media-aviso { text-align: center; padding: 10px 6px; font-size: 15px; opacity: .95; }
+    .tg-media-descargar { display: block; margin: 8px auto 2px; padding: 11px 24px; border: 0; border-radius: 22px; background: rgba(255, 255, 255, 0.2); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+    .tg-media-descargar:disabled { opacity: .5; cursor: default; }
+    .tg-mini { display: flex; align-items: center; gap: 10px; margin: 6px 8px; padding: 8px 10px; border-radius: 18px; background: rgba(128, 128, 128, 0.22); color: inherit; font: 500 13px/1.2 system-ui, sans-serif; box-sizing: border-box; }
+    .tg-mini-art { flex: none; width: 38px; height: 38px; border-radius: 10px; background: rgba(128, 128, 128, 0.3); display: grid; place-items: center; overflow: hidden; }
+    .tg-mini-art img { width: 100%; height: 100%; object-fit: cover; }
+    .tg-mini-art svg { width: 20px; height: 20px; fill: currentColor; }
+    .tg-mini-info { flex: 1; min-width: 0; }
+    .tg-mini-tit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tg-mini-barra { margin-top: 7px; height: 5px; border-radius: 3px; background: rgba(128, 128, 128, 0.35); cursor: pointer; }
+    .tg-mini-prog { height: 100%; width: 0; border-radius: 3px; background: currentColor; pointer-events: none; }
+    .tg-mini-btn { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; padding: 0; font-size: 20px; line-height: 1; }
+    .tg-mini-btn:hover { background: rgba(128, 128, 128, 0.25); }
+    .tg-mini-btn svg { width: 22px; height: 22px; fill: currentColor; }
     `;
     (document.head || document.documentElement).appendChild(css);
 
@@ -14002,11 +14026,14 @@ right: 5px !important;
     let actual = null; // { nombre, slide, caja, media, url }
     function quitar() {
       if (!actual) return;
-      try { if (actual.media) { actual.media.pause(); actual.media.removeAttribute('src'); actual.media.load(); } } catch (e) { /* ya no existe */ }
-      if (actual.url) URL.revokeObjectURL(actual.url);
-      if (actual.urlPortada) URL.revokeObjectURL(actual.urlPortada);
-      if (actual.caja && actual.caja.isConnected) actual.caja.remove();
-      actual = null;
+      const a = actual; actual = null;
+      if (a.media && a.tipo === 'audio' && !a.media.paused && !a.media.ended) pasarAFondo(a); // sonando: sigue en el mini reproductor del menú lateral
+      else {
+        try { if (a.media) { a.media.pause(); a.media.removeAttribute('src'); a.media.load(); } } catch (e) { /* ya no existe */ }
+        if (a.url) URL.revokeObjectURL(a.url);
+        if (a.urlPortada) URL.revokeObjectURL(a.urlPortada);
+      }
+      if (a.caja && a.caja.isConnected) a.caja.remove();
     }
 
     function reproductor(caja, reg, nombre, tipo) {
@@ -14056,6 +14083,56 @@ right: 5px !important;
       return { media: media, url: url };
     }
 
+    // ---- MINI REPRODUCTOR (menú lateral, encima del perfil): el audio sigue sonando al salir del visor; solo aparece si algo estaba sonando ----
+    let pista = null; // { nombre, media, url, urlPortada, titulo, mini, play, prog }
+    function cerrarPista() {
+      if (!pista) return;
+      const p = pista; pista = null;
+      try { p.media.pause(); p.media.removeAttribute('src'); p.media.load(); p.media.remove(); } catch (e) { /* ya no existe */ }
+      if (p.url) URL.revokeObjectURL(p.url);
+      if (p.urlPortada) URL.revokeObjectURL(p.urlPortada);
+      if (p.mini) p.mini.remove();
+    }
+    function pasarAFondo(a) {
+      cerrarPista();
+      const tit = a.caja && a.caja.querySelector('.tg-media-tit');
+      const p = pista = { nombre: a.nombre, media: a.media, url: a.url, urlPortada: a.urlPortada || '', titulo: (tit && tit.textContent) || a.nombre.replace(/\.[^.]+$/, ''), mini: null, play: null, prog: null };
+      let casa = document.getElementById('tg-mini-audio'); // el <audio> debe seguir dentro del documento para no pausarse
+      if (!casa) { casa = el('div'); casa.id = 'tg-mini-audio'; casa.style.display = 'none'; document.body.appendChild(casa); }
+      casa.appendChild(p.media);
+      const mini = p.mini = el('div', 'tg-mini'); mini.setAttribute('role', 'region'); mini.setAttribute('aria-label', 'Mini reproductor');
+      const art = el('div', 'tg-mini-art');
+      if (p.urlPortada) { const im = document.createElement('img'); im.alt = ''; im.src = p.urlPortada; art.appendChild(im); } else art.appendChild(icono(I.nota));
+      const info = el('div', 'tg-mini-info'), nom = el('div', 'tg-mini-tit', p.titulo), barra = el('div', 'tg-mini-barra'), prog = p.prog = el('div', 'tg-mini-prog');
+      barra.appendChild(prog); info.append(nom, barra);
+      const bPlay = p.play = el('button', 'tg-mini-btn'); bPlay.type = 'button';
+      const bX = el('button', 'tg-mini-btn', '×'); bX.type = 'button'; bX.setAttribute('aria-label', 'Cerrar');
+      const pintarPlay = () => { bPlay.replaceChildren(icono(p.media.paused ? I.play : I.pausa)); bPlay.setAttribute('aria-label', p.media.paused ? 'Reproducir' : 'Pausar'); };
+      const pintarProg = () => { const d = p.media.duration; prog.style.width = (isFinite(d) && d > 0 ? Math.min(100, p.media.currentTime / d * 100) : 0) + '%'; };
+      p.media.addEventListener('play', pintarPlay); p.media.addEventListener('pause', pintarPlay); p.media.addEventListener('timeupdate', pintarProg);
+      p.media.addEventListener('ended', () => { if (pista === p) cerrarPista(); }); // al terminar, el mini se va
+      bPlay.addEventListener('click', () => { if (p.media.paused) p.media.play().catch(() => {}); else p.media.pause(); });
+      bX.addEventListener('click', () => { if (pista === p) cerrarPista(); });
+      barra.addEventListener('click', (e) => { const d = p.media.duration, r = barra.getBoundingClientRect(); if (isFinite(d) && d > 0 && r.width) p.media.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; });
+      mini.append(art, info, bPlay, bX);
+      pintarPlay(); pintarProg(); colocarMini();
+    }
+    function colocarMini() { // encima del perfil; si el menú lateral se vuelve a pintar, se reacomoda
+      if (!pista || !pista.mini) return;
+      const pie = document.querySelector('sidenav-mavatar-footer');
+      if (pie && pie.parentElement && (pista.mini.parentElement !== pie.parentElement || pista.mini.nextElementSibling !== pie)) pie.parentElement.insertBefore(pista.mini, pie);
+    }
+    setInterval(colocarMini, 1000);
+    function engancharPista(a, nombre) { // al abrir un archivo: si suena otro se quita el mini; si es el mismo, sigue por donde iba
+      const m = a.media; if (!m) return;
+      m.addEventListener('play', () => { if (pista && pista.media !== m) cerrarPista(); });
+      if (pista && pista.nombre === nombre) {
+        const t = pista.media.currentTime, sonaba = !pista.media.paused;
+        cerrarPista();
+        try { m.currentTime = t; if (sonaba) m.play().catch(() => {}); } catch (e) { /* nada */ }
+      }
+    }
+
     function infoSlide(s) {
       for (const d of s.children) {
         const t = (d.textContent || '').trim();
@@ -14068,6 +14145,80 @@ right: 5px !important;
       const act = document.querySelector('immersive-panel .drive-viewer #drive-active-item-info');
       if (act && act.parentElement && act.parentElement.matches('.drive-viewer-carousel-slide')) return act.parentElement;
       return Array.from(document.querySelectorAll('immersive-panel .drive-viewer .drive-viewer-carousel-slide')).find((x) => x.style.display !== 'none' && getComputedStyle(x).display !== 'none') || null;
+    }
+    // ---- DESCARGAR el archivo (con el botón nativo de «Descargar», como el del menú), vigilar la descarga y pasarlo a la caché ----
+    // En la extensión, background.js detecta la descarga, la baja con sus permisos y manda los trozos por un puerto; cuando queda
+    // guardado en la caché se le avisa y borra la copia del dispositivo. Sin extensión (app móvil) se hace la descarga normal.
+    const MIME_EXT = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime' };
+    // la app (Dart) baja el archivo y lo manda por aquí: avance, trozos en base64 y fin (se guarda en la caché y se confirma a Dart)
+    let recibo = null;
+    window.tgMediosApp = {
+      progreso: (n, total) => { if (!recibo) return; clearTimeout(recibo.reloj); recibo.estado('Descargando… ' + (total ? Math.round(n / total * 100) + ' %' : (n / 1048576).toFixed(1) + ' MB')); },
+      dato: (b) => { if (!recibo) return false; clearTimeout(recibo.reloj); const bin = atob(b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); recibo.partes.push(u8); return true; },
+      fin: async (mime) => {
+        const r = recibo; if (!r) return false;
+        clearTimeout(r.reloj); r.estado('Agregando a Gemini Vibes…');
+        const ext = (r.nombre.match(/\.([a-z0-9]+)$/i) || [])[1] || '', tipoM = /^(audio|video)\//.test(mime || '') ? mime : (MIME_EXT[ext.toLowerCase()] || '');
+        await guardar(new File(r.partes, r.nombre, { type: tipoM }));
+        const reg = await leer(r.nombre), ok = !!(reg && reg.blob);
+        recibo = null; r.fin(ok); return ok; // Dart solo da por buena la descarga si quedó en la caché
+      },
+      error: () => { const r = recibo; recibo = null; if (r) { clearTimeout(r.reloj); r.fin(false); } }
+    };
+    async function descargarYGuardar(caja, nombre, boton) {
+      const aviso = caja.querySelector('.tg-media-aviso'), estado = (t) => { if (aviso) aviso.textContent = t; };
+      const nativo = document.querySelector('immersive-panel .drive-viewer-toolstrip-rgt-panel .drive-viewer-custom-button:has(.drive-viewer-download-icon)');
+      if (!nativo) { estado('No se encontró el botón de descargar de este archivo.'); return; }
+      const pulsarNativo = () => ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach((t) => { try { nativo.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window })); } catch (e) { /* nada */ } });
+      boton.disabled = true; estado('Descargando…');
+      let puerto = null;
+      try { if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.connect) puerto = chrome.runtime.connect({ name: 'tg-descarga' }); } catch (e) { puerto = null; }
+      let ok = false;
+      if (puerto) {
+        ok = await new Promise((fin) => {
+          const partes = []; let listo = false;
+          const acabar = (r) => { if (listo) return; listo = true; clearTimeout(reloj); fin(r); };
+          const reloj = setTimeout(() => acabar(false), 15000); // el fondo no encontró la descarga
+          puerto.onMessage.addListener(async (m) => {
+            if (!m || listo) return;
+            if (m.t === 'inicio') clearTimeout(reloj);
+            else if (m.t === 'prog') estado('Descargando… ' + (m.total ? Math.round(m.n / m.total * 100) + ' %' : (m.n / 1048576).toFixed(1) + ' MB'));
+            else if (m.t === 'dato') { const bin = atob(m.b), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); partes.push(u8); }
+            else if (m.t === 'error') { console.warn('[Gemini Vibes] descarga', m.msg); acabar(false); }
+            else if (m.t === 'fin') {
+              estado('Agregando a Gemini Vibes…');
+              const ext = (nombre.match(/\.([a-z0-9]+)$/i) || [])[1] || '', tipoM = /^(audio|video)\//.test(m.mime || '') ? m.mime : (MIME_EXT[ext.toLowerCase()] || '');
+              await guardar(new File(partes, nombre, { type: tipoM }));
+              const reg = await leer(nombre);
+              if (reg && reg.blob) { try { puerto.postMessage({ t: 'guardado' }); } catch (e) { /* nada */ } acabar(true); } else acabar(false); // solo si quedó en la caché se borra del dispositivo
+            }
+          });
+          puerto.onDisconnect.addListener(() => acabar(false));
+          puerto.postMessage({ t: 'armar' });
+          pulsarNativo();
+        });
+        try { puerto.disconnect(); } catch (e) { /* nada */ }
+      } else {
+        let acepta = false; // app móvil: Dart baja el archivo y lo manda por tgMediosApp
+        try { const fl = window.flutter_inappwebview; if (ES_APP_FLUTTER && fl && fl.callHandler) acepta = (await fl.callHandler('tgDocAccion', 'cache')) === true; } catch (e) { /* app sin el manejador */ }
+        if (acepta) {
+          ok = await new Promise((fin) => {
+            let listo = false, reloj = null;
+            const acabar = (r) => { if (listo) return; listo = true; clearTimeout(reloj); fin(r); };
+            reloj = setTimeout(() => { recibo = null; acabar(false); }, 20000); // Dart no empezó a mandar el archivo
+            recibo = { nombre: nombre, partes: [], estado: estado, fin: acabar, reloj: reloj };
+            pulsarNativo();
+          });
+        } else pulsarNativo();
+      }
+      if (ok) { quitar(); await revisar(); return; } // ya está en la caché: se muestra el reproductor
+      // respaldo: la descarga normal queda en el dispositivo; al terminar se elige el archivo para pasarlo a la caché
+      estado('La descarga quedó en el dispositivo. Cuando termine, elige el archivo descargado para agregarlo.');
+      const sel = el('button', 'tg-media-descargar', 'Elegir archivo descargado'); sel.type = 'button';
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*,video/*';
+      inp.addEventListener('change', async () => { const f = inp.files && inp.files[0]; if (!f) return; estado('Agregando a Gemini Vibes…'); await guardar(new File([f], nombre, { type: f.type })); quitar(); await revisar(); });
+      sel.addEventListener('click', () => inp.click());
+      boton.replaceWith(sel);
     }
     let buscando = '';
     async function revisar() {
@@ -14083,9 +14234,14 @@ right: 5px !important;
       if (slideActivo() !== s) return; // ya cambió de archivo mientras se buscaba
       const caja = el('div', 'tg-media' + (reg && tipo === 'video' ? ' tg-media-video' : ''));
       caja.setAttribute('data-lenis-prevent', '');
-      actual = { nombre: nombre, slide: s, caja: caja, media: null, url: '' };
-      if (reg && reg.blob) Object.assign(actual, reproductor(caja, reg, nombre, tipo));
-      else caja.appendChild(el('div', 'tg-media-aviso', 'Gemini Vibes puede ofrecerte reproducción de archivos de audio'));
+      actual = { nombre: nombre, slide: s, caja: caja, media: null, url: '', tipo: tipo };
+      if (reg && reg.blob) { Object.assign(actual, reproductor(caja, reg, nombre, tipo)); engancharPista(actual, nombre); }
+      else {
+        caja.appendChild(el('div', 'tg-media-aviso', 'Gemini Vibes puede ofrecerte reproducción de archivos de audio, pero primero tendrás que descargar el archivo'));
+        const bd = el('button', 'tg-media-descargar', 'Descargar'); bd.type = 'button';
+        bd.addEventListener('click', () => descargarYGuardar(caja, nombre, bd));
+        caja.appendChild(bd);
+      }
       s.appendChild(caja);
     }
     setInterval(() => { if (!document.hidden) revisar().catch((e) => console.warn('[Gemini Vibes] reproductor', e)); }, 400);

@@ -1372,7 +1372,7 @@ class _ContentScreenState extends State<ContentScreen>
           },
         );
 
-        // content.js -> Flutter: el menú del visor de documentos avisa qué quiere hacer ('descargar' | 'imprimir') justo antes de pulsar
+        // content.js -> Flutter: el menú del visor de documentos avisa qué quiere hacer ('descargar' | 'imprimir' | 'cache') justo antes de pulsar
         // el botón nativo de Drive; la descarga la recoge onDownloadStartRequest. Devuelve true solo en el teléfono (en PC queda lo nativo).
         controller.addJavaScriptHandler(
           handlerName: 'tgDocAccion',
@@ -1466,7 +1466,8 @@ class _ContentScreenState extends State<ContentScreen>
   // ---- DOCUMENTOS DEL VISOR: DESCARGAR / IMPRIMIR (solo teléfono) ----
   // Imprimir = baja el archivo a un temporal, lo abre en el diálogo de impresión del sistema y borra el temporal.
   // Descargar = diálogo "Guardar como" del sistema (eliges Descargas u otra carpeta).
-  String? _accionDoc; // 'descargar' | 'imprimir'
+  String?
+  _accionDoc; // 'descargar' | 'imprimir' | 'cache' (el reproductor: el archivo va a la caché de la extensión y no queda en el dispositivo)
   Timer? _accionDocTimer;
   bool get _esTelefono => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
@@ -1489,6 +1490,10 @@ class _ContentScreenState extends State<ContentScreen>
     final accion = _accionDoc ?? 'descargar';
     _accionDoc = null;
     _accionDocTimer?.cancel();
+    if (accion == 'cache') {
+      await _descargaACache(c, r);
+      return;
+    }
     try {
       final url = r.url.toString();
       final Uint8List bytes;
@@ -1507,6 +1512,61 @@ class _ContentScreenState extends State<ContentScreen>
       }
     } catch (e) {
       debugPrint('[tg] descarga/impresión falló: $e');
+    }
+  }
+
+  // Reproductor de audio/video del visor: baja el archivo (avisando el avance a la página), se lo pasa por trozos para que lo
+  // guarde en su caché (IndexedDB) y no deja nada en el dispositivo. Si la página no logra guardarlo, se ofrece guardarlo normal.
+  Future<void> _descargaACache(
+    InAppWebViewController c,
+    DownloadStartRequest r,
+  ) async {
+    Uint8List? bytes;
+    try {
+      final url = r.url.toString();
+      if (url.startsWith('data:')) {
+        bytes = UriData.parse(url).contentAsBytes();
+      } else if (url.startsWith('blob:')) {
+        bytes = await _bytesDeBlob(c, url);
+      } else {
+        bytes = await _bytesDeHttp(
+          r,
+          alAvance: (n, total) {
+            c.evaluateJavascript(
+              source:
+                  'window.tgMediosApp && window.tgMediosApp.progreso($n, $total)',
+            );
+          },
+        );
+      }
+      const trozo =
+          786432; // múltiplo de 3: cada trozo es base64 válido por sí solo
+      for (var i = 0; i < bytes.length; i += trozo) {
+        final fin = math.min(i + trozo, bytes.length);
+        await c.evaluateJavascript(
+          source:
+              "window.tgMediosApp.dato('${base64Encode(bytes.sublist(i, fin))}')",
+        );
+      }
+      final res = await c.callAsyncJavaScript(
+        functionBody: 'return await window.tgMediosApp.fin(mime);',
+        arguments: {'mime': r.mimeType ?? ''},
+      );
+      if (res?.value == true)
+        return; // quedó en la caché de la extensión: no se guarda nada en el dispositivo
+      await _guardarBytes(bytes, _nombreDeDescarga(r));
+    } catch (e) {
+      debugPrint('[tg] descarga a la caché falló: $e');
+      try {
+        await c.evaluateJavascript(
+          source: 'window.tgMediosApp && window.tgMediosApp.error()',
+        );
+      } catch (_) {}
+      if (bytes != null) {
+        try {
+          await _guardarBytes(bytes, _nombreDeDescarga(r));
+        } catch (_) {}
+      }
     }
   }
 
@@ -1533,19 +1593,45 @@ class _ContentScreenState extends State<ContentScreen>
   }
 
   // http(s): se baja con las cookies de la sesión del WebView
-  Future<Uint8List> _bytesDeHttp(DownloadStartRequest r) async {
+  Future<Uint8List> _bytesDeHttp(
+    DownloadStartRequest r, {
+    void Function(int n, int total)? alAvance,
+  }) async {
     final cookies = await CookieManager.instance().getCookies(url: r.url);
     final cab = cookies.map((k) => '${k.name}=${k.value}').join('; ');
     final ua = r.userAgent ?? '';
-    final resp = await http.get(
-      Uri.parse(r.url.toString()),
-      headers: {
-        if (cab.isNotEmpty) 'Cookie': cab,
-        if (ua.isNotEmpty) 'User-Agent': ua,
-      },
-    );
-    if (resp.statusCode != 200) throw 'HTTP ${resp.statusCode}';
-    return resp.bodyBytes;
+    final cliente = http.Client();
+    try {
+      final peticion = http.Request('GET', Uri.parse(r.url.toString()));
+      if (cab.isNotEmpty) peticion.headers['Cookie'] = cab;
+      if (ua.isNotEmpty) peticion.headers['User-Agent'] = ua;
+      final resp = await cliente.send(peticion);
+      if (resp.statusCode != 200) throw 'HTTP ${resp.statusCode}';
+      final total = resp.contentLength ?? 0;
+      final trozos = <List<int>>[];
+      var n = 0;
+      var ultimo = DateTime.fromMillisecondsSinceEpoch(0);
+      await for (final t in resp.stream) {
+        trozos.add(t);
+        n += t.length;
+        if (alAvance != null) {
+          final ahora = DateTime.now();
+          if (ahora.difference(ultimo).inMilliseconds > 250) {
+            ultimo = ahora;
+            alAvance(n, total);
+          }
+        }
+      }
+      final out = Uint8List(n);
+      var o = 0;
+      for (final t in trozos) {
+        out.setRange(o, o + t.length, t);
+        o += t.length;
+      }
+      return out;
+    } finally {
+      cliente.close();
+    }
   }
 
   String _nombreDeDescarga(DownloadStartRequest r) {

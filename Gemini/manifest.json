@@ -5,11 +5,19 @@
   "description": "Cambia el fondo de Gemini cargando una imagen desde tus archivos locales.",
   "permissions": [
     "storage",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "downloads"
   ],
   "host_permissions": [
-    "https://gemini.google.com/*"
+    "https://gemini.google.com/*",
+    "https://contribution.usercontent.google.com/*",
+    "https://*.usercontent.google.com/*",
+    "https://drive.google.com/*",
+    "https://*.googleusercontent.com/*"
   ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://gemini.google.com/*"],
