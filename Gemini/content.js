@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 92; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 94; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -42,6 +42,8 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Visor de documentos: se quita el deslizamiento con el dedo para cambiar de archivo (el nuestro y el de Google).
+• Visor de documentos: las flechas se ocultan junto con las herramientas.
 • Visor de TXT: el zoom de los botones tiene transición y se puede controlar con dos dedos.
 • Visor de TXT: 95% de ancho en vista angosta y zoom real (amplía la hoja entera).
 • Visor de TXT: la hoja abre al 80% de ancho con 135px de margen arriba.
@@ -13341,7 +13343,7 @@ right: 5px !important;
     .tg-car-btn svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
     .tg-car-btn:active { transform: scale(.92); }
     .tg-car-btn:disabled { opacity: .35; cursor: default; transform: none; }
-    html.tg-doc-controles-ocultos .tg-car-btn { opacity: 0; visibility: hidden; pointer-events: none; }
+    html.tg-doc-controles-ocultos .tg-car-btn, .tg-car-btn.tg-car-oculto { opacity: 0; visibility: hidden; pointer-events: none; }
     `;
     (document.head || document.documentElement).appendChild(css);
 
@@ -13433,9 +13435,45 @@ right: 5px !important;
         ui.sig.style.left = Math.round(r.right - 66) + 'px';
       }
       ui.ant.style.display = ui.sig.style.display = 'flex';
+      sincronizarControles(v);
       ui.ant.disabled = sel.i <= 0;
       ui.sig.disabled = sel.i >= total - 1;
     }
+    // las flechas aparecen y desaparecen junto con las herramientas del documento (zoom o barra de arriba)
+    function sincronizarControles(v) {
+      if (!ui || !v) return;
+      const h = v.querySelector('.drive-viewer-toolchest') || v.querySelector('.drive-viewer-toolstrip');
+      let oculto = false;
+      if (h) { const c = getComputedStyle(h); oculto = c.visibility === 'hidden' || c.display === 'none' || parseFloat(h.style.opacity === '' ? c.opacity : c.opacity) < 0.05; }
+      ui.ant.classList.toggle('tg-car-oculto', oculto);
+      ui.sig.classList.toggle('tg-car-oculto', oculto);
+    }
+    // tras un toque se revisa varias veces mientras dura el fundido de las herramientas
+    document.addEventListener('click', () => { [30, 120, 300, 450].forEach((ms) => setTimeout(() => { const v = visorAbierto(); if (v) sincronizarControles(v); }, ms)); }, true);
+    // SIN DESLIZAMIENTO LATERAL: se corta antes de que llegue a Drive (su gesto de pasar de archivo). Lo vertical, los toques y el pellizco siguen igual,
+    // y el desplazamiento nativo de una hoja ampliada no depende de estos eventos.
+    let des = null;
+    const enCarrusel = (e) => e.target instanceof Element && !!e.target.closest('immersive-panel .drive-viewer') && !e.target.closest('.drive-viewer-toolstrip, .drive-viewer-toolchest, .drive-viewer-ui-text-searchbar, input');
+    function lateral(x, y) { // 'h' lateral, 'v' vertical; mientras no se sabe, se trata como lateral
+      if (!des.eje) {
+        const dx = Math.abs(x - des.x), dy = Math.abs(y - des.y);
+        if (Math.max(dx, dy) >= 6) des.eje = dy > dx ? 'v' : 'h';
+      }
+      return des.eje !== 'v';
+    }
+    window.addEventListener('touchstart', (e) => {
+      des = e.touches.length === 1 && enCarrusel(e) ? { x: e.touches[0].clientX, y: e.touches[0].clientY, eje: '' } : null;
+    }, { capture: true, passive: true });
+    window.addEventListener('touchmove', (e) => {
+      if (!des || e.touches.length !== 1) return;
+      if (lateral(e.touches[0].clientX, e.touches[0].clientY)) e.stopImmediatePropagation();
+    }, { capture: true, passive: true });
+    const fin = (e) => { if (des && des.eje === 'h') e.stopImmediatePropagation(); if (!e.touches.length) setTimeout(() => { des = null; }, 0); };
+    window.addEventListener('touchend', fin, { capture: true, passive: true });
+    window.addEventListener('touchcancel', fin, { capture: true, passive: true });
+    window.addEventListener('pointermove', (e) => {
+      if (des && e.pointerType === 'touch' && lateral(e.clientX, e.clientY)) e.stopImmediatePropagation();
+    }, true);
     // el archivo que se toca en el chat fija la lista y la posición
     document.addEventListener('click', (e) => {
       const chip = e.target instanceof Element && e.target.closest(SEL_CHIP);
