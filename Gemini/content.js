@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 102; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 110; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -13297,7 +13297,7 @@ right: 5px !important;
     .drive-viewer-carousel-slide .drive-viewer-msg-error { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
     .drive-viewer-carousel-slide .drive-viewer-msg-error * { visibility: hidden !important; }
     /* archivo sin vista previa: se quita la diapositiva entera */
-    immersive-panel .drive-viewer-carousel-slide:has(> .drive-viewer-msg-error:not([style*="display: none"])):not(#_) { display: none !important; }
+    immersive-panel .drive-viewer-carousel-slide:has(> .drive-viewer-msg-error:not([style*="display: none"])):not(:has(> .tg-media)):not(#_) { display: none !important; } /* con reproductor de Gemini Vibes no se esconde */
     /* TXT vacío (visor de texto sin contenido): se esconde y deja pasar el toque/arrastre para poder moverse */
     immersive-panel .drive-viewer-carousel-slide.drive-viewer-close-enabled:has(.drive-viewer-text-content:empty) { display: none !important; }
     `;
@@ -13466,7 +13466,15 @@ right: 5px !important;
           izq = b.left; der = b.right - tam; y = b.top - tam - 8;
         }
         const fondo = [zc, zc.parentElement].map((e) => getComputedStyle(e)).find((c) => !/^(transparent|rgba\(.*, 0\))$/.test(c.backgroundColor));
-        [ui.ant, ui.sig].forEach((x) => { x.style.backgroundColor = fondo ? fondo.backgroundColor : ''; if (fondo && fondo.boxShadow !== 'none') x.style.boxShadow = fondo.boxShadow; });
+        // mismo fondo, desenfoque, sombra y borde que la barra de zoom (se copia tal cual lo que tiene calculado)
+        [ui.ant, ui.sig].forEach((x) => {
+          const put = (k, val) => { if (val && val !== 'none') x.style.setProperty(k, val, 'important'); else x.style.removeProperty(k); };
+          put('background-color', fondo ? fondo.backgroundColor : '');
+          const bf = fondo ? (fondo.backdropFilter || fondo.webkitBackdropFilter) : '';
+          put('backdrop-filter', bf); put('-webkit-backdrop-filter', bf);
+          put('box-shadow', fondo ? fondo.boxShadow : '');
+          put('border', fondo && parseFloat(fondo.borderTopWidth) > 0 ? fondo.borderTopWidth + ' ' + fondo.borderTopStyle + ' ' + fondo.borderTopColor : '');
+        });
       } else { // sin barra de zoom (archivo sin vista previa): centradas abajo
         const c = r.left + r.width / 2; izq = c - tam - 8; der = c + 8; y = r.bottom - tam - 28;
       }
@@ -13543,7 +13551,7 @@ right: 5px !important;
     css.textContent = `
     ${HOJA} { width: var(--tg-txt-px, 80%) !important; max-width: none !important; min-width: 0 !important; box-sizing: border-box !important; margin: calc(135px / var(--tg-txt-z, 1)) auto !important; height: auto !important; text-align: left !important; font-size: 14px !important; left: auto !important; right: auto !important; transform: none !important; zoom: var(--tg-txt-z, 1) !important; flex: none !important; }
     html immersive-panel .drive-viewer [data-tg-txt-caja]:not(#_):not(#__) { display: block !important; overflow: auto !important; touch-action: pan-x pan-y; }
-    ${HOJA} .drive-viewer-text-page { width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; margin: 0 !important; font-size: 14px !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important; word-break: normal !important; }
+    ${HOJA} .drive-viewer-text-page { font-family: Arial, Helvetica, sans-serif !important; width: 100% !important; max-width: 100% !important; min-width: 0 !important; box-sizing: border-box !important; margin: 0 !important; font-size: 14px !important; white-space: pre-wrap !important; overflow-wrap: anywhere !important; word-break: normal !important; }
     @media (max-width: 700px), (orientation: portrait) and (max-width: 959.98px) {
       ${HOJA} { width: var(--tg-txt-px, 95%) !important; margin-bottom: calc(96px / var(--tg-txt-z, 1)) !important; }
       ${HOJA} .drive-viewer-text-page { padding: 18px 14px !important; }
@@ -13673,5 +13681,414 @@ right: 5px !important;
     ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'keydown', 'keyup'].forEach((t) => window.addEventListener(t, interceptar, { capture: true, passive: false }));
     window.addEventListener('resize', marcar);
     setInterval(() => { if (!document.hidden) marcar(); }, 300);
+  })();
+  // ============================================================================================
+  // REPRODUCTOR DE AUDIO Y VIDEO EN EL VISOR (Drive no tiene vista previa para estos archivos)
+  // - Al subir un audio o video a Gemini (selector de archivos, arrastrar o pegar) se guarda una copia en IndexedDB con su nombre.
+  // - Al abrirlo en el immersive panel se busca por nombre y se pone un reproductor propio en el lugar de «Sin vista previa disponible».
+  // - Si no está guardado, sale un aviso. Sin límite propio (el tope lo pone el navegador).
+  // ============================================================================================
+  (function tgMedios() {
+    const EXT_A = /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|wma|aiff?|amr|mid|midi)$/i;
+    const EXT_V = /\.(mp4|m4v|webm|mov|mkv|avi|3gp|ogv|wmv|mpe?g)$/i;
+    const tipoDe = (nombre, mime) => {
+      mime = mime || '';
+      if (/^video\//.test(mime) || EXT_V.test(nombre)) return 'video';
+      if (/^audio\//.test(mime) || EXT_A.test(nombre)) return 'audio';
+      return '';
+    };
+
+    // ---- almacén (IndexedDB) ----
+    let dbP = null;
+    function db() {
+      if (!dbP) dbP = new Promise((ok, mal) => {
+        const r = indexedDB.open('tg-medios', 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('archivos'); };
+        r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+      });
+      return dbP;
+    }
+    async function guardar(f) {
+      try { const d = await db(); d.transaction('archivos', 'readwrite').objectStore('archivos').put({ blob: f, tipo: f.type || '', fecha: Date.now() }, f.name); }
+      catch (e) { console.warn('[Gemini Vibes] no se pudo guardar el archivo', f.name, e); }
+    }
+    async function leer(nombre) {
+      try {
+        const d = await db();
+        return await new Promise((ok) => { const r = d.transaction('archivos').objectStore('archivos').get(nombre); r.onsuccess = () => ok(r.result || null); r.onerror = () => ok(null); });
+      } catch (e) { return null; }
+    }
+    // ---- PORTADA: 1) la que trae el mp3 (etiqueta ID3)  2) si no trae, se busca en iTunes por palabras parecidas al nombre ----
+    async function actualizar(nombre, cambios) {
+      try {
+        const d = await db(), st = d.transaction('archivos', 'readwrite').objectStore('archivos');
+        const r = st.get(nombre);
+        r.onsuccess = () => { if (r.result) st.put(Object.assign(r.result, cambios), nombre); };
+      } catch (e) { /* sin almacén */ }
+    }
+    async function leerID3(blob) {
+      const out = {};
+      try {
+        const cab = new Uint8Array(await blob.slice(0, 10).arrayBuffer());
+        if (cab[0] !== 0x49 || cab[1] !== 0x44 || cab[2] !== 0x33) return out; // "ID3"
+        const ver = cab[3], tam = ((cab[6] & 0x7f) << 21) | ((cab[7] & 0x7f) << 14) | ((cab[8] & 0x7f) << 7) | (cab[9] & 0x7f);
+        const b = new Uint8Array(await blob.slice(10, 10 + tam).arrayBuffer());
+        const texto = (arr, enc) => {
+          try {
+            if (enc === 0) return new TextDecoder('latin1').decode(arr);
+            if (enc === 1) return new TextDecoder('utf-16').decode(arr);
+            if (enc === 2) return new TextDecoder('utf-16be').decode(arr);
+            return new TextDecoder('utf-8').decode(arr);
+          } catch (e) { return ''; }
+        };
+        const limpiarT = (s) => s.replace(/\u0000/g, '').trim();
+        const fin = (arr, i, enc) => { // fin de una cadena terminada en cero (doble cero en UTF-16)
+          if (enc === 1 || enc === 2) { while (i + 1 < arr.length && !(arr[i] === 0 && arr[i + 1] === 0)) i += 2; return i; }
+          while (i < arr.length && arr[i] !== 0) i++; return i;
+        };
+        let i = 0;
+        const largoId = ver === 2 ? 3 : 4, largoCab = ver === 2 ? 6 : 10;
+        while (i + largoCab <= b.length) {
+          const id = String.fromCharCode.apply(null, b.subarray(i, i + largoId));
+          if (!/^[A-Z0-9]+$/.test(id)) break;
+          let n;
+          if (ver === 2) n = (b[i + 3] << 16) | (b[i + 4] << 8) | b[i + 5];
+          else if (ver === 4) n = ((b[i + 4] & 0x7f) << 21) | ((b[i + 5] & 0x7f) << 14) | ((b[i + 6] & 0x7f) << 7) | (b[i + 7] & 0x7f);
+          else n = ((b[i + 4] << 24) >>> 0) + (b[i + 5] << 16) + (b[i + 6] << 8) + b[i + 7];
+          const f = b.subarray(i + largoCab, i + largoCab + n);
+          if (n <= 0 || i + largoCab + n > b.length) break;
+          if (id === 'TIT2' || id === 'TT2') out.titulo = limpiarT(texto(f.subarray(1), f[0]));
+          else if (id === 'TPE1' || id === 'TP1') out.artista = limpiarT(texto(f.subarray(1), f[0]));
+          else if ((id === 'APIC' || id === 'PIC') && !out.img) {
+            const enc = f[0]; let j, mime;
+            if (id === 'PIC') { mime = 'image/' + String.fromCharCode(f[1], f[2], f[3]).toLowerCase().replace('jpg', 'jpeg'); j = 4; }
+            else { const m = fin(f, 1, 0); mime = texto(f.subarray(1, m), 0) || 'image/jpeg'; j = m + 1; }
+            j++; // tipo de imagen
+            j = fin(f, j, enc) + ((enc === 1 || enc === 2) ? 2 : 1); // descripción
+            if (j < f.length) out.img = new Blob([f.subarray(j)], { type: /image\//.test(mime) ? mime : 'image/jpeg' });
+          }
+          i += largoCab + n;
+        }
+      } catch (e) { /* etiqueta rota: se sigue sin ella */ }
+      return out;
+    }
+    const normal = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim();
+    const palabras = (s) => normal(s).split(' ').filter((w) => w.length > 1);
+    // qué tanto se parecen dos textos por sus palabras (0 a 1); una palabra cuenta si es igual o una empieza con la otra
+    function parecido(a, b) {
+      const A = palabras(a), B = palabras(b);
+      if (!A.length || !B.length) return 0;
+      const igual = (x, y) => x === y || (x.length > 3 && y.length > 3 && (x.startsWith(y) || y.startsWith(x)));
+      const enB = A.filter((x) => B.some((y) => igual(x, y))).length, enA = B.filter((y) => A.some((x) => igual(x, y))).length;
+      return (enB / A.length + enA / B.length) / 2;
+    }
+    // precisión: qué parte del nombre de la canción tiene que estar en el nombre del archivo (se cambia con la barra de «Corregir portada»)
+    const PREC_LS = 'tg-portada-precision';
+    const prec = () => { try { const v = parseFloat(localStorage.getItem(PREC_LS)); return isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.7; } catch (e) { return 0.7; } };
+    // las imágenes de iTunes se traen con fetch y se muestran como blob: Gemini no deja cargar <img> de otros dominios
+    const imgCache = new Map();
+    function imagenLocal(u) {
+      if (!u) return Promise.resolve('');
+      if (!imgCache.has(u)) imgCache.set(u, fetch(u).then((r) => (r.ok ? r.blob() : null)).then((b) => (b ? URL.createObjectURL(b) : '')).catch(() => ''));
+      return imgCache.get(u);
+    }
+    async function buscarPortada(nombre) {
+      const base = nombre.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ');
+      // primero con TODO el nombre; si iTunes no da nada, se va soltando lo que suele sobrar (paréntesis, corchetes, palabras sueltas del final)
+      const intentos = [base, base.replace(/[\(\[][^\)\]]*[\)\]]/g, ' '), base.replace(/[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\b(official|video|audio|lyrics?|letra|hd|4k|remaster(ed)?|en vivo|live)\b/gi, ' ')]
+        .map((t) => t.replace(/[-–—|·]+/g, ' ').replace(/\s+/g, ' ').trim()).filter((t, k, a) => t && a.indexOf(t) === k);
+      // se acepta solo si el NOMBRE DE LA CANCIÓN está en el nombre del archivo (no basta con que coincida el artista)
+      const RUIDO = /\b(official|oficial|video|videoclip|audio|lyrics?|letra|visualizer|hd|4k|remaster(ed)?|en vivo|live|spotisaver|mp3)\b/gi;
+      const enArchivo = palabras(base.replace(RUIDO, ' '));
+      const VACIAS = new Set(['los', 'las', 'el', 'la', 'de', 'del', 'the', 'feat', 'ft', 'and', 'y']);
+      const cubre = (txt) => { // fracción de las palabras de txt que aparecen en el nombre del archivo
+        const w = palabras(String(txt || '').replace(/[\(\[][^\)\]]*[\)\]]/g, ' ')).filter((x) => !VACIAS.has(x));
+        if (!w.length) return 0;
+        const igual = (x, y) => x === y || (x.length > 3 && y.length > 3 && (x.startsWith(y) || y.startsWith(x)));
+        return w.filter((x) => enArchivo.some((y) => igual(x, y))).length / w.length;
+      };
+      const vistos = new Map(); // portada -> candidato con su nota
+      const limpioBase = base.replace(RUIDO, ' ');
+      let estricto = 0;
+      for (const t of intentos) {
+        try {
+          const r = await fetch('https://itunes.apple.com/search?entity=song&limit=50&term=' + encodeURIComponent(t));
+          if (!r.ok) continue;
+          const j = await r.json();
+          (j.results || []).forEach((x) => {
+            const portada = (x.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/600x600bb.');
+            if (!portada) return;
+            const ct = cubre(x.trackName), ca = cubre(x.artistName);
+            const ok = ct >= prec() && ca >= 0.5; // la canción está en el nombre (según la precisión) y el artista al menos a medias
+            const p = (ok ? 1 : 0) + ct * 0.6 + ca * 0.3 + parecido(limpioBase, x.artistName + ' ' + x.trackName) * 0.1;
+            if (ok) estricto++;
+            const ya = vistos.get(portada);
+            if (!ya || ya.nota < p) vistos.set(portada, { portada: portada, titulo: x.trackName, artista: x.artistName, nota: p, ok: ok, ct: ct });
+          });
+          if (estricto) break;
+        } catch (e) { return null; } // sin conexión o bloqueado: queda el disco
+      }
+      const lista = Array.from(vistos.values()).sort((x, y) => y.nota - x.nota);
+      if (!lista.length) return null;
+      // la mejor: la que cumple; si ninguna cumple, la que más se parece (puede fallar: por eso sale el aviso y «Corregir portada»)
+      const mejor = lista[0].ok || parecido(limpioBase, lista[0].artista + ' ' + lista[0].titulo) >= 0.45 ? lista[0] : null;
+      return { portada: mejor ? mejor.portada : '', titulo: mejor ? mejor.titulo : '', artista: mejor ? mejor.artista : '',
+        candidatos: lista.slice(0, 24).map((c) => ({ portada: c.portada, titulo: c.titulo, artista: c.artista, ct: c.ct })) };
+    }
+    // pone la portada, el título y el artista en el reproductor de audio
+    async function ponerPortada(reg, nombre, disco, tit, art, vivo, caja) {
+      // título/artista: los del mp3 (id3*) mandan; los de internet (web*) solo si no hay
+      let titulo = reg.id3Titulo || '', artista = reg.id3Artista || '', src = '', url = '', web = false;
+      if (reg.revisadoId3 !== 2 || reg.id3Img) {
+        const t = await leerID3(reg.blob);
+        if (reg.revisadoId3 !== 2) {
+          titulo = t.titulo || ''; artista = t.artista || '';
+          actualizar(nombre, { revisadoId3: 2, id3Img: !!t.img, id3Titulo: titulo, id3Artista: artista });
+        }
+        if (t.img) { url = URL.createObjectURL(t.img); src = url; }
+      }
+      const nombreTit = tit.textContent;
+      const pintarTexto = (ti, ar) => { tit.textContent = ti || nombreTit; art.textContent = ar || ''; art.style.display = ar ? '' : 'none'; };
+      const pintarImg = (u) => {
+        if (!u) { disco.classList.remove('tg-media-con-portada'); disco.replaceChildren(icono(I.nota)); return; }
+        (u.startsWith('blob:') ? Promise.resolve(u) : imagenLocal(u)).then((loc) => {
+          if (!loc || !vivo()) return;
+          const img = new Image(); img.alt = ''; img.decoding = 'async';
+          img.onload = () => { if (vivo()) { disco.classList.add('tg-media-con-portada'); disco.replaceChildren(img); } };
+          img.src = loc;
+        });
+      };
+      let datos = reg.buscadoV === 4 ? reg : null; // búsqueda guardada (versión con candidatos)
+      if (!src && !datos) {
+        const w = await buscarPortada(nombre);
+        datos = { buscadoV: 4, portada: w ? w.portada : '', webTitulo: w ? w.titulo : '', webArtista: w ? w.artista : '', candidatos: w ? w.candidatos : [] };
+        actualizar(nombre, datos);
+        Object.assign(reg, datos);
+      }
+      if (!vivo()) { if (url) URL.revokeObjectURL(url); return ''; }
+      if (src) { pintarTexto(titulo, artista); pintarImg(src); return url; } // la del mp3: sin aviso
+      if (datos.portada) { web = true; src = datos.portada; }
+      pintarTexto(titulo || datos.webTitulo, artista || datos.webArtista);
+      pintarImg(src);
+      if (!(datos.candidatos || []).length) return url;
+      // aviso (cada vez que la portada viene de internet) + botón para corregirla
+      const pie = el('div', 'tg-media-pie');
+      const corregir = el('button', 'tg-media-corregir', 'Corregir portada'); corregir.type = 'button';
+      pie.appendChild(corregir);
+      art.after(pie);
+      if (web) {
+        const aviso = el('div', 'tg-media-burbuja', 'Gemini Vibes busca la portada de la canción por internet (puede cometer errores)');
+        disco.after(aviso);
+        setTimeout(() => { aviso.classList.add('tg-media-burbuja-fuera'); setTimeout(() => aviso.remove(), 400); }, 6000);
+      }
+      corregir.addEventListener('click', () => {
+        if (caja.querySelector('.tg-media-elegir')) return;
+        const panel = el('div', 'tg-media-elegir');
+        const cab = el('div', 'tg-media-elegir-cab'); cab.appendChild(el('span', '', 'Elige la portada correcta'));
+        const cerrar = el('button', 'tg-media-btn tg-media-elegir-x'); cerrar.type = 'button'; cerrar.setAttribute('aria-label', 'Cerrar'); cerrar.textContent = '×';
+        cab.appendChild(cerrar);
+        const grid = el('div', 'tg-media-grid');
+        const opcion = (c) => {
+          const b = el('button', 'tg-media-op' + ((c ? c.portada : '') === (datos.portada || '') ? ' tg-media-op-sel' : '')); b.type = 'button';
+          if (c) { const im = new Image(); im.alt = ''; b.appendChild(im); imagenLocal(c.portada.replace('/600x600bb.', '/200x200bb.')).then((loc) => { if (loc) im.src = loc; else im.style.visibility = 'hidden'; }); }
+          else { const v = el('div', 'tg-media-op-vacia'); v.appendChild(icono(I.nota)); b.appendChild(v); }
+          b.appendChild(el('div', 'tg-media-op-t', c ? c.titulo : 'Sin portada'));
+          b.appendChild(el('div', 'tg-media-op-a', c ? c.artista : ''));
+          b.addEventListener('click', () => {
+            datos.portada = c ? c.portada : ''; datos.webTitulo = c ? c.titulo : ''; datos.webArtista = c ? c.artista : '';
+            actualizar(nombre, { portada: datos.portada, webTitulo: datos.webTitulo, webArtista: datos.webArtista });
+            pintarTexto(titulo || datos.webTitulo, artista || datos.webArtista); pintarImg(datos.portada);
+            panel.remove();
+          });
+          return b;
+        };
+        // barra flotante de PRECISIÓN: filtra las portadas según cuánto del nombre de la canción coincide con el archivo
+        const barra = el('div', 'tg-media-prec'), rot = el('span', 'tg-media-prec-t');
+        const rango = document.createElement('input'); rango.type = 'range'; rango.min = 0; rango.max = 100; rango.step = 5; rango.value = Math.round(prec() * 100); rango.setAttribute('aria-label', 'Precisión');
+        barra.append(el('span', 'tg-media-prec-l', 'Precisión'), rango, rot);
+        const llenar = () => {
+          const v = rango.value / 100;
+          rot.textContent = rango.value + '%';
+          rango.style.setProperty('--tg-p', rango.value + '%');
+          const lista = datos.candidatos.filter((c) => (c.ct == null ? 1 : c.ct) >= v);
+          grid.replaceChildren();
+          lista.forEach((c) => grid.appendChild(opcion(c)));
+          if (!lista.length) grid.appendChild(el('div', 'tg-media-prec-vacio', 'Ninguna portada coincide con esta precisión. Bájala para ver más.'));
+          grid.appendChild(opcion(null));
+        };
+        rango.addEventListener('input', llenar);
+        rango.addEventListener('change', () => { try { localStorage.setItem(PREC_LS, String(rango.value / 100)); } catch (e) { /* sin almacenamiento */ } });
+        llenar();
+        panel.append(cab, grid, barra);
+        cerrar.addEventListener('click', () => panel.remove());
+        caja.appendChild(panel);
+      });
+      return url;
+    }
+    const revisarArchivos = (lista) => { Array.from(lista || []).forEach((f) => { if (f && f.name && tipoDe(f.name, f.type)) guardar(f); }); };
+    document.addEventListener('change', (e) => { const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'file') revisarArchivos(t.files); }, true);
+    window.addEventListener('drop', (e) => { if (e.dataTransfer) revisarArchivos(e.dataTransfer.files); }, true);
+    window.addEventListener('paste', (e) => { if (e.clipboardData) revisarArchivos(e.clipboardData.files); }, true);
+
+    // ---- estilos ----
+    const css = document.createElement('style');
+    css.textContent = `
+    .tg-media { position: relative; z-index: 5; width: min(460px, calc(100% - 32px)); box-sizing: border-box; padding: 18px; border-radius: 28px; color: #fff; font: 400 14px/1.4 "Google Sans", Roboto, Arial, sans-serif; background: rgba(70, 70, 74, 0.45); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 8px 24px rgba(0,0,0,.3); display: flex; flex-direction: column; gap: 14px; pointer-events: auto; visibility: visible !important; opacity: 1 !important; }
+    .drive-viewer-carousel-slide:has(> .tg-media) > :not(.tg-media) { display: none !important; } /* fuera el aviso de Drive: el reproductor queda centrado */
+    .tg-media.tg-media-video { width: min(900px, calc(100% - 32px)); }
+    html.tg-blur-baja .tg-media { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(32, 32, 35, 0.95); }
+    .tg-media * { visibility: visible !important; box-sizing: border-box; }
+    .tg-media-tit { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+    .tg-media-disco { width: 120px; height: 120px; margin: 4px auto 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); }
+    .tg-media-disco svg { width: 56px; height: 56px; fill: #fff; opacity: .9; }
+    .tg-media-disco.tg-media-con-portada { width: min(240px, 60vw); height: min(240px, 60vw); border-radius: 18px; overflow: hidden; background: transparent; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+    .tg-media-disco img { width: 100%; height: 100%; object-fit: cover; display: block; animation: tg-media-in .35s ease; }
+    @keyframes tg-media-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+    .tg-media-burbuja { position: relative; align-self: center; max-width: 300px; margin: -4px auto 0; padding: 9px 14px; border-radius: 14px; font-size: 12.5px; line-height: 1.35; text-align: center; color: #fff; background: rgba(20, 20, 24, 0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: tg-media-burbuja .45s cubic-bezier(.22,1,.36,1); transition: opacity .35s ease, transform .35s ease; }
+    .tg-media-burbuja::before { content: ''; position: absolute; top: -6px; left: 50%; width: 12px; height: 12px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; }
+    .tg-media-burbuja.tg-media-burbuja-fuera { opacity: 0; transform: translateY(-6px) scale(.96); }
+    @keyframes tg-media-burbuja { from { opacity: 0; transform: translateY(-8px) scale(.9); } to { opacity: 1; transform: none; } }
+    html.tg-blur-baja .tg-media-burbuja { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(20, 20, 24, 0.95); }
+    .tg-media-pie { display: flex; justify-content: center; margin-top: -6px; }
+    .tg-media-corregir { border: 0; border-radius: 999px; padding: 6px 14px; font: 500 12.5px/1 "Google Sans", Roboto, Arial, sans-serif; color: #fff; background: rgba(255,255,255,.14); cursor: pointer; }
+    .tg-media-corregir:active { transform: scale(.95); }
+    .tg-media-elegir { position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: rgba(28, 28, 32, 0.92); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); animation: tg-media-in .25s ease; }
+    .tg-media-elegir-cab { display: flex; align-items: center; justify-content: space-between; font-weight: 500; font-size: 15px; padding-left: 4px; }
+    .tg-media-elegir-x { width: 34px !important; height: 34px !important; font-size: 20px; }
+    .tg-media-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; align-content: start; align-items: start; scrollbar-width: none; }
+    .tg-media-grid::-webkit-scrollbar { display: none; }
+    .tg-media-grid { padding-bottom: 64px; }
+    .tg-media-prec { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 999px; background: rgba(60, 60, 66, 0.6); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 8px 22px rgba(0,0,0,.4); font-size: 12.5px; }
+    html.tg-blur-baja .tg-media-prec { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(40, 40, 44, 0.97); }
+    .tg-media-prec-l { font-weight: 500; flex: none; }
+    .tg-media-prec-t { flex: none; min-width: 38px; text-align: right; font-variant-numeric: tabular-nums; }
+    .tg-media-prec input[type=range] { background: linear-gradient(to right, #fff var(--tg-p, 70%), rgba(255,255,255,.25) var(--tg-p, 70%)); }
+    .tg-media-prec-vacio { grid-column: 1 / -1; text-align: center; opacity: .75; padding: 18px 8px; font-size: 13px; }
+    .tg-media-op { border: 2px solid transparent; border-radius: 14px; padding: 6px; background: rgba(255,255,255,.06); color: #fff; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .tg-media-op-sel { border-color: #fff; }
+    .tg-media-op img, .tg-media-op-vacia { width: 100%; aspect-ratio: 1; border-radius: 10px; object-fit: cover; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.1); }
+    .tg-media-op-vacia svg { width: 36px; height: 36px; fill: #fff; opacity: .8; }
+    .tg-media-op-t, .tg-media-op-a { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tg-media-op-a { opacity: .65; }
+    .tg-media-art { text-align: center; font-size: 13px; opacity: .75; margin-top: -10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tg-media video { width: 100%; max-height: calc(100vh - 320px); border-radius: 16px; background: #000; display: block; }
+    .tg-media-barra { display: flex; align-items: center; gap: 10px; }
+    .tg-media-t { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .85; min-width: 40px; text-align: center; }
+    .tg-media input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.25); outline: none; cursor: pointer; margin: 0; touch-action: none; }
+    .tg-media input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
+    .tg-media input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 0; }
+    .tg-media-ctl { display: flex; align-items: center; justify-content: center; gap: 14px; }
+    .tg-media-btn { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
+    .tg-media-btn.tg-media-play { width: 58px; height: 58px; background: #fff; }
+    .tg-media-btn.tg-media-play svg { fill: #111; }
+    .tg-media-btn svg { width: 24px; height: 24px; fill: #fff; }
+    .tg-media-btn:active { transform: scale(.92); }
+    .tg-media-vol { display: flex; align-items: center; gap: 8px; max-width: 160px; margin-left: 8px; flex: 1; }
+    .tg-media-aviso { text-align: center; padding: 10px 6px; font-size: 15px; opacity: .95; }
+    `;
+    (document.head || document.documentElement).appendChild(css);
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const icono = (d) => { const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', d); s.appendChild(p); return s; };
+    const I = {
+      play: 'M8 5v14l11-7z', pausa: 'M6 5h4v14H6zm8 0h4v14h-4z',
+      atras: 'M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z', adelante: 'M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z',
+      vol: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.47 4.47 0 0 0 2.5-4z', mudo: 'M16.5 12A4.5 4.5 0 0 0 14 8v2.18l2.45 2.45c.03-.2.05-.41.05-.63zM19 12c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z',
+      nota: 'M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z'
+    };
+    const reloj = (s) => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+    const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+    let actual = null; // { nombre, slide, caja, media, url }
+    function quitar() {
+      if (!actual) return;
+      try { if (actual.media) { actual.media.pause(); actual.media.removeAttribute('src'); actual.media.load(); } } catch (e) { /* ya no existe */ }
+      if (actual.url) URL.revokeObjectURL(actual.url);
+      if (actual.urlPortada) URL.revokeObjectURL(actual.urlPortada);
+      if (actual.caja && actual.caja.isConnected) actual.caja.remove();
+      actual = null;
+    }
+
+    function reproductor(caja, reg, nombre, tipo) {
+      const url = URL.createObjectURL(reg.blob);
+      const media = document.createElement(tipo === 'video' ? 'video' : 'audio');
+      media.src = url; media.preload = 'metadata'; media.playsInline = true; media.setAttribute('playsinline', '');
+      const tit = el('div', 'tg-media-tit', nombre.replace(/\.[^.]+$/, ''));
+      if (tipo === 'video') { caja.appendChild(media); caja.appendChild(tit); }
+      else {
+        const d = el('div', 'tg-media-disco'), art = el('div', 'tg-media-art'); art.style.display = 'none';
+        d.appendChild(icono(I.nota)); caja.append(d, tit, art, media);
+        ponerPortada(reg, nombre, d, tit, art, () => caja.isConnected || (actual && actual.caja === caja), caja)
+          .then((u) => { if (u) { if (actual && actual.caja === caja) actual.urlPortada = u; else URL.revokeObjectURL(u); } }).catch(() => {});
+      }
+      const barra = el('div', 'tg-media-barra'), t1 = el('span', 'tg-media-t', '0:00'), t2 = el('span', 'tg-media-t', '0:00');
+      const pos = document.createElement('input'); pos.type = 'range'; pos.min = 0; pos.max = 1000; pos.step = 1; pos.value = 0; pos.setAttribute('aria-label', 'Posición');
+      barra.append(t1, pos, t2);
+      const ctl = el('div', 'tg-media-ctl');
+      const boton = (d, label, cls) => { const b = el('button', 'tg-media-btn' + (cls ? ' ' + cls : '')); b.type = 'button'; b.setAttribute('aria-label', label); b.appendChild(icono(d)); return b; };
+      const bAtras = boton(I.atras, 'Retroceder 10 segundos'), bPlay = boton(I.play, 'Reproducir', 'tg-media-play'), bAdel = boton(I.adelante, 'Adelantar 10 segundos');
+      const volBox = el('div', 'tg-media-vol'), bVol = boton(I.vol, 'Silenciar');
+      const vol = document.createElement('input'); vol.type = 'range'; vol.min = 0; vol.max = 100; vol.value = 100; vol.setAttribute('aria-label', 'Volumen');
+      volBox.append(bVol, vol);
+      ctl.append(bAtras, bPlay, bAdel, volBox);
+      caja.append(barra, ctl);
+      const cambiarIcono = (b, d) => { b.replaceChildren(icono(d)); };
+      let arrastrando = false;
+      const pintar = () => {
+        const d = media.duration;
+        t1.textContent = reloj(media.currentTime); t2.textContent = reloj(d);
+        if (!arrastrando && isFinite(d) && d > 0) pos.value = Math.round(media.currentTime / d * 1000);
+      };
+      media.addEventListener('timeupdate', pintar); media.addEventListener('loadedmetadata', pintar); media.addEventListener('durationchange', pintar);
+      media.addEventListener('play', () => { cambiarIcono(bPlay, I.pausa); bPlay.setAttribute('aria-label', 'Pausar'); });
+      media.addEventListener('pause', () => { cambiarIcono(bPlay, I.play); bPlay.setAttribute('aria-label', 'Reproducir'); });
+      media.addEventListener('volumechange', () => { cambiarIcono(bVol, media.muted || media.volume === 0 ? I.mudo : I.vol); if (!media.muted) vol.value = Math.round(media.volume * 100); });
+      const parar = (e) => e.stopPropagation(); // que los toques no lleguen al visor (no esconden controles ni pasan de archivo)
+      ['click', 'pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach((t) => caja.addEventListener(t, parar));
+      bPlay.addEventListener('click', () => { if (media.paused) media.play().catch(() => {}); else media.pause(); });
+      if (tipo === 'video') media.addEventListener('click', () => bPlay.click());
+      bAtras.addEventListener('click', () => { media.currentTime = Math.max(0, media.currentTime - 10); });
+      bAdel.addEventListener('click', () => { media.currentTime = Math.min(media.duration || 0, media.currentTime + 10); });
+      pos.addEventListener('input', () => { arrastrando = true; const d = media.duration; if (isFinite(d)) t1.textContent = reloj(pos.value / 1000 * d); });
+      pos.addEventListener('change', () => { const d = media.duration; if (isFinite(d)) media.currentTime = pos.value / 1000 * d; arrastrando = false; });
+      vol.addEventListener('input', () => { media.volume = vol.value / 100; media.muted = vol.value == 0; });
+      bVol.addEventListener('click', () => { media.muted = !media.muted; if (!media.muted && media.volume === 0) { media.volume = 1; vol.value = 100; } });
+      return { media: media, url: url };
+    }
+
+    function infoSlide(s) {
+      for (const d of s.children) {
+        const t = (d.textContent || '').trim();
+        if (d.tagName === 'DIV' && t.startsWith('{') && t.includes('"title"')) { try { return JSON.parse(t); } catch (e) { return null; } }
+      }
+      return null;
+    }
+    function slideActivo() {
+      // el slide activo es el que tiene la info del archivo abierto (#drive-active-item-info); si no, el primero que no esté escondido
+      const act = document.querySelector('immersive-panel .drive-viewer #drive-active-item-info');
+      if (act && act.parentElement && act.parentElement.matches('.drive-viewer-carousel-slide')) return act.parentElement;
+      return Array.from(document.querySelectorAll('immersive-panel .drive-viewer .drive-viewer-carousel-slide')).find((x) => x.style.display !== 'none' && getComputedStyle(x).display !== 'none') || null;
+    }
+    let buscando = '';
+    async function revisar() {
+      const s = slideActivo(), info = s && infoSlide(s);
+      const nombre = info && info.title ? info.title : '', tipo = nombre ? tipoDe(nombre, info.mimeType) : '';
+      if (!tipo) { quitar(); return; }
+      if (actual && actual.nombre === nombre && actual.slide === s && actual.caja.isConnected) return;
+      quitar();
+      if (buscando === nombre) return;
+      buscando = nombre;
+      const reg = await leer(nombre);
+      buscando = '';
+      if (slideActivo() !== s) return; // ya cambió de archivo mientras se buscaba
+      const caja = el('div', 'tg-media' + (reg && tipo === 'video' ? ' tg-media-video' : ''));
+      caja.setAttribute('data-lenis-prevent', '');
+      actual = { nombre: nombre, slide: s, caja: caja, media: null, url: '' };
+      if (reg && reg.blob) Object.assign(actual, reproductor(caja, reg, nombre, tipo));
+      else caja.appendChild(el('div', 'tg-media-aviso', 'Gemini Vibes puede ofrecerte reproducción de archivos de audio'));
+      s.appendChild(caja);
+    }
+    setInterval(() => { if (!document.hidden) revisar().catch((e) => console.warn('[Gemini Vibes] reproductor', e)); }, 400);
+    window.__tgMedios = { revisar: revisar, leer: leer }; // para revisar desde la consola
   })();
 })();
