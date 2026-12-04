@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 110; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 119; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -42,6 +42,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Visor de TXT: las canciones guardadas en la caché se resaltan en el texto (por el nombre del archivo) con una cápsula del color de tu burbuja y una nota; al tocarla suena en segundo plano.
 • Visor de PDF: las flechas se acomodan por fuera de la barra con contador de páginas.
 • Visor de documentos: las flechas ahora van abajo, a los lados de la barra de zoom, con su mismo tamaño y desenfoque.
 • Visor de documentos: se quita el deslizamiento con el dedo para cambiar de archivo (el nuestro y el de Google).
@@ -9991,12 +9992,17 @@ html:root model-response .response-container {
             e.stopPropagation(); e.preventDefault();
             { const ex = document.getElementById('tg-dv-menu'); if (ex) { if (!ex.dataset.s) { cerrar(); return; } ex.remove(); } }
             const m = document.createElement('div'); m.id = 'tg-dv-menu';
-            [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Guardar acceso directo', ''], ['Preguntar a Gemini', ''], ['Más acciones', '.drive-viewer-more-button']].filter((x) => x[0] !== 'Preguntar a Gemini' || raiz.classList.contains('tg-flotante-doc')).forEach(([txt, sel]) => {
+            [['Imprimir', '.drive-viewer-custom-button:has(.drive-viewer-print-icon)'], ['Descargar', '.drive-viewer-custom-button:has(.drive-viewer-download-icon)'], ['Guardar acceso directo', ''], ['Preguntar a Gemini', ''], ['Mostrar más opciones', '.drive-viewer-more-button']].filter((x) => x[0] !== 'Preguntar a Gemini' || raiz.classList.contains('tg-flotante-doc')).forEach(([txt, sel]) => {
               const it = document.createElement('div'); it.textContent = txt;
               it.addEventListener('click', async (ev) => {
                 ev.stopPropagation(); cerrar();
                 if (txt === 'Preguntar a Gemini') { try { if (window.tgFlotMostrarConv) window.tgFlotMostrarConv(); } catch (e) { /* sin tarjeta */ } return; }
                 if (txt === 'Guardar acceso directo') { try { if (window.tgCuboGuardarDoc) window.tgCuboGuardarDoc(panel); } catch (e) { /* sin cubo */ } return; } // abre el cubo para elegir la cara
+                if (txt === 'Mostrar más opciones') { // el menú de Google se coloca donde estaba el de la extensión
+                  const rb = b.getBoundingClientRect(), de = document.documentElement.style;
+                  de.setProperty('--tg-mm-top', Math.round(rb.bottom + 8) + 'px');
+                  de.setProperty('--tg-mm-right', Math.max(8, Math.round(window.innerWidth - rb.right)) + 'px');
+                }
                 let objetivo = sel;
                 // app móvil: Dart recoge la descarga; para imprimir también se pulsa el botón nativo de DESCARGAR (el de imprimir no funciona en el WebView)
                 if (ES_APP_FLUTTER && (txt === 'Imprimir' || txt === 'Descargar')) {
@@ -12088,28 +12094,18 @@ html:root model-response .response-container {
    function abrirDocumento(d, destino, mismoChat) {
   window.__tgAbriendoDocCubo = performance.now();
   const ini = performance.now(), espera = mismoChat ? 0 : 900;
-  let ultScroll = 0, forzado = false;
+  
   const t = setInterval(() => {
     const dt = performance.now() - ini;
     if (dt < espera) return;
     if (location.pathname + location.search !== destino) { clearInterval(t); return; }
-    if (!forzado) { // los turnos fuera de pantalla sí se maquetan (móvil)
-      forzado = true;
-      document.querySelectorAll('.conversation-container').forEach((c) => c.style.setProperty('content-visibility', 'visible', 'important'));
-    }
     const b = buscarChipDoc(d);
     if (b && b.isConnected) {
       clearInterval(t);
-      try { b.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { /* sin scroll */ }
-      setTimeout(() => { window.__tgAbriendoDocCubo = performance.now(); ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((ev) => b.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window }))); b.click(); }, 150);
+      setTimeout(() => { window.__tgAbriendoDocCubo = performance.now(); ['pointerdown', 'mousedown', 'pointerup', 'mouseup'].forEach((ev) => b.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window }))); b.click(); }, 0);
       return;
     }
-    // no está: se sube el chat para que Gemini cargue turnos antiguos
-    if (dt - ultScroll > 1500) {
-      ultScroll = dt;
-      const sc = document.querySelector('infinite-scroller.chat-history') || document.querySelector('infinite-scroller');
-      if (sc) sc.scrollTop = (Math.floor(dt / 1500) % 2) ? 0 : sc.scrollHeight;
-    }
+    // no está: solo se espera a que aparezca (sin mover el chat, que daba tirones)
     if (dt > 25000) {
       clearInterval(t);
       const vistos = Array.from(document.querySelectorAll('.new-file-preview-file, immersive-entry-chip, [class*="entry-chip"]')).length;
@@ -13301,6 +13297,27 @@ right: 5px !important;
         margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; border-left: 0 !important; border-right: 0 !important; border-radius: 0 !important;
       }
     }
+    /* VISOR: el fondo del panel sin tinte; los cambios (también al pasar de archivo en el carrusel) van con fade */
+    html.tg-panel-seguro immersive-panel [data-tg-panel-blur]::before, html.tg-panel-seguro immersive-panel[data-tg-panel-blur]::before { transition: backdrop-filter .45s ease, -webkit-backdrop-filter .45s ease, background-color .45s ease !important; }
+    html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro immersive-panel:has(.drive-viewer)[data-tg-panel-blur]::before,
+    html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro immersive-panel:has(.drive-viewer) [data-tg-panel-blur]::before { -webkit-backdrop-filter: blur(5px) brightness(1) !important; backdrop-filter: blur(5px) brightness(1) !important; background: transparent !important; }
+    html.tg-blur-media immersive-panel:has(.drive-viewer)[data-tg-panel-blur]::before, html.tg-blur-media immersive-panel:has(.drive-viewer) [data-tg-panel-blur]::before, html.tg-blur-baja immersive-panel:has(.drive-viewer) [data-tg-panel-blur]::before { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+    immersive-panel .drive-viewer-carousel-slide > * { animation: tg-visor-fade .45s ease; }
+    @keyframes tg-visor-fade { from { opacity: 0; } to { opacity: 1; } }
+    /* VISOR LIMPIO: lo que la extensión no usa no se dibuja (solo se oculta: borrarlo rompería el visor de Drive) */
+    html.tg-panel-seguro immersive-sources-files-viewer :is(.drive-viewer-banners, .drive-viewer-prev-button, .drive-viewer-next-button, .drive-viewer-attribution-panel, .drive-viewer-licensebar, .drive-viewer-appupsell-container, .drive-viewer-cse-badge-icon, .drive-viewer-toolstrip-trash-warning-panel, .drive-viewer-toolstrip-mid-panel, .drive-viewer-popout-button, .drive-viewer-toolstrip-esignature, .drive-viewer-toolstrip-add-to-drive, .drive-viewer-toolstrip-actions .drive-viewer-custom-button, .drive-viewer-more-button, .goog-modalpopup, .goog-modalpopup-bg) { display: none !important; }
+    /* menú nativo «más opciones» con el mismo estilo del menú de la extensión */
+    html.tg-panel-seguro .drive-viewer-more-menu { min-width: 190px !important; padding: 6px !important; border: 0 !important; border-radius: 18px !important; background: rgba(20,20,24,0.82) !important; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgba(0,0,0,.4) !important; color: #fff !important; z-index: 2147483000 !important; }
+    html.tg-panel-seguro .drive-viewer-more-menu .drive-viewer-menuitem { border-radius: 12px !important; background: transparent !important; color: inherit !important; }
+    html.tg-panel-seguro .drive-viewer-more-menu .drive-viewer-menuitem-content { padding: 13px 16px !important; color: inherit !important; font: 400 14px/1.3 "Google Sans", Roboto, Arial, sans-serif !important; }
+    html.tg-panel-seguro .drive-viewer-more-menu .drive-viewer-menuitem-icon { display: none !important; }
+    html.tg-panel-seguro.tg-panel-seguro .drive-viewer-more-menu { position: fixed !important; top: var(--tg-mm-top, 90px) !important; right: var(--tg-mm-right, 8px) !important; left: auto !important; width: max-content !important; max-width: calc(100vw - 16px) !important; }
+    html.tg-panel-seguro.tg-panel-seguro .drive-viewer-more-menu :is(.drive-viewer-menuitem, .drive-viewer-menuitem-content) { text-align: left !important; justify-content: flex-start !important; margin: 0 !important; }
+    html.tg-panel-seguro.tg-panel-seguro .drive-viewer-more-menu .drive-viewer-menuitem { padding: 0 !important; }
+    html.tg-panel-seguro .drive-viewer-more-menu :is(.drive-viewer-menuitem:hover, .drive-viewer-menuitem-active) { background: rgba(128,128,128,0.25) !important; }
+    html.tg-panel-seguro .drive-viewer-more-menu .drive-viewer-menu-separator { border-color: rgba(128,128,128,0.25) !important; }
+    html.tg-blur-baja.tg-panel-seguro .drive-viewer-more-menu { background: #1a1a1e !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    html[data-tema="claro"].tg-panel-seguro .drive-viewer-more-menu { background: rgba(255,255,255,0.88) !important; color: #1f1f1f !important; }
     /* MEDIA: sin el velo oscuro propio, para igualar a ALTA */
     html.tg-panel-seguro.tg-panel-seguro.tg-panel-seguro.tg-blur-media immersive-panel::before { background: transparent !important; }
     
@@ -13847,6 +13864,16 @@ right: 5px !important;
         candidatos: lista.slice(0, 24).map((c) => ({ portada: c.portada, titulo: c.titulo, artista: c.artista, ct: c.ct })) };
     }
     // pone la portada, el título y el artista en el reproductor de audio
+    // fondo tipo Apple Music en TODO el immersive panel: capa detrás del visor con la portada desenfocada y saturada
+    const quitarFondos = (menos) => document.querySelectorAll('.tg-media-fondo').forEach((f) => { if (f !== menos && !f.classList.contains('tg-media-fondo-fuera')) { f.classList.add('tg-media-fondo-fuera'); setTimeout(() => f.remove(), 500); } });
+    function fondoPanel(caja, loc) {
+      const visor = caja.closest('.drive-viewer');
+      let f = loc && visor ? visor.querySelector(':scope > .tg-media-fondo:not(.tg-media-fondo-fuera)') : null;
+      quitarFondos(f);
+      if (!loc || !visor) return;
+      if (!f) { f = el('div', 'tg-media-fondo'); visor.insertBefore(f, visor.firstChild); }
+      f.style.setProperty('--tg-amb', 'url("' + loc + '")');
+    }
     async function ponerPortada(reg, nombre, disco, tit, art, vivo, caja) {
       // título/artista: los del mp3 (id3*) mandan; los de internet (web*) solo si no hay
       let titulo = reg.id3Titulo || '', artista = reg.id3Artista || '', src = '', url = '', web = false;
@@ -13861,11 +13888,11 @@ right: 5px !important;
       const nombreTit = tit.textContent;
       const pintarTexto = (ti, ar) => { tit.textContent = ti || nombreTit; art.textContent = ar || ''; art.style.display = ar ? '' : 'none'; };
       const pintarImg = (u) => {
-        if (!u) { disco.classList.remove('tg-media-con-portada'); disco.replaceChildren(icono(I.nota)); return; }
+        if (!u) { caja.classList.remove('tg-media-amb'); fondoPanel(caja, ''); disco.classList.remove('tg-media-con-portada'); disco.replaceChildren(icono(I.nota)); return; }
         (u.startsWith('blob:') ? Promise.resolve(u) : imagenLocal(u)).then((loc) => {
           if (!loc || !vivo()) return;
           const img = new Image(); img.alt = ''; img.decoding = 'async';
-          img.onload = () => { if (vivo()) { disco.classList.add('tg-media-con-portada'); disco.replaceChildren(img); } };
+          img.onload = () => { if (vivo()) { disco.classList.add('tg-media-con-portada'); disco.replaceChildren(img); caja.classList.add('tg-media-amb'); } }; // ambiente tipo Apple Music con la misma portada
           img.src = loc;
         });
       };
@@ -13952,7 +13979,17 @@ right: 5px !important;
     .tg-media-tit { font-weight: 500; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
     .tg-media-disco { width: 120px; height: 120px; margin: 4px auto 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.12); }
     .tg-media-disco svg { width: 56px; height: 56px; fill: #fff; opacity: .9; }
-    .tg-media-disco.tg-media-con-portada { width: min(240px, 60vw); height: min(240px, 60vw); border-radius: 18px; overflow: hidden; background: transparent; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+    .tg-media-disco.tg-media-con-portada { width: min(320px, 78vw, 42vh); height: min(320px, 78vw, 42vh); flex-shrink: 0; border-radius: 18px; overflow: hidden; background: transparent; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+    /* ESTILO APPLE MUSIC: la portada desenfocada y saturada de fondo + la portada se disuelve hacia abajo */
+    .tg-media.tg-media-amb { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; }
+    .tg-media-fondo { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; animation: tg-media-in .6s ease; transition: opacity .45s ease; }
+    .tg-media-fondo::before { content: ''; position: absolute; inset: -80px; background: var(--tg-amb) center / cover no-repeat; filter: blur(60px) saturate(1.9) brightness(0.78); transform: translateZ(0); }
+    .tg-media-fondo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.25) 55%, rgba(0,0,0,0.45) 100%); }
+    .tg-media-fondo.tg-media-fondo-fuera { opacity: 0; }
+    html.tg-blur-baja .tg-media-fondo::before { filter: blur(28px) saturate(1.7) brightness(0.75); }
+    .tg-media-amb .tg-media-disco.tg-media-con-portada { box-shadow: none; overflow: visible; border-radius: 18px 18px 0 0; }
+    .tg-media-amb .tg-media-disco img { border-radius: 18px 18px 0 0; -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 52%, rgba(0,0,0,0.55) 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 52%, rgba(0,0,0,0.55) 78%, transparent 100%); }
+    .tg-media-amb .tg-media-tit, .tg-media-amb .tg-media-art, .tg-media-amb .tg-media-t { text-shadow: 0 1px 8px rgba(0,0,0,0.45); }
     .tg-media-disco img { width: 100%; height: 100%; object-fit: cover; display: block; animation: tg-media-in .35s ease; }
     @keyframes tg-media-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
     .tg-media-burbuja { position: relative; align-self: center; max-width: 300px; margin: -4px auto 0; padding: 9px 14px; border-radius: 14px; font-size: 12.5px; line-height: 1.35; text-align: center; color: #fff; background: rgba(20, 20, 24, 0.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: tg-media-burbuja .45s cubic-bezier(.22,1,.36,1); transition: opacity .35s ease, transform .35s ease; }
@@ -14023,28 +14060,76 @@ right: 5px !important;
     const reloj = (s) => { if (!isFinite(s) || s < 0) s = 0; s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
     const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
-    let actual = null; // { nombre, slide, caja, media, url }
+    // ---- AUDIO ÚNICO: un solo <audio> para toda la página. Lo comparten el reproductor del visor, el mini del menú lateral,
+    //      el mini flotante sobre el documento y las cápsulas de letras: suena una sola canción y se controla desde cualquiera ----
+    const unico = { media: null, nombre: '', titulo: '', artista: '', url: '', urlPortada: '' };
+    const oyentes = new Set(); // repintores de los minis: se avisan en cada evento del audio
+    function audioUnico() {
+      if (unico.media) return unico.media;
+      const a = document.createElement('audio'); a.id = 'tg-audio-unico'; a.preload = 'auto';
+      let casa = document.getElementById('tg-mini-audio'); // el <audio> debe seguir dentro del documento para no pausarse
+      if (!casa) { casa = el('div'); casa.id = 'tg-mini-audio'; casa.style.display = 'none'; document.body.appendChild(casa); }
+      casa.appendChild(a);
+      ['play', 'pause', 'timeupdate', 'durationchange', 'loadedmetadata', 'ended', 'emptied'].forEach((t) => a.addEventListener(t, () => oyentes.forEach((f) => { try { f(t); } catch (e) { /* mini roto */ } })));
+      unico.media = a; return a;
+    }
+    function liberarUrls() {
+      if (unico.url) URL.revokeObjectURL(unico.url);
+      if (unico.urlPortada) URL.revokeObjectURL(unico.urlPortada);
+      unico.url = ''; unico.urlPortada = '';
+    }
+    function cargarAudio(nombre, blob) { // la misma canción no se toca (sigue donde iba); otra reemplaza a la que sonaba
+      const m = audioUnico();
+      if (unico.nombre === nombre && m.getAttribute('src')) return false;
+      try { m.pause(); } catch (e) { /* nada */ }
+      liberarUrls();
+      unico.nombre = nombre; unico.titulo = nombre.replace(/\.[^.]+$/, ''); unico.artista = '';
+      unico.url = URL.createObjectURL(blob); m.src = unico.url;
+      return true;
+    }
+    function vaciarAudio() { // descarga la canción por completo
+      const m = unico.media;
+      if (m) { try { m.pause(); m.removeAttribute('src'); m.load(); } catch (e) { /* nada */ } }
+      liberarUrls(); unico.nombre = ''; unico.titulo = ''; unico.artista = '';
+    }
+
+    let actual = null; // { nombre, slide, caja, media, url, tipo, ac }
     function quitar() {
       if (!actual) return;
       const a = actual; actual = null;
-      if (a.media && a.tipo === 'audio' && !a.media.paused && !a.media.ended) pasarAFondo(a); // sonando: sigue en el mini reproductor del menú lateral
-      else {
+      if (a.ac) a.ac.abort();
+      if (a.tipo === 'audio') {
+        if (unico.nombre === a.nombre) {
+          const tit = a.caja && a.caja.querySelector('.tg-media-tit'), art = a.caja && a.caja.querySelector('.tg-media-art');
+          if (tit && tit.textContent) unico.titulo = tit.textContent;
+          unico.artista = (art && art.style.display !== 'none' && art.textContent) || '';
+          if (a.urlPortada) { if (unico.urlPortada && unico.urlPortada !== a.urlPortada) URL.revokeObjectURL(unico.urlPortada); unico.urlPortada = a.urlPortada; a.urlPortada = ''; }
+          if (unico.media && !unico.media.paused && !unico.media.ended) pasarAFondo(); // sonando: sigue en los minis
+          else vaciarAudio();
+        }
+        if (a.urlPortada) URL.revokeObjectURL(a.urlPortada);
+      } else {
         try { if (a.media) { a.media.pause(); a.media.removeAttribute('src'); a.media.load(); } } catch (e) { /* ya no existe */ }
         if (a.url) URL.revokeObjectURL(a.url);
         if (a.urlPortada) URL.revokeObjectURL(a.urlPortada);
       }
+      quitarFondos(null);
       if (a.caja && a.caja.isConnected) a.caja.remove();
     }
 
     function reproductor(caja, reg, nombre, tipo) {
-      const url = URL.createObjectURL(reg.blob);
-      const media = document.createElement(tipo === 'video' ? 'video' : 'audio');
-      media.src = url; media.preload = 'metadata'; media.playsInline = true; media.setAttribute('playsinline', '');
+      const esAudio = tipo === 'audio';
+      let url = '', media;
+      if (esAudio) media = audioUnico(); // el mismo <audio> de toda la página: se carga con esta canción al pulsar play, mover o adelantar
+      else { url = URL.createObjectURL(reg.blob); media = document.createElement('video'); media.src = url; media.preload = 'metadata'; media.playsInline = true; media.setAttribute('playsinline', ''); }
+      const ctlr = new AbortController(), sig = { signal: ctlr.signal };
+      const propio = () => !esAudio || unico.nombre === nombre; // ¿el <audio> tiene ahora ESTA canción?
+      const asegurar = () => { if (esAudio && unico.nombre !== nombre) { quitarMini(); cargarAudio(nombre, reg.blob); } };
       const tit = el('div', 'tg-media-tit', nombre.replace(/\.[^.]+$/, ''));
       if (tipo === 'video') { caja.appendChild(media); caja.appendChild(tit); }
       else {
         const d = el('div', 'tg-media-disco'), art = el('div', 'tg-media-art'); art.style.display = 'none';
-        d.appendChild(icono(I.nota)); caja.append(d, tit, art, media);
+        d.appendChild(icono(I.nota)); caja.append(d, tit, art);
         ponerPortada(reg, nombre, d, tit, art, () => caja.isConnected || (actual && actual.caja === caja), caja)
           .then((u) => { if (u) { if (actual && actual.caja === caja) actual.urlPortada = u; else URL.revokeObjectURL(u); } }).catch(() => {});
       }
@@ -14057,80 +14142,214 @@ right: 5px !important;
       const volBox = el('div', 'tg-media-vol'), bVol = boton(I.vol, 'Silenciar');
       const vol = document.createElement('input'); vol.type = 'range'; vol.min = 0; vol.max = 100; vol.value = 100; vol.setAttribute('aria-label', 'Volumen');
       volBox.append(bVol, vol);
-      ctl.append(bAtras, bPlay, bAdel, volBox);
+      ctl.append(bAtras, bPlay, bAdel); // sin control de volumen
       caja.append(barra, ctl);
       const cambiarIcono = (b, d) => { b.replaceChildren(icono(d)); };
-      let arrastrando = false;
+      let arrastrando = false, durSonda = 0; // durSonda: duración de esta canción mientras el <audio> tiene otra
       const pintar = () => {
+        if (!propio()) { t1.textContent = '0:00'; t2.textContent = reloj(durSonda); if (!arrastrando) pos.value = 0; return; }
         const d = media.duration;
         t1.textContent = reloj(media.currentTime); t2.textContent = reloj(d);
         if (!arrastrando && isFinite(d) && d > 0) pos.value = Math.round(media.currentTime / d * 1000);
       };
-      media.addEventListener('timeupdate', pintar); media.addEventListener('loadedmetadata', pintar); media.addEventListener('durationchange', pintar);
-      media.addEventListener('play', () => { cambiarIcono(bPlay, I.pausa); bPlay.setAttribute('aria-label', 'Pausar'); });
-      media.addEventListener('pause', () => { cambiarIcono(bPlay, I.play); bPlay.setAttribute('aria-label', 'Reproducir'); });
-      media.addEventListener('volumechange', () => { cambiarIcono(bVol, media.muted || media.volume === 0 ? I.mudo : I.vol); if (!media.muted) vol.value = Math.round(media.volume * 100); });
+      const pintarPlay = () => { const suena = propio() && !media.paused && !media.ended; cambiarIcono(bPlay, suena ? I.pausa : I.play); bPlay.setAttribute('aria-label', suena ? 'Pausar' : 'Reproducir'); };
+      ['timeupdate', 'loadedmetadata', 'durationchange', 'emptied'].forEach((t) => media.addEventListener(t, pintar, sig));
+      ['play', 'pause', 'emptied', 'ended'].forEach((t) => media.addEventListener(t, pintarPlay, sig));
+      media.addEventListener('volumechange', () => { cambiarIcono(bVol, media.muted || media.volume === 0 ? I.mudo : I.vol); if (!media.muted) vol.value = Math.round(media.volume * 100); }, sig);
+      if (esAudio && !propio()) { // otra canción ocupa el <audio>: la duración de esta se lee aparte, sin cortar la que suena
+        const u = URL.createObjectURL(reg.blob), s = new Audio();
+        const fin = () => { try { s.removeAttribute('src'); } catch (e) { /* nada */ } URL.revokeObjectURL(u); };
+        s.preload = 'metadata';
+        s.addEventListener('loadedmetadata', () => { durSonda = s.duration; fin(); pintar(); });
+        s.addEventListener('error', fin);
+        s.src = u;
+      }
+      pintar(); pintarPlay();
       const parar = (e) => e.stopPropagation(); // que los toques no lleguen al visor (no esconden controles ni pasan de archivo)
       ['click', 'pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach((t) => caja.addEventListener(t, parar));
-      bPlay.addEventListener('click', () => { if (media.paused) media.play().catch(() => {}); else media.pause(); });
+      bPlay.addEventListener('click', () => { if (!propio()) { asegurar(); media.play().catch(() => {}); return; } if (media.paused) media.play().catch(() => {}); else media.pause(); });
       if (tipo === 'video') media.addEventListener('click', () => bPlay.click());
-      bAtras.addEventListener('click', () => { media.currentTime = Math.max(0, media.currentTime - 10); });
-      bAdel.addEventListener('click', () => { media.currentTime = Math.min(media.duration || 0, media.currentTime + 10); });
-      pos.addEventListener('input', () => { arrastrando = true; const d = media.duration; if (isFinite(d)) t1.textContent = reloj(pos.value / 1000 * d); });
-      pos.addEventListener('change', () => { const d = media.duration; if (isFinite(d)) media.currentTime = pos.value / 1000 * d; arrastrando = false; });
+      bAtras.addEventListener('click', () => { asegurar(); media.currentTime = Math.max(0, media.currentTime - 10); });
+      bAdel.addEventListener('click', () => { asegurar(); const d = media.duration; media.currentTime = isFinite(d) ? Math.min(d, media.currentTime + 10) : media.currentTime + 10; });
+      pos.addEventListener('input', () => { arrastrando = true; const d = propio() ? media.duration : durSonda; if (isFinite(d)) t1.textContent = reloj(pos.value / 1000 * d); });
+      pos.addEventListener('change', () => { const d = propio() ? media.duration : durSonda, f = pos.value / 1000; asegurar(); if (isFinite(d) && d > 0) media.currentTime = f * d; arrastrando = false; });
       vol.addEventListener('input', () => { media.volume = vol.value / 100; media.muted = vol.value == 0; });
       bVol.addEventListener('click', () => { media.muted = !media.muted; if (!media.muted && media.volume === 0) { media.volume = 1; vol.value = 100; } });
-      return { media: media, url: url };
+      return { media: media, url: url, ac: ctlr };
     }
 
-    // ---- MINI REPRODUCTOR (menú lateral, encima del perfil): el audio sigue sonando al salir del visor; solo aparece si algo estaba sonando ----
-    let pista = null; // { nombre, media, url, urlPortada, titulo, mini, play, prog }
-    function cerrarPista() {
+    // ---- MINIS DEL AUDIO ÚNICO: el del menú lateral (encima del perfil) y el flotante sobre el documento. Solo aparecen si algo suena en segundo plano ----
+    let pista = null; // { nombre, media, mini, flot, rep }
+    function quitarMini() { // quita los minis sin cortar el audio (lo usa el visor cuando toma el mando)
       if (!pista) return;
       const p = pista; pista = null;
-      try { p.media.pause(); p.media.removeAttribute('src'); p.media.load(); p.media.remove(); } catch (e) { /* ya no existe */ }
-      if (p.url) URL.revokeObjectURL(p.url);
-      if (p.urlPortada) URL.revokeObjectURL(p.urlPortada);
+      oyentes.delete(p.rep);
       if (p.mini) p.mini.remove();
+      if (p.flot) p.flot.remove();
     }
-    function pasarAFondo(a) {
-      cerrarPista();
-      const tit = a.caja && a.caja.querySelector('.tg-media-tit');
-      const p = pista = { nombre: a.nombre, media: a.media, url: a.url, urlPortada: a.urlPortada || '', titulo: (tit && tit.textContent) || a.nombre.replace(/\.[^.]+$/, ''), mini: null, play: null, prog: null };
-      let casa = document.getElementById('tg-mini-audio'); // el <audio> debe seguir dentro del documento para no pausarse
-      if (!casa) { casa = el('div'); casa.id = 'tg-mini-audio'; casa.style.display = 'none'; document.body.appendChild(casa); }
-      casa.appendChild(p.media);
+    function cerrarPista() { quitarMini(); vaciarAudio(); } // cierra la música por completo
+    I.cerrar = 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z';
+    function portadaEn(cont) {
+      if (unico.urlPortada) { const im = document.createElement('img'); im.alt = ''; im.src = unico.urlPortada; cont.appendChild(im); } else cont.appendChild(icono(I.nota));
+    }
+    // mini flotante: mismo estilo que la caja flotante de «Preguntar a Gemini»; sus controles se adaptan al ancho de la ventana (container queries)
+    function crearFlotante(m) {
+      const raiz = el('div', 'tg-rp'); raiz.hidden = true; raiz.setAttribute('role', 'region'); raiz.setAttribute('aria-label', 'Reproductor flotante');
+      const dentro = el('div', 'tg-rp-in'), fila = el('div', 'tg-rp-fila'), art = el('div', 'tg-rp-art');
+      portadaEn(art);
+      const info = el('div', 'tg-rp-info'), tit = el('div', 'tg-rp-tit', unico.titulo), sub = el('div', 'tg-rp-sub', unico.artista || '');
+      if (!unico.artista) sub.hidden = true;
+      info.append(tit, sub);
+      const boton = (d, label, cls) => { const b = el('button', 'tg-rp-btn' + (cls ? ' ' + cls : '')); b.type = 'button'; b.setAttribute('aria-label', label); b.appendChild(icono(d)); return b; };
+      const bAtras = boton(I.atras, 'Retroceder 10 segundos', 'tg-rp-skip'), bPlay = boton(I.play, 'Reproducir', 'tg-rp-play'), bAdel = boton(I.adelante, 'Adelantar 10 segundos', 'tg-rp-skip'), bX = boton(I.cerrar, 'Cerrar', 'tg-rp-x');
+      const ctl = el('div', 'tg-rp-ctl'); ctl.append(bAtras, bPlay, bAdel);
+      fila.append(art, info, ctl, bX);
+      const fila2 = el('div', 'tg-rp-fila2'), t1 = el('span', 'tg-rp-t', '0:00'), barra = el('div', 'tg-rp-barra'), prog = el('div', 'tg-rp-prog'), t2 = el('span', 'tg-rp-t tg-rp-t2', '0:00');
+      barra.appendChild(prog); fila2.append(t1, barra, t2);
+      dentro.append(fila, fila2); raiz.appendChild(dentro);
+      let arrastre = false, suenaAntes = null;
+      const rep = () => {
+        const suena = !m.paused && !m.ended;
+        if (suena !== suenaAntes) { suenaAntes = suena; bPlay.replaceChildren(icono(suena ? I.pausa : I.play)); bPlay.setAttribute('aria-label', suena ? 'Pausar' : 'Reproducir'); }
+        const d = m.duration, ok = isFinite(d) && d > 0;
+        if (!arrastre) prog.style.width = (ok ? Math.min(100, m.currentTime / d * 100) : 0) + '%';
+        t1.textContent = reloj(m.currentTime); t2.textContent = reloj(d);
+      };
+      const frac = (e) => { const r = barra.getBoundingClientRect(); return r.width ? Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) : 0; };
+      barra.addEventListener('pointerdown', (e) => { arrastre = true; try { barra.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ } prog.style.width = frac(e) * 100 + '%'; });
+      barra.addEventListener('pointermove', (e) => { if (arrastre) { prog.style.width = frac(e) * 100 + '%'; const d = m.duration; if (isFinite(d)) t1.textContent = reloj(frac(e) * d); } });
+      barra.addEventListener('pointerup', (e) => { if (!arrastre) return; arrastre = false; const d = m.duration; if (isFinite(d) && d > 0) m.currentTime = frac(e) * d; rep(); });
+      barra.addEventListener('pointercancel', () => { arrastre = false; rep(); });
+      bPlay.addEventListener('click', () => { if (m.paused) m.play().catch(() => {}); else m.pause(); });
+      bAtras.addEventListener('click', () => { m.currentTime = Math.max(0, m.currentTime - 10); });
+      bAdel.addEventListener('click', () => { const d = m.duration; m.currentTime = isFinite(d) ? Math.min(d, m.currentTime + 10) : m.currentTime + 10; });
+      bX.addEventListener('click', () => { if (pista) { pista.flotOculto = true; ubicarFlot(); } }); // la X solo lo oculta; vuelve con el disco de abajo de los tres puntitos
+      ['click', 'pointerdown', 'mousedown', 'touchstart'].forEach((t) => raiz.addEventListener(t, (e) => e.stopPropagation())); // que el visor no lo tome como toque
+      return { raiz: raiz, rep: rep };
+    }
+    function pasarAFondo() {
+      const oculto = !!(pista && pista.flotOculto && pista.nombre === unico.nombre); // si se rearma (llegan metadatos) sigue oculto
+      quitarMini();
+      const m = unico.media; if (!m || !unico.nombre) return;
+      const p = pista = { nombre: unico.nombre, media: m, mini: null, flot: null, rep: null, flotOculto: oculto };
+      // mini del menú lateral
       const mini = p.mini = el('div', 'tg-mini'); mini.setAttribute('role', 'region'); mini.setAttribute('aria-label', 'Mini reproductor');
-      const art = el('div', 'tg-mini-art');
-      if (p.urlPortada) { const im = document.createElement('img'); im.alt = ''; im.src = p.urlPortada; art.appendChild(im); } else art.appendChild(icono(I.nota));
-      const info = el('div', 'tg-mini-info'), nom = el('div', 'tg-mini-tit', p.titulo), barra = el('div', 'tg-mini-barra'), prog = p.prog = el('div', 'tg-mini-prog');
+      const art = el('div', 'tg-mini-art'); portadaEn(art);
+      const info = el('div', 'tg-mini-info'), nom = el('div', 'tg-mini-tit', unico.titulo), barra = el('div', 'tg-mini-barra'), prog = el('div', 'tg-mini-prog');
       barra.appendChild(prog); info.append(nom, barra);
-      const bPlay = p.play = el('button', 'tg-mini-btn'); bPlay.type = 'button';
+      const bPlay = el('button', 'tg-mini-btn'); bPlay.type = 'button';
       const bX = el('button', 'tg-mini-btn', '×'); bX.type = 'button'; bX.setAttribute('aria-label', 'Cerrar');
-      const pintarPlay = () => { bPlay.replaceChildren(icono(p.media.paused ? I.play : I.pausa)); bPlay.setAttribute('aria-label', p.media.paused ? 'Reproducir' : 'Pausar'); };
-      const pintarProg = () => { const d = p.media.duration; prog.style.width = (isFinite(d) && d > 0 ? Math.min(100, p.media.currentTime / d * 100) : 0) + '%'; };
-      p.media.addEventListener('play', pintarPlay); p.media.addEventListener('pause', pintarPlay); p.media.addEventListener('timeupdate', pintarProg);
-      p.media.addEventListener('ended', () => { if (pista === p) cerrarPista(); }); // al terminar, el mini se va
-      bPlay.addEventListener('click', () => { if (p.media.paused) p.media.play().catch(() => {}); else p.media.pause(); });
+      const pintarPlay = () => { bPlay.replaceChildren(icono(m.paused ? I.play : I.pausa)); bPlay.setAttribute('aria-label', m.paused ? 'Reproducir' : 'Pausar'); };
+      const pintarProg = () => { const d = m.duration; prog.style.width = (isFinite(d) && d > 0 ? Math.min(100, m.currentTime / d * 100) : 0) + '%'; };
+      bPlay.addEventListener('click', () => { if (m.paused) m.play().catch(() => {}); else m.pause(); });
       bX.addEventListener('click', () => { if (pista === p) cerrarPista(); });
-      barra.addEventListener('click', (e) => { const d = p.media.duration, r = barra.getBoundingClientRect(); if (isFinite(d) && d > 0 && r.width) p.media.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; });
+      barra.addEventListener('click', (e) => { const d = m.duration, r = barra.getBoundingClientRect(); if (isFinite(d) && d > 0 && r.width) m.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; });
       mini.append(art, info, bPlay, bX);
-      pintarPlay(); pintarProg(); colocarMini();
+      // mini flotante sobre el documento
+      const fl = crearFlotante(m); p.flot = fl.raiz; document.body.appendChild(fl.raiz);
+      p.rep = (t) => { if (t === 'ended') { if (pista === p) cerrarPista(); return; } pintarPlay(); pintarProg(); fl.rep(); };
+      oyentes.add(p.rep);
+      p.rep(); colocarMini(); ubicarFlot();
     }
     function colocarMini() { // encima del perfil; si el menú lateral se vuelve a pintar, se reacomoda
       if (!pista || !pista.mini) return;
       const pie = document.querySelector('sidenav-mavatar-footer');
       if (pie && pie.parentElement && (pista.mini.parentElement !== pie.parentElement || pista.mini.nextElementSibling !== pie)) pie.parentElement.insertBefore(pista.mini, pie);
     }
-    setInterval(colocarMini, 1000);
-    function engancharPista(a, nombre) { // al abrir un archivo: si suena otro se quita el mini; si es el mismo, sigue por donde iba
-      const m = a.media; if (!m) return;
-      m.addEventListener('play', () => { if (pista && pista.media !== m) cerrarPista(); });
-      if (pista && pista.nombre === nombre) {
-        const t = pista.media.currentTime, sonaba = !pista.media.paused;
-        cerrarPista();
-        try { m.currentTime = t; if (sonaba) m.play().catch(() => {}); } catch (e) { /* nada */ }
+    // el flotante vive en el <body> (los div del visor se vuelven transparentes por CSS); se centra en el visor y se apila sobre lo que haya abajo
+    function ubicarFlot() {
+      const f = pista && pista.flot;
+      ubicarDisco();
+      if (!f) return;
+      const v = document.querySelector('immersive-panel .drive-viewer'), r = v ? v.getBoundingClientRect() : null;
+      const ver = !!(r && r.width > 40 && r.height > 40) && !pista.flotOculto;
+      if (f.hidden === ver) f.hidden = !ver;
+      if (!ver) return;
+      if (f.parentElement !== document.body) document.body.appendChild(f);
+      let piso = 0; // alto ocupado desde abajo por la caja «Preguntar a Gemini» o los botones de zoom / página (con los controles ocultos no cuenta: el reproductor baja)
+      const sinControles = document.documentElement.classList.contains('tg-doc-controles-ocultos');
+      for (const x of [document.getElementById('tg-flot-in'), sinControles ? null : v.querySelector('.drive-viewer-zoom-controls-v3')]) {
+        if (!x || !x.getClientRects().length) continue;
+        const b = x.getBoundingClientRect(); if (b.height > 0 && b.top < window.innerHeight) piso = Math.max(piso, window.innerHeight - b.top);
       }
+      f.style.setProperty('--tg-rp-l', Math.round(r.left + r.width / 2) + 'px');
+      f.style.setProperty('--tg-rp-w', Math.round(Math.max(160, Math.min(640, r.width - 56))) + 'px');
+      f.style.setProperty('--tg-rp-b', Math.round(piso ? piso + 14 : 20) + 'px');
+    }
+    // DISCO para volver a abrir el reproductor: debajo de los tres puntitos del visor, gira mientras suena
+    let disco = null;
+    function ubicarDisco() {
+      const p = pista, dots = document.querySelector('immersive-panel .drive-viewer .tg-dv-mas') || document.querySelector('immersive-panel .drive-viewer .drive-viewer-more-button');
+      // el círculo que se ve es el panel derecho de la barra (envuelve a los tres puntitos): se centra con él
+      const caja = dots && dots.closest('.drive-viewer-toolstrip-rgt-panel');
+      const rc = caja ? caja.getBoundingClientRect() : null;
+      const rd = rc && rc.width > 0 && rc.width < 90 ? rc : (dots ? dots.getBoundingClientRect() : null);
+      const ver = !!(p && p.flotOculto && rd && rd.width > 0 && !document.documentElement.classList.contains('tg-doc-controles-ocultos'));
+      if (!ver) { if (disco) disco.hidden = true; return; }
+      if (!disco) {
+        disco = el('button', 'tg-rp-disco'); disco.type = 'button'; disco.setAttribute('aria-label', 'Mostrar reproductor');
+        disco.addEventListener('click', (e) => { e.stopPropagation(); if (pista) { pista.flotOculto = false; ubicarFlot(); } });
+        ['pointerdown', 'mousedown', 'touchstart'].forEach((t) => disco.addEventListener(t, (e) => e.stopPropagation()));
+      }
+      if (disco.parentElement !== document.body) document.body.appendChild(disco);
+      const firma = unico.urlPortada || 'nota';
+      if (disco.dataset.f !== firma) { disco.dataset.f = firma; disco.replaceChildren(); portadaEn(disco); }
+      const tam = Math.round(Math.max(40, rd.width));
+      disco.style.width = disco.style.height = tam + 'px';
+      disco.style.left = Math.round(rd.left + rd.width / 2 - tam / 2) + 'px';
+      disco.style.top = Math.round(rd.bottom + 12) + 'px';
+      disco.classList.toggle('tg-rp-disco-gira', !!(unico.media && !unico.media.paused));
+      disco.hidden = false;
+    }
+    const cssRp = document.createElement('style'); cssRp.id = 'tg-rp-css';
+    cssRp.textContent = [
+      '.tg-rp{position:fixed;z-index:2147481000;left:var(--tg-rp-l,50%);bottom:calc(var(--tg-rp-b,12px) + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:var(--tg-rp-w,min(640px,calc(100vw - 24px)));box-sizing:border-box;container-type:inline-size;container-name:tgrp;color:#fff;font:400 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;transition:bottom .35s cubic-bezier(.2,.8,.2,1),opacity .25s ease;animation:tg-rp-entra .3s cubic-bezier(.22,1,.36,1);}',
+      '.tg-rp[hidden],body:has(#tg-cubo) .tg-rp{display:none !important;}',
+      '.tg-rp-in{display:flex;flex-direction:column;gap:0;padding:14px 16px 8px 16px;border-radius:30px;background:var(--tg-panel-gris,#1e1f22);box-shadow:0 8px 22px rgba(0,0,0,.32),0 2px 8px rgba(0,0,0,.2);}',
+      'html:not(.tg-blur-baja) .tg-rp-in{background:rgba(20,20,24,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}',
+      'html[data-tema="claro"] .tg-rp{color:#1f1f1f;}',
+      'html[data-tema="claro"] .tg-rp-in{background:rgba(255,255,255,.82);}',
+      '.tg-rp-fila{display:flex;align-items:center;gap:12px;min-width:0;}',
+      '.tg-rp-art{flex:none;width:44px;height:44px;border-radius:14px;background:rgba(128,128,128,.28);display:grid;place-items:center;overflow:hidden;}',
+      '.tg-rp-art img{width:100%;height:100%;object-fit:cover;}.tg-rp-art svg{width:22px;height:22px;fill:currentColor;}',
+      '.tg-rp-info{flex:1;min-width:0;}',
+      '.tg-rp-tit{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.tg-rp-sub:empty{display:none;}.tg-rp-sub{font-size:12.5px;opacity:.7;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '.tg-rp-ctl{flex:none;display:flex;align-items:center;gap:4px;}',
+      '.tg-rp-btn{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(128,128,128,.28);color:inherit;display:grid;place-items:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;}',
+      '.tg-rp-btn:hover{filter:brightness(1.15);}.tg-rp-btn:active{transform:scale(.94);}',
+      '.tg-rp-btn svg{width:22px;height:22px;fill:currentColor;pointer-events:none;}',
+      '.tg-rp-play{background:var(--tg-burbuja-bg,rgba(0,89,255,.7));color:var(--tg-burbuja-texto,#fff);}',
+      '.tg-rp-x{width:36px;height:36px;background:transparent;}.tg-rp-x svg{width:18px;height:18px;opacity:.8;}',
+      '.tg-rp-fila2{display:flex;align-items:center;gap:8px;}',
+      '.tg-rp-t{flex:none;min-width:34px;font-size:11.5px;opacity:.75;font-variant-numeric:tabular-nums;}.tg-rp-t2{text-align:right;}',
+      '.tg-rp-barra{position:relative;flex:1;height:24px;cursor:pointer;touch-action:none;}',
+      '.tg-rp-barra::before{content:"";position:absolute;left:0;right:0;top:50%;height:5px;margin-top:-2.5px;border-radius:3px;background:rgba(128,128,128,.4);}',
+      '.tg-rp-prog{position:absolute;left:0;top:50%;height:5px;margin-top:-2.5px;width:0;border-radius:3px;background:currentColor;pointer-events:none;}',
+      '@container tgrp (max-width:459px){.tg-rp-skip{display:none;}}',
+      '@container tgrp (max-width:359px){.tg-rp-t{display:none;}.tg-rp-fila2{gap:0;}}',
+      '@container tgrp (max-width:299px){.tg-rp-art{display:none;}.tg-rp-btn{width:38px;height:38px;}.tg-rp-x{width:32px;height:32px;}.tg-rp-tit{font-size:14px;}}',
+      '@container tgrp (max-width:239px){.tg-rp-info{display:none;}.tg-rp-fila{justify-content:center;}}',
+      '.tg-rp-disco{position:fixed;z-index:2147481000;padding:0;border:0;border-radius:50%;overflow:hidden;cursor:pointer;display:grid;place-items:center;color:#fff;background:rgba(20,20,24,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.35);animation:tg-rp-disco-in .35s ease;-webkit-tap-highlight-color:transparent;}',
+      '.tg-rp-disco[hidden]{display:none !important;}.tg-rp-disco:active{transform:scale(.92);}',
+      '.tg-rp-disco img{width:calc(100% - 10px);height:calc(100% - 10px);object-fit:cover;border-radius:50%;animation:tg-rp-gira 6s linear infinite;animation-play-state:paused;}',
+      '.tg-rp-disco svg{width:55%;height:55%;fill:currentColor;animation:tg-rp-gira 6s linear infinite;animation-play-state:paused;}',
+      '.tg-rp-disco.tg-rp-disco-gira img,.tg-rp-disco.tg-rp-disco-gira svg{animation-play-state:running;}',
+      '@keyframes tg-rp-gira{to{transform:rotate(360deg);}}',
+      '@keyframes tg-rp-disco-in{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:none;}}',
+      '@media (prefers-reduced-motion:reduce){.tg-rp-disco img,.tg-rp-disco svg{animation:none;}}',
+      '@keyframes tg-rp-entra{from{opacity:0;transform:translate(-50%,14px);}to{opacity:1;transform:translate(-50%,0);}}',
+      '@media (prefers-reduced-motion:reduce){.tg-rp{animation:none;}}'
+    ].join('\n');
+    (document.head || document.documentElement).appendChild(cssRp);
+    setInterval(colocarMini, 1000);
+    setInterval(() => { if (!document.hidden) ubicarFlot(); }, 300);
+    window.addEventListener('resize', ubicarFlot);
+    window.addEventListener('orientationchange', () => setTimeout(ubicarFlot, 250));
+    function engancharPista(a, nombre) { // al abrir un archivo: el visor toma el mando del mismo audio sin cortes; un video calla la música de fondo
+      const m = a.media; if (!m) return;
+      if (a.tipo === 'audio') { if (pista && pista.nombre === nombre) quitarMini(); return; }
+      m.addEventListener('play', () => { if (pista) cerrarPista(); });
     }
 
     function infoSlide(s) {
@@ -14245,6 +14464,357 @@ right: 5px !important;
       s.appendChild(caja);
     }
     setInterval(() => { if (!document.hidden) revisar().catch((e) => console.warn('[Gemini Vibes] reproductor', e)); }, 400);
-    window.__tgMedios = { revisar: revisar, leer: leer }; // para revisar desde la consola
+    // ---- API para otros módulos (la usa «tgLetraCanciones», más abajo) ----
+    async function nombres() { // nombres de los archivos de AUDIO guardados en la caché
+      try {
+        const d = await db();
+        const todos = await new Promise((ok) => { const r = d.transaction('archivos').objectStore('archivos').getAllKeys(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); });
+        return todos.map(String).filter((n) => tipoDe(n, '') === 'audio');
+      } catch (e) { return []; }
+    }
+    function estadoPista() { return unico.media && unico.nombre ? { nombre: unico.nombre, sonando: !unico.media.paused && !unico.media.ended } : null; }
+    // suena una canción de la caché con el audio único; si ya es la que está cargada, pausa / continúa
+    async function reproducirFondo(nombre, etiqueta) {
+      if (unico.media && unico.nombre === nombre && unico.media.getAttribute('src')) { if (unico.media.paused) await unico.media.play().catch(() => {}); else unico.media.pause(); return true; }
+      const reg = await leer(nombre);
+      if (!reg || !reg.blob) return false;
+      cargarAudio(nombre, reg.blob);
+      if (etiqueta) unico.titulo = etiqueta; // desde el TXT: el nombre de la etiqueta hasta que lleguen los metadatos del mp3
+      if (actual && actual.nombre === nombre) quitarMini(); else pasarAFondo(); // si su visor está abierto, él lleva el mando; si no, los minis
+      try { await unico.media.play(); } catch (e) { console.warn('[Gemini Vibes] no se pudo reproducir', nombre, e); }
+      metadatosFondo(nombre, reg); // portada, título y artista: llegan después y los minis se actualizan solos
+      return true;
+    }
+    // METADATOS al sonar desde el TXT: SOLO la etiqueta ID3 del mp3. Sin etiqueta no se busca nada en internet: queda el nombre de la etiqueta del TXT y la nota
+    async function metadatosFondo(nombre, reg) {
+      try {
+        const t = await leerID3(reg.blob);
+        if (unico.nombre !== nombre || !(t.titulo || t.artista || t.img)) return;
+        if (t.titulo) unico.titulo = t.titulo;
+        if (t.artista) unico.artista = t.artista;
+        if (t.img) { if (unico.urlPortada) URL.revokeObjectURL(unico.urlPortada); unico.urlPortada = URL.createObjectURL(t.img); }
+        if (pista && pista.nombre === nombre) pasarAFondo(); // se vuelven a armar los minis con los datos
+      } catch (e) { console.warn('[Gemini Vibes] metadatos', nombre, e); }
+    }
+    // control del audio único desde cualquier parte (otros módulos o la consola): __tgMedios.audio.alternar() / atras() / adelante() / cerrar()
+    const audio = {
+      alternar: () => { const m = unico.media; if (m && unico.nombre) { if (m.paused) m.play().catch(() => {}); else m.pause(); } },
+      atras: () => { const m = unico.media; if (m && unico.nombre) m.currentTime = Math.max(0, m.currentTime - 10); },
+      adelante: () => { const m = unico.media; if (m && unico.nombre) { const d = m.duration; m.currentTime = isFinite(d) ? Math.min(d, m.currentTime + 10) : m.currentTime + 10; } },
+      cerrar: () => cerrarPista(),
+      estado: estadoPista
+    };
+    window.__tgMedios = { revisar: revisar, leer: leer, nombres: nombres, estadoPista: estadoPista, reproducirFondo: reproducirFondo, audio: audio }; // para otros módulos y para revisar desde la consola
+  })();
+
+  // ============================================================================================
+  // CANCIONES DENTRO DE LOS TXT (visor de TXT del immersive panel)
+  // - Cada ~0,7 s se revisan los <pre class="drive-viewer-text-page"> abiertos. Por cada canción de AUDIO guardada en la caché de la
+  //   extensión (IndexedDB «tg-medios», la misma del reproductor de arriba) se toma el NOMBRE DEL ARCHIVO y se busca en el texto
+  //   esa secuencia de palabras (misma idea que el visor de prueba con SONG_FILENAME, pero una vez por cada canción guardada).
+  // - Cómo se compara: palabras completas (sin mayúsculas ni tildes), nunca fragmentos de letras. Del nombre del archivo se arman
+  //   PARES de palabras seguidas; si un par aparece seguido en el TXT hay coincidencia, y los pares que se encadenan
+  //   («bobo me» + «me tienes») se juntan en UNA sola cápsula («bobo me tienes»).
+  //   · El nombre se corta en los guiones, paréntesis y corchetes, y en palabras de relleno (lyric, visualizer, official, video, mp3…),
+  //     para no inventar pares entre partes distintas del título («Tienes - Jasiel» no es un par).
+  //   · Un nombre de una sola palabra no resalta nada (saldría en cualquier parte del texto).
+  //   · Si dos canciones coinciden en el mismo lugar gana la que cubre más palabras.
+  // - La coincidencia se envuelve en una cápsula del color de TU burbuja (--tg-burbuja-bg / --tg-burbuja-texto; si no la personalizaste,
+  //   el azul original) con una nota musical. El texto no cambia: se puede seleccionar y copiar igual.
+  // - Clic (o Enter/Espacio) en la cápsula: la canción suena en SEGUNDO PLANO en el mini reproductor del menú lateral. Otro clic
+  //   en la misma cápsula pausa / continúa. Mientras suena, la cápsula late.
+  // - Sin innerHTML (Gemini usa Trusted Types): todo se crea con createElement / Range.
+  // ============================================================================================
+  (function tgLetraCanciones() {
+    const SEL = 'pre.drive-viewer-text-page';
+    const CLASE = 'tg-letra-cancion';
+    const RUIDO = new Set(['official', 'oficial', 'video', 'videoclip', 'audio', 'lyric', 'lyrics', 'letra', 'visualizer', 'hd', '4k', 'remaster', 'remastered', 'vivo', 'live', 'mp3', 'spotisaver']);
+    const VACIAS = new Set(['a', 'al', 'con', 'de', 'del', 'e', 'el', 'en', 'la', 'las', 'lo', 'los', 'me', 'mi', 'o', 'por', 'que', 'se', 'su', 'te', 'tu', 'un', 'una', 'y', 'the', 'of', 'to', 'in', 'and', 'my', 'me', 'you', 'i']);
+    const PALABRA = /[\p{L}\p{N}]+/gu;
+    const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+    // ---- pares de palabras de un nombre de archivo ----
+    function paresDe(nombre) {
+      const base = nombre.replace(/\.[^.]+$/, '').replace(/_/g, ' ');
+      const pares = new Set(), solas = new Set(); // solas: segmentos de una sola palabra («Aura - Omar Camacho» -> aura)
+      for (const seg of base.split(/[-–—|()\[\]{}•·~:]+/)) {
+        let corrida = [];
+        const cerrar = () => {
+          for (let i = 0; i + 1 < corrida.length; i++) {
+            const a = corrida[i], b = corrida[i + 1];
+            if (a.length + b.length < 5 || (VACIAS.has(a) && VACIAS.has(b))) continue;
+            pares.add(a + '|' + b);
+          }
+          if (corrida.length === 1 && corrida[0].length >= 3 && !VACIAS.has(corrida[0])) solas.add(corrida[0]);
+          corrida = [];
+        };
+        for (const m of seg.matchAll(PALABRA)) { const w = norm(m[0]); if (RUIDO.has(w)) cerrar(); else corrida.push(w); }
+        cerrar();
+      }
+      return { pares: pares, solas: solas };
+    }
+    // ---- índice: par -> canciones que lo tienen ----
+    let indice = { id: 0, firma: '', nombres: [], mapa: new Map(), solas: new Map() };
+    function construirIndice(nombres) {
+      const mapa = new Map(), solas = new Map();
+      nombres.forEach((n, k) => { const d = paresDe(n); for (const p of d.pares) { if (!mapa.has(p)) mapa.set(p, []); mapa.get(p).push(k); } for (const w of d.solas) { if (!solas.has(w)) solas.set(w, []); solas.get(w).push(k); } });
+      indice = { id: indice.id + 1, firma: nombres.join('\n'), nombres: nombres, mapa: mapa, solas: solas };
+    }
+    // ---- busca en un texto: devuelve [{start, end, tok, cancion}] sin solaparse ----
+    function buscar(texto) {
+      if (!indice.mapa.size && !indice.solas.size) return [];
+      const T = [];
+      for (const m of texto.matchAll(PALABRA)) T.push({ w: norm(m[0]), s: m.index, e: m.index + m[0].length });
+      const golpes = new Map(); // canción -> posiciones i (par T[i],T[i+1])
+      for (let i = 0; i + 1 < T.length; i++) {
+        const ks = indice.mapa.get(T[i].w + '|' + T[i + 1].w);
+        if (ks) for (const k of ks) { if (!golpes.has(k)) golpes.set(k, []); golpes.get(k).push(i); }
+      }
+      const cand0 = [];
+      for (const [k, lista] of golpes) {
+        let a = lista[0], b = lista[0] + 1;
+        for (let n = 1; n <= lista.length; n++) {
+          const j = lista[n];
+          if (j !== undefined && j <= b) { b = Math.max(b, j + 1); continue; } // el par se encadena con el anterior: misma cápsula
+          cand0.push({ start: T[a].s, end: T[b].e, tok: b - a + 1, cancion: indice.nombres[k], k: k, ia: a, ib: b, solo: false });
+          if (j !== undefined) { a = j; b = j + 1; }
+        }
+      }
+      // PALABRA SUELTA: si el nombre tiene un segmento de una sola palabra («Aura»), cuenta solo si otra parte de la MISMA canción (un par, o otra palabra suelta distinta) queda a menos de 5 palabras
+      const solos = [];
+      for (let i = 0; i < T.length; i++) { const ks = indice.solas.get(T[i].w); if (ks) for (const k of ks) solos.push({ k: k, i: i }); }
+      const entre = (i, a, b) => (i < a ? a - i - 1 : i > b ? i - b - 1 : -1); // palabras entre la suelta y el rango (-1 = cae dentro)
+      const sueltas = [];
+      for (const so of solos) {
+        const pares = cand0.filter((c) => c.k === so.k && !c.solo);
+        if (pares.some((c) => entre(so.i, c.ia, c.ib) === -1)) continue; // ya está dentro de un par encontrado
+        const conPar = pares.some((c) => entre(so.i, c.ia, c.ib) < 5);
+        const conOtra = solos.some((o) => o.k === so.k && T[o.i].w !== T[so.i].w && Math.abs(o.i - so.i) - 1 < 5);
+        if (conPar || conOtra) sueltas.push({ start: T[so.i].s, end: T[so.i].e, tok: 1, cancion: indice.nombres[so.k], k: so.k, ia: so.i, ib: so.i, solo: true });
+      }
+      for (const c of sueltas) cand0.push(c);
+      // UNA etiqueta por canción: los pedazos de la misma canción que quedan en la misma línea y cerca uno del otro («Nalguita y Teta» de «Neton Vega») se juntan en una sola cápsula
+      const porK = new Map();
+      for (const c of cand0) { if (!porK.has(c.cancion)) porK.set(c.cancion, []); porK.get(c.cancion).push(c); }
+      const cand = [];
+      for (const lista of porK.values()) {
+        lista.sort((x, y) => x.start - y.start);
+        let cur = Object.assign({}, lista[0]);
+        for (let n = 1; n < lista.length; n++) {
+          const c = lista[n], hueco = texto.slice(cur.end, c.start), pal = c.ia - cur.ib - 1;
+          if (hueco.indexOf('\n') < 0 && (hueco.length <= 24 || ((c.solo || cur.solo) && pal < 5))) { cur.end = Math.max(cur.end, c.end); cur.tok += c.tok; cur.ib = Math.max(cur.ib, c.ib); cur.solo = false; }
+          else { cand.push(cur); cur = Object.assign({}, c); }
+        }
+        cand.push(cur);
+      }
+      cand.sort((x, y) => y.tok - x.tok || x.start - y.start); // gana la que cubre más palabras
+      const ok = [];
+      for (const c of cand) if (!ok.some((o) => c.start < o.end && o.start < c.end)) ok.push(c);
+      // UNA etiqueta por canción en TODO el documento: se lee de arriba a abajo hasta la última palabra y solo la primera aparición de cada canción lleva cápsula
+      const vistas = new Set();
+      return ok.sort((x, y) => x.start - y.start).filter((r) => { if (vistas.has(r.cancion)) return false; vistas.add(r.cancion); return true; });
+    }
+
+    // ---- envolver / desenvolver (sin tocar el texto) ----
+    const NS = 'http://www.w3.org/2000/svg';
+    function nota() { const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z'); s.appendChild(p); return s; }
+    function desenvolver(pre) {
+      pre.querySelectorAll('.' + CLASE).forEach((sp) => { sp.querySelectorAll('svg').forEach((s) => s.remove()); sp.replaceWith(...Array.from(sp.childNodes)); });
+      pre.normalize();
+    }
+    function envolver(pre, rangos) {
+      const nodos = []; let pos = 0;
+      const rec = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+      for (let n = rec.nextNode(); n; n = rec.nextNode()) { nodos.push({ n: n, i: pos, f: pos + n.data.length }); pos += n.data.length; }
+      const en = (p, fin) => { for (const x of nodos) if (fin ? (p > x.i && p <= x.f) : (p >= x.i && p < x.f)) return [x.n, p - x.i]; return null; };
+      for (let k = rangos.length - 1; k >= 0; k--) { // de atrás hacia delante: así las posiciones de los anteriores no se mueven
+        const r = rangos[k], a = en(r.start, false), b = en(r.end, true);
+        if (!a || !b) continue;
+        try {
+          const rg = document.createRange(); rg.setStart(a[0], a[1]); rg.setEnd(b[0], b[1]);
+          const sp = document.createElement('span');
+          sp.className = CLASE; sp.setAttribute('role', 'button'); sp.tabIndex = 0;
+          sp.setAttribute('data-tg-cancion', r.cancion);
+          const tit = r.cancion.replace(/\.[^.]+$/, '');
+          sp.title = 'Reproducir: ' + tit; sp.setAttribute('aria-label', 'Reproducir ' + tit);
+          const cont = rg.extractContents();
+          sp.appendChild(nota()); sp.appendChild(cont);
+          rg.insertNode(sp);
+        } catch (e) { console.warn('[Gemini Vibes] cápsula de canción', e); }
+      }
+    }
+
+    // ---- estilos ----
+    const css = document.createElement('style');
+    css.id = 'tg-letra-cancion-style';
+    css.textContent = `
+    html .${CLASE}:not(#_):not(#__) { display: inline; padding: 1px 9px 1px 6px; margin: 0 1px; border-radius: 12px; background-color: var(--tg-burbuja-bg, rgba(0, 89, 255, 0.7)) !important; color: var(--tg-burbuja-texto, #ffffff) !important; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-tap-highlight-color: transparent; }
+    html .${CLASE} svg { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.12em; fill: currentColor; pointer-events: none; }
+    html .${CLASE}:hover { filter: brightness(1.12); }
+    html .${CLASE}:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+    html .${CLASE}.tg-letra-sonando { animation: tg-letra-late 1.4s ease-in-out infinite; }
+    @keyframes tg-letra-late { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.45); } }
+    @media (prefers-reduced-motion: reduce) { html .${CLASE}.tg-letra-sonando { animation: none; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.6); } }
+    `;
+    (document.head || document.documentElement).appendChild(css);
+
+    // ---- clic: reproducir en segundo plano ----
+    const api = () => window.__tgMedios;
+    function pulsar(e) {
+      const c = e.target && e.target.closest ? e.target.closest('.' + CLASE) : null;
+      if (!c) return;
+      e.preventDefault(); e.stopPropagation(); // que el visor no lo tome como toque (no esconde controles)
+      const a = api(), nombre = c.getAttribute('data-tg-cancion');
+      if (a && a.reproducirFondo && nombre) a.reproducirFondo(nombre, (c.textContent || '').replace(/\s+/g, ' ').trim()).catch((x) => console.warn('[Gemini Vibes] reproducir', x));
+    }
+    document.addEventListener('click', pulsar, true);
+    document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains(CLASE)) pulsar(e); }, true);
+
+    // ---- vigilante ----
+    let leyendo = false, ultimaLectura = 0;
+    async function refrescarLista() {
+      const a = api();
+      if (leyendo || !a || !a.nombres) return;
+      leyendo = true;
+      try { const n = (await a.nombres()).sort(); if (n.join('\n') !== indice.firma) construirIndice(n); } catch (e) { /* sin caché */ } finally { leyendo = false; ultimaLectura = Date.now(); }
+    }
+    function revisar() {
+      const pres = document.querySelectorAll(SEL);
+      if (!pres.length) return;
+      if (Date.now() - ultimaLectura > 4000) refrescarLista();
+      for (const pre of pres) {
+        const texto = pre.textContent || '';
+        const firma = indice.id + ':' + texto.length + ':' + texto.slice(0, 48) + texto.slice(-48);
+        if (pre.getAttribute('data-tg-letra') === firma) continue;
+        desenvolver(pre);
+        const rangos = buscar(pre.textContent || '');
+        if (rangos.length) envolver(pre, rangos);
+        pre.setAttribute('data-tg-letra', firma);
+      }
+      const a = api(), est = a && a.estadoPista ? a.estadoPista() : null;
+      document.querySelectorAll('.' + CLASE).forEach((c) => c.classList.toggle('tg-letra-sonando', !!(est && est.sonando && est.nombre === c.getAttribute('data-tg-cancion'))));
+    }
+    refrescarLista();
+    setInterval(() => { if (!document.hidden) { try { revisar(); } catch (e) { console.warn('[Gemini Vibes] letra de canciones', e); } } }, 700);
+  })();
+  // ============================================================================================
+  // VISOR PROPIO DE TXT (carga inmediata)
+  // - Al subir un .txt a Gemini (selector, arrastrar o pegar) se lee AL MOMENTO y se guarda el texto en IndexedDB ('tg-txt') y en memoria.
+  // - Al abrirlo en el immersive panel, si el texto está guardado, se monta un visor propio con la MISMA estructura y clases que el de Drive
+  //   (itemview > text-container > text-scrollable > text > text-area > text-panel > text-content > pre.drive-viewer-text-page),
+  //   así siguen funcionando el zoom, el estilo de hoja y las letras de canciones. El div de Drive queda oculto.
+  // - Si el txt no está guardado, no se toca nada: carga el de Drive como siempre.
+  // - Sin innerHTML (Trusted Types): todo con createElement / textContent.
+  // ============================================================================================
+  (function tgTxtPropio() {
+    const ES_TXT = /\.txt$/i;
+    const MEM = new Map(); // nombre -> texto (lectura instantánea)
+    let listo = false;
+
+    // ---- almacén ----
+    let dbP = null;
+    function db() {
+      if (!dbP) dbP = new Promise((ok, mal) => {
+        const r = indexedDB.open('tg-txt', 1);
+        r.onupgradeneeded = () => { r.result.createObjectStore('archivos'); };
+        r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error);
+      });
+      return dbP;
+    }
+    async function precargar() { // todo el texto guardado pasa a memoria al iniciar: abrir un txt no espera a IndexedDB
+      try {
+        const d = await db();
+        await new Promise((ok) => {
+          const r = d.transaction('archivos').objectStore('archivos').openCursor();
+          r.onsuccess = () => { const c = r.result; if (!c) return ok(); if (c.value && typeof c.value.texto === 'string' && !MEM.has(String(c.key))) MEM.set(String(c.key), c.value.texto); c.continue(); };
+          r.onerror = () => ok();
+        });
+      } catch (e) { /* sin almacén */ }
+      listo = true; revisar();
+    }
+    async function leerTexto(f) {
+      const buf = await f.arrayBuffer();
+      let t;
+      try { t = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { t = new TextDecoder('windows-1252').decode(buf); }
+      return t.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    }
+    async function guardarTxt(f) {
+      try {
+        const texto = await leerTexto(f);
+        MEM.set(f.name, texto); // disponible ya, antes de que termine IndexedDB
+        revisar();
+        try { const d = await db(); d.transaction('archivos', 'readwrite').objectStore('archivos').put({ texto: texto, fecha: Date.now() }, f.name); }
+        catch (e) { console.warn('[Gemini Vibes] no se pudo guardar el txt', f.name, e); }
+      } catch (e) { console.warn('[Gemini Vibes] no se pudo leer el txt', f && f.name, e); }
+    }
+    const revisarArchivos = (lista) => { Array.from(lista || []).forEach((f) => { if (f && f.name && (ES_TXT.test(f.name) || f.type === 'text/plain')) guardarTxt(f); }); };
+    document.addEventListener('change', (e) => { const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'file') revisarArchivos(t.files); }, true);
+    window.addEventListener('drop', (e) => { if (e.dataTransfer) revisarArchivos(e.dataTransfer.files); }, true);
+    window.addEventListener('paste', (e) => { if (e.clipboardData) revisarArchivos(e.clipboardData.files); }, true);
+
+    function textoDe(nombre) {
+      if (MEM.has(nombre)) return MEM.get(nombre);
+      const n = nombre.trim().toLowerCase();
+      for (const [k, v] of MEM) if (k.trim().toLowerCase() === n) return v;
+      return null;
+    }
+
+    // ---- estilos: el div de Drive queda oculto cuando el visor propio está montado ----
+    const css = document.createElement('style');
+    css.textContent = 'html immersive-panel .drive-viewer .drive-viewer-carousel-slide[data-tg-txt-propio] > .drive-viewer-itemview:not(.tg-txt-propio) { display: none !important; }';
+    (document.head || document.documentElement).appendChild(css);
+
+    // ---- visor ----
+    const mk = (tag, cls, estilo) => { const e = document.createElement(tag); if (cls) e.className = cls; if (estilo) e.style.cssText = estilo; return e; };
+    let montado = null; // { nombre, slide, vista }
+    function desmontar() {
+      if (!montado) return;
+      try { montado.vista.remove(); montado.slide.removeAttribute('data-tg-txt-propio'); } catch (e) { /* ya no está */ }
+      montado = null;
+    }
+    function montar(slide, nombre, texto) {
+      const vista = mk('div', 'drive-viewer-itemview tg-txt-propio', 'justify-content:center;align-items:center;width:100%;height:100%;position:relative;top:0;left:0;display:flex;');
+      const cont = mk('div', 'drive-viewer-text-container', 'position:relative;top:0;left:0;width:100%;height:100%;display:flex;justify-content:center;');
+      const scroll = mk('div', 'drive-viewer-text-scrollable drive-viewer-scrollable', 'position:relative;top:64px;left:0;width:100%;height:100%;display:flex;justify-content:center;');
+      const txt = mk('div', 'drive-viewer-text');
+      const area = mk('div', 'drive-viewer-text-area drive-viewer-close-enabled', 'height:auto;');
+      const panel = mk('div', 'drive-viewer-text-panel drive-viewer-layout-transition', 'position:relative;top:0;left:0;width:100%;margin:0 auto;padding-bottom:64px;');
+      panel.setAttribute('data-tg-txt-caja', '');
+      const hoja = mk('div', 'drive-viewer-text-content', 'max-width:100%;box-sizing:border-box;margin:0 auto;width:1203px;height:auto;text-align:left;');
+      hoja.setAttribute('role', 'document'); hoja.setAttribute('aria-label', 'Mostrando ' + nombre); hoja.setAttribute('tabindex', '0'); hoja.setAttribute('dir', 'ltr');
+      hoja.setAttribute('data-tg-panel-fondo', '');
+      const pre = mk('pre', 'drive-viewer-text-page');
+      pre.textContent = texto;
+      hoja.appendChild(pre); panel.appendChild(hoja); area.appendChild(panel); txt.appendChild(area); scroll.appendChild(txt); cont.appendChild(scroll); vista.appendChild(cont);
+      slide.setAttribute('data-tg-txt-propio', '');
+      slide.appendChild(vista);
+      montado = { nombre: nombre, slide: slide, vista: vista };
+      // tamaño de hoja y zoom ya aplicados (el visor de zoom los reajusta cada 300 ms con la misma fórmula)
+      const v = slide.closest('.drive-viewer'); if (v && !v.hasAttribute('data-tg-txt')) v.setAttribute('data-tg-txt', '');
+      const ang = window.matchMedia('(max-width: 700px), (orientation: portrait) and (max-width: 959.98px)').matches;
+      let z = 1; try { const g = parseFloat(localStorage.getItem('tg-txt-zoom')); if (g) z = Math.min(3, Math.max(0.5, g)); } catch (e) { /* sin almacenamiento */ }
+      const w = panel.clientWidth; if (w) hoja.style.setProperty('--tg-txt-px', Math.round(w * (ang ? 0.95 : 0.8)) + 'px');
+      hoja.style.setProperty('--tg-txt-z', String(z));
+    }
+    function infoActiva() {
+      const act = document.querySelector('immersive-panel .drive-viewer #drive-active-item-info');
+      if (!act || !act.parentElement || !act.parentElement.matches('.drive-viewer-carousel-slide')) return null;
+      try { const i = JSON.parse(act.textContent || ''); return i && i.title ? { slide: act.parentElement, nombre: String(i.title), mime: i.mimeType || '' } : null; } catch (e) { return null; }
+    }
+    function revisar() {
+      if (!listo && !MEM.size) return;
+      const a = infoActiva();
+      if (!a || !(ES_TXT.test(a.nombre) || a.mime === 'text/plain')) { desmontar(); return; }
+      const texto = textoDe(a.nombre);
+      if (texto == null) { desmontar(); return; } // no está guardado: carga el de Drive
+      if (montado && montado.slide === a.slide && montado.nombre === a.nombre && montado.vista.isConnected) return;
+      desmontar();
+      montar(a.slide, a.nombre, texto);
+    }
+    // inmediato: en cuanto Gemini toca el DOM (abre el panel / cambia de archivo) se revisa en el siguiente frame
+    let prog = false;
+    new MutationObserver(() => { if (prog) return; prog = true; requestAnimationFrame(() => { prog = false; try { revisar(); } catch (e) { console.warn('[Gemini Vibes] visor txt', e); } }); }).observe(document.documentElement, { childList: true, subtree: true });
+    setInterval(() => { if (!document.hidden) { try { revisar(); } catch (e) { /* nada */ } } }, 400);
+    precargar();
   })();
 })();
