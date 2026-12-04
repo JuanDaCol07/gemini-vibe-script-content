@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 97; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 98; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -13442,10 +13442,13 @@ right: 5px !important;
     // abajo, a los lados de la barra de zoom: mismo alto, mismo fondo y mismo desenfoque que ella
     function colocar(v) {
       const r = v.getBoundingClientRect();
-      const zc = v.querySelector('.drive-viewer-zoom-controls-v3');
+      // hay dos barras posibles: .drive-viewer-toolchest (PC) y .drive-viewer-toolchest.drive-viewer-mobile-chrome-transition (app móvil/Flutter);
+      // se usa la que esté visible, no la primera que aparezca
+      const visible = (sel) => Array.from(v.querySelectorAll('.drive-viewer-toolchest ' + sel)).find((e) => { const q = e.getBoundingClientRect(); return q.width > 10 && q.height > 10; }) || null;
+      const pg = visible('.drive-viewer-page-count-v3'), p = pg && pg.getBoundingClientRect();
+      const zc = visible('.drive-viewer-zoom-controls-v3') || pg; // solo con contador: se mide el contador
       let b = zc && zc.getBoundingClientRect();
-      const pg = v.querySelector('.drive-viewer-page-count-v3'), p = pg && pg.getBoundingClientRect();
-      if (b && b.width > 40 && p && p.width > 10) { // PDF: la barra incluye el contador de páginas; se mide completa
+      if (b && zc !== pg && b.width > 40 && p && p.width > 10) { // PDF: la barra incluye el contador de páginas; se mide completa
         let l = Math.min(b.left, p.left), d = Math.max(b.right, p.right);
         const caja = zc.parentElement.getBoundingClientRect(); // la barra que envuelve ambos, si está ajustada a ellos
         if (caja.left <= l && caja.right >= d && caja.width <= d - l + 64) { l = caja.left; d = caja.right; }
