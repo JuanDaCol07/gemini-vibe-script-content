@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 120; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 129; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -42,6 +42,8 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Visor de TXT: si el documento repite 3 veces el artista o parte del nombre de una canción, también se detectan sus palabras sueltas (por ejemplo «TQM» de «TQM - Fuerza Regida»).
+• Visor de TXT: las canciones también se detectan si el nombre está mal escrito en el texto (por parecido de palabras), sin volver a subir el TXT, y la cápsula muestra la palabra ya corregida.
 • Visor de TXT: las canciones guardadas en la caché se resaltan en el texto (por el nombre del archivo) con una cápsula del color de tu burbuja y una nota; al tocarla suena en segundo plano.
 • Visor de PDF: las flechas se acomodan por fuera de la barra con contador de páginas.
 • Visor de documentos: las flechas ahora van abajo, a los lados de la barra de zoom, con su mismo tamaño y desenfoque.
@@ -593,6 +595,8 @@ html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-vie
       '#tg-cubo .tgc-velo',
       // reproductor flotante de música (cápsula, disco y aviso): conservan el blur en Media
       '.tg-rp-in', '.tg-rp-disco', '.tg-rp-aviso',
+      // globo de «Gemini mencionó una canción» y el gestor de canciones reconocidas
+      '.tg-mg-globo', '.tg-gc', '.tg-gc-velo',
     ];
     // SOLO EN PC (extensión de Chrome): la barra lateral y los menús contextuales también conservan el blur en Media.
     // En la app móvil (ES_APP_FLUTTER) no se añaden: ahí Media sigue desenfocando solo burbujas, caja de escribir y botones.
@@ -6461,6 +6465,20 @@ html:root model-response .response-container {
               )
             )
           ),
+          h('div', { class: 'tg-p-toggle', style: 'margin-top:12px' },
+            h('span', { class: 'tg-p-toggle-txt' },
+              h('span', { class: 'tg-p-toggle-tit' }, 'Reproducir la música que mencione Gemini'),
+              h('span', { class: 'tg-p-toggle-sub' }, 'Si la respuesta nombra una canción que subiste, suena con fade 1 s después de que termine')
+            ),
+            h('button', { class: 'tg-p-switch', type: 'button', role: 'switch', 'aria-checked': 'false', 'aria-label': 'Reproducir la música que mencione Gemini', 'data-r': 'sw-musica-gemini' },
+              h('span', { class: 'tg-p-sw-track' }),
+              h('span', { class: 'tg-p-sw-handle' },
+                hs('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' },
+                  hs('path', { d: 'M19.69 5.23 8.96 15.96l-4.23-4.23L2.96 13.5l6 6L21.46 7z' }))
+              )
+            )
+          ),
+          h('button', { class: 'tg-p-btn', type: 'button', 'data-r': 'gestionar-canciones', style: 'margin-top:12px' }, 'Gestionar canciones reconocidas'),
           crearFilaMusica()
         ),
         h('section', { class: 'tg-p-seccion' },
@@ -6726,6 +6744,12 @@ html:root model-response .response-container {
     const pintarSwitchBv = () => swBv.setAttribute('aria-checked', bienvenidaActivaGuardada() ? 'true' : 'false');
     swBv.addEventListener('click', () => { guardarBienvenidaActiva(!bienvenidaActivaGuardada()); pintarSwitchBv(); });
     pintarSwitchBv();
+    const swMg = q('sw-musica-gemini');
+    const mgOn = () => { try { return localStorage.getItem('tg-musica-gemini') === '1'; } catch (e) { return false; } };
+    const pintarSwitchMg = () => swMg.setAttribute('aria-checked', mgOn() ? 'true' : 'false');
+    swMg.addEventListener('click', () => { try { localStorage.setItem('tg-musica-gemini', mgOn() ? '0' : '1'); } catch (e) { /* sin almacenamiento */ } pintarSwitchMg(); });
+    pintarSwitchMg();
+    q('gestionar-canciones').addEventListener('click', () => { if (typeof window.tgGestionarCanciones === 'function') window.tgGestionarCanciones(); });
     // ---- sensibilidad del cubo (se aplica al instante, también con el cubo abierto) ----
     const sliderCubo = q('cubo-sens');
     const pintarCuboSens = () => { const v = typeof window.tgCuboSens === 'function' ? window.tgCuboSens() : 45; sliderCubo.value = v; q('cubo-sens-valor').textContent = v + ' %'; };
@@ -14369,6 +14393,9 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       '.tg-rp-aviso.tg-rp-aviso-fuera{opacity:0;transform:translate(-50%,6px);}',
       'html.tg-blur-media .tg-rp-in:not(#_):not(#__),html.tg-blur-media .tg-rp-disco:not(#_):not(#__),html.tg-blur-media .tg-rp-aviso:not(#_):not(#__){background:rgba(20,20,24,.5) !important;-webkit-backdrop-filter:blur(8px) !important;backdrop-filter:blur(8px) !important;}',
       'html[data-tema="claro"].tg-blur-media .tg-rp-in:not(#_):not(#__){background:rgba(255,255,255,.7) !important;}',
+      'html.tg-rp-sorpresa .tg-rp,html.tg-rp-sorpresa .tg-rp-disco{opacity:0 !important;pointer-events:none !important;}',
+      'html.tg-rp-sorpresa .tg-mini{display:none !important;}',
+      '.tg-mini{animation:tg-rp-disco-in .45s ease;}',
       '.tg-rp-disco{position:fixed;z-index:2147481000;padding:0;border:0;border-radius:50%;overflow:hidden;cursor:pointer;display:grid;place-items:center;color:#fff;background:rgba(20,20,24,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(0,0,0,.35);animation:tg-rp-disco-in .35s ease;-webkit-tap-highlight-color:transparent;}',
       '.tg-rp-disco[hidden]{display:none !important;}.tg-rp-disco:active{transform:scale(.92);}',
       '.tg-rp-disco img{width:calc(100% - 10px);height:calc(100% - 10px);object-fit:cover;border-radius:50%;animation:tg-rp-gira 6s linear infinite;animation-play-state:paused;}',
@@ -14513,14 +14540,28 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
     }
     function estadoPista() { return unico.media && unico.nombre ? { nombre: unico.nombre, sonando: !unico.media.paused && !unico.media.ended } : null; }
     // suena una canción de la caché con el audio único; si ya es la que está cargada, pausa / continúa
-    async function reproducirFondo(nombre, etiqueta) {
+    async function reproducirFondo(nombre, etiqueta, sorpresa) {
       if (unico.media && unico.nombre === nombre && unico.media.getAttribute('src')) { if (unico.media.paused) await unico.media.play().catch(() => {}); else unico.media.pause(); return true; }
       const reg = await leer(nombre);
       if (!reg || !reg.blob) return false;
       cargarAudio(nombre, reg.blob);
       if (etiqueta) unico.titulo = etiqueta; // desde el TXT: el nombre de la etiqueta hasta que lleguen los metadatos del mp3
       if (actual && actual.nombre === nombre) quitarMini(); else pasarAFondo(); // si su visor está abierto, él lleva el mando; si no, los minis
-      try { await unico.media.play(); } catch (e) { console.warn('[Gemini Vibes] no se pudo reproducir', nombre, e); }
+      if (sorpresa) { // entra con fade de volumen de 2 s y los minis no se ven mientras tanto
+        const m = unico.media, vol = m.volume > 0 ? m.volume : 1;
+        m.volume = 0;
+        document.documentElement.classList.add('tg-rp-sorpresa');
+        const t0 = performance.now(), DUR = 2000;
+        const paso = (t) => {
+          if (unico.media !== m || unico.nombre !== nombre) { m.volume = vol; return; }
+          const k = Math.min(1, (t - t0) / DUR);
+          m.volume = vol * k * k; // curva suave (el oído percibe mejor así)
+          if (k < 1) requestAnimationFrame(paso);
+        };
+        requestAnimationFrame(paso);
+        setTimeout(() => { document.documentElement.classList.remove('tg-rp-sorpresa'); m.volume = vol; }, DUR);
+      }
+      try { await unico.media.play(); } catch (e) { console.warn('[Gemini Vibes] no se pudo reproducir', nombre, e); document.documentElement.classList.remove('tg-rp-sorpresa'); }
       metadatosFondo(nombre, reg); // portada, título y artista: llegan después y los minis se actualizan solos
       return true;
     }
@@ -14543,7 +14584,19 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       cerrar: () => cerrarPista(),
       estado: estadoPista
     };
-    window.__tgMedios = { revisar: revisar, leer: leer, nombres: nombres, estadoPista: estadoPista, reproducirFondo: reproducirFondo, audio: audio }; // para otros módulos y para revisar desde la consola
+    async function borrar(nombre) {
+      if (unico.nombre === nombre) cerrarPista();
+      const d = await db();
+      await new Promise((ok) => { const t = d.transaction('archivos', 'readwrite'); t.objectStore('archivos').delete(nombre); t.oncomplete = ok; t.onerror = ok; });
+    }
+    async function portadaId3(nombre) {
+      const reg = await leer(nombre); if (!reg || !reg.blob) return '';
+      if (reg.revisadoId3 === 2 && !reg.id3Img) return '';
+      const t = await leerID3(reg.blob);
+      if (reg.revisadoId3 !== 2) actualizar(nombre, { revisadoId3: 2, id3Img: !!t.img, id3Titulo: t.titulo || '', id3Artista: t.artista || '' });
+      return t.img ? URL.createObjectURL(t.img) : '';
+    }
+    window.__tgMedios = { borrar: borrar, portadaId3, guardarArchivo: guardar, revisar: revisar, leer: leer, nombres: nombres, estadoPista: estadoPista, reproducirFondo: reproducirFondo, audio: audio }; // para otros módulos y para revisar desde la consola
   })();
 
   // ============================================================================================
@@ -14558,6 +14611,16 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
   //     para no inventar pares entre partes distintas del título («Tienes - Jasiel» no es un par).
   //   · Un nombre de una sola palabra no resalta nada (saldría en cualquier parte del texto).
   //   · Si dos canciones coinciden en el mismo lugar gana la que cubre más palabras.
+  //   · PALABRAS MAL ESCRITAS: si una palabra del TXT no existe en ninguna canción pero se PARECE a una del nombre («malboro» ~ «marlboro»),
+  //     se toma como esa palabra y se detecta igual. Se permiten errores según el largo de la palabra de la canción: hasta 3 letras ninguno,
+  //     de 4 a 7 uno, de 8 en adelante dos (insertar, borrar, cambiar o intercambiar dos letras seguidas). Si la palabra del TXT ya es una
+  //     palabra exacta de alguna canción NO se corrige. Las palabras sueltas («Aura») solo aceptan parecido si miden 6+ letras y con UN error.
+  //   · CONTEXTO DEL DOCUMENTO: si un par del nombre de una canción («Fuerza Regida») se repite 3 veces o más en TODO el texto (o una palabra de
+  //     esos pares con 5+ letras; constante REPETIDAS), se entiende que el documento habla de eso y las palabras SUELTAS de las canciones que lo
+  //     llevan («TQM - Fuerza Regida» -> «TQM») se detectan en cualquier parte, sin pedir que el artista esté a menos de 5 palabras.
+  //     DENTRO DE LA CÁPSULA la palabra se ve ya corregida («Marlboro Rojo»), con las mayúsculas del texto y las tildes del nombre del archivo.
+  //     Es solo visual (CSS con ::before): el texto del TXT NO se modifica, copiar da lo que dice el archivo, y el globito de la cápsula
+  //     dice qué escribía el texto. Para ajustar la tolerancia: «tope».
   // - La coincidencia se envuelve en una cápsula del color de TU burbuja (--tg-burbuja-bg / --tg-burbuja-texto; si no la personalizaste,
   //   el azul original) con una nota musical. El texto no cambia: se puede seleccionar y copiar igual.
   // - Clic (o Enter/Espacio) en la cápsula: la canción suena en SEGUNDO PLANO en el mini reproductor del menú lateral. Otro clic
@@ -14593,11 +14656,54 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       return { pares: pares, solas: solas };
     }
     // ---- índice: par -> canciones que lo tienen ----
-    let indice = { id: 0, firma: '', nombres: [], mapa: new Map(), solas: new Map() };
+    let indice = { id: 0, firma: '', nombres: [], mapa: new Map(), solas: new Map(), vocab: new Set(), lista: [], cache: new Map(), mostrar: new Map(), ctx: new Map() };
+    const REPETIDAS = 3; // veces que tiene que repetirse en TODO el texto un par (o palabra) del nombre de una canción para considerar que el documento habla de ella
     function construirIndice(nombres) {
-      const mapa = new Map(), solas = new Map();
-      nombres.forEach((n, k) => { const d = paresDe(n); for (const p of d.pares) { if (!mapa.has(p)) mapa.set(p, []); mapa.get(p).push(k); } for (const w of d.solas) { if (!solas.has(w)) solas.set(w, []); solas.get(w).push(k); } });
-      indice = { id: indice.id + 1, firma: nombres.join('\n'), nombres: nombres, mapa: mapa, solas: solas };
+      const mapa = new Map(), solas = new Map(), vocab = new Set(), mostrar = new Map(), ctx = new Map(); // ctx: canción -> palabras de sus pares («fuerza», «regida») // mostrar: palabra sin tildes -> cómo se escribe en el nombre del archivo
+      nombres.forEach((n, k) => { for (const m of n.replace(/\.[^.]+$/, '').matchAll(PALABRA)) { const kn = norm(m[0]); if (!mostrar.has(kn)) mostrar.set(kn, m[0].toLowerCase()); } const d = paresDe(n); for (const p of d.pares) { if (!mapa.has(p)) mapa.set(p, []); mapa.get(p).push(k); for (const w of p.split('|')) { vocab.add(w); if (!ctx.has(k)) ctx.set(k, new Set()); ctx.get(k).add(w); } } for (const w of d.solas) { if (!solas.has(w)) solas.set(w, []); solas.get(w).push(k); vocab.add(w); } });
+      indice = { id: indice.id + 1, firma: nombres.join('\n'), nombres: nombres, mapa: mapa, solas: solas, vocab: vocab, lista: Array.from(vocab), cache: new Map(), mostrar: mostrar, ctx: ctx };
+    }
+    // ---- PALABRAS PARECIDAS (por si en el TXT está mal escrita: «malboro» -> «marlboro») ----
+    // Distancia de Damerau-Levenshtein (insertar, borrar, cambiar o intercambiar dos letras seguidas) con tope: si ya pasó el tope se corta.
+    function dist(a, b, max) {
+      const la = a.length, lb = b.length;
+      if (Math.abs(la - lb) > max) return max + 1;
+      let p2 = null, p1 = new Array(lb + 1), c = new Array(lb + 1);
+      for (let j = 0; j <= lb; j++) p1[j] = j;
+      for (let i = 1; i <= la; i++) {
+        c[0] = i; let min = c[0];
+        for (let j = 1; j <= lb; j++) {
+          let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + (a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1));
+          if (i > 1 && j > 1 && a.charCodeAt(i - 1) === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1)) v = Math.min(v, p2[j - 2] + 1);
+          c[j] = v; if (v < min) min = v;
+        }
+        if (min > max) return max + 1;
+        p2 = p1; p1 = c; c = new Array(lb + 1);
+      }
+      return p1[lb];
+    }
+    // errores permitidos según el largo de la palabra DE LA CANCIÓN: hasta 3 letras ninguno, de 4 a 7 uno, de 8 en adelante dos
+    const tope = (largo) => (largo <= 3 ? 0 : largo <= 7 ? 1 : 2);
+    // palabras de las canciones guardadas que se parecen a w: [{v, d}], las más cercanas primero. Si w ya es una palabra exacta de alguna canción, solo ella.
+    function parecidas(w) {
+      let r = indice.cache.get(w);
+      if (r) return r;
+      if (indice.vocab.has(w)) r = [{ v: w, d: 0 }];
+      else {
+        r = [];
+        if (w.length >= 4 && !VACIAS.has(w)) {
+          for (const v of indice.lista) {
+            const m = tope(v.length);
+            if (!m || VACIAS.has(v) || Math.abs(v.length - w.length) > m) continue;
+            const d = dist(w, v, m);
+            if (d <= m) r.push({ v: v, d: d });
+          }
+          r.sort((x, y) => x.d - y.d);
+          r = r.slice(0, 3);
+        }
+      }
+      indice.cache.set(w, r);
+      return r;
     }
     // ---- busca en un texto: devuelve [{start, end, tok, cancion}] sin solaparse ----
     function buscar(texto) {
@@ -14605,31 +14711,65 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       const T = [];
       for (const m of texto.matchAll(PALABRA)) T.push({ w: norm(m[0]), s: m.index, e: m.index + m[0].length });
       const golpes = new Map(); // canción -> posiciones i (par T[i],T[i+1])
+      const claves = new Map(); // par («fuerza|regida») -> cuántas veces aparece en TODO el texto
+      const aproxPos = new Map(); // «k:i» -> [{t, v}] = ese par se encontró con palabras mal escritas: la palabra número t del texto es en realidad v
       for (let i = 0; i + 1 < T.length; i++) {
-        const ks = indice.mapa.get(T[i].w + '|' + T[i + 1].w);
-        if (ks) for (const k of ks) { if (!golpes.has(k)) golpes.set(k, []); golpes.get(k).push(i); }
+        const A = parecidas(T[i].w); if (!A.length) continue;
+        const B = parecidas(T[i + 1].w); if (!B.length) continue;
+        const vistos = new Set();
+        for (const x of A) for (const y of B) {
+          const ks = indice.mapa.get(x.v + '|' + y.v);
+          if (!ks) continue;
+          claves.set(x.v + '|' + y.v, (claves.get(x.v + '|' + y.v) || 0) + 1);
+          for (const k of ks) {
+            if (vistos.has(k)) continue; vistos.add(k);
+            if (!golpes.has(k)) golpes.set(k, []);
+            golpes.get(k).push(i);
+            if (x.d || y.d) { const f = []; if (x.d) f.push({ t: i, v: x.v }); if (y.d) f.push({ t: i + 1, v: y.v }); aproxPos.set(k + ':' + i, f); }
+          }
+        }
       }
       const cand0 = [];
       for (const [k, lista] of golpes) {
-        let a = lista[0], b = lista[0] + 1;
+        let a = lista[0], b = lista[0] + 1, fx = new Map();
+        const tomar = (i) => { for (const f of aproxPos.get(k + ':' + i) || []) if (!fx.has(f.t)) fx.set(f.t, f.v); };
+        tomar(a);
         for (let n = 1; n <= lista.length; n++) {
           const j = lista[n];
-          if (j !== undefined && j <= b) { b = Math.max(b, j + 1); continue; } // el par se encadena con el anterior: misma cápsula
-          cand0.push({ start: T[a].s, end: T[b].e, tok: b - a + 1, cancion: indice.nombres[k], k: k, ia: a, ib: b, solo: false });
-          if (j !== undefined) { a = j; b = j + 1; }
+          if (j !== undefined && j <= b) { b = Math.max(b, j + 1); tomar(j); continue; } // el par se encadena con el anterior: misma cápsula
+          cand0.push({ start: T[a].s, end: T[b].e, tok: b - a + 1, cancion: indice.nombres[k], k: k, ia: a, ib: b, solo: false, fix: Array.from(fx, ([t, v]) => ({ s: T[t].s, e: T[t].e, v: v })) });
+          if (j !== undefined) { a = j; b = j + 1; fx = new Map(); tomar(a); }
         }
       }
       // PALABRA SUELTA: si el nombre tiene un segmento de una sola palabra («Aura»), cuenta solo si otra parte de la MISMA canción (un par, o otra palabra suelta distinta) queda a menos de 5 palabras
+      // CONTEXTO: ¿el documento habla de esta canción? Sí si un par de su nombre («Fuerza Regida») se repite REPETIDAS veces o más, o si una palabra
+      // de esos pares (5+ letras) lo hace. Entonces sus palabras sueltas («TQM») se aceptan en cualquier parte, sin pedir otra parte cerca.
+      const palCount = new Map();
+      for (const t of T) { const P = parecidas(t.w); if (P.length) palCount.set(P[0].v, (palCount.get(P[0].v) || 0) + 1); }
+      const memoCtx = new Map();
+      const activa = (k) => {
+        if (memoCtx.has(k)) return memoCtx.get(k);
+        let r = false;
+        for (const [par, n] of claves) { if (n >= REPETIDAS && (indice.mapa.get(par) || []).indexOf(k) >= 0) { r = true; break; } }
+        if (!r) for (const w of indice.ctx.get(k) || []) { if (w.length >= 5 && (palCount.get(w) || 0) >= REPETIDAS) { r = true; break; } }
+        memoCtx.set(k, r); return r;
+      };
       const solos = [];
-      for (let i = 0; i < T.length; i++) { const ks = indice.solas.get(T[i].w); if (ks) for (const k of ks) solos.push({ k: k, i: i }); }
+      for (let i = 0; i < T.length; i++) {
+        for (const x of parecidas(T[i].w)) { // la palabra suelta mal escrita solo se acepta si es larga (6+) y con UN error: así no se confunde con otras palabras
+          if (x.d && (x.v.length < 6 || x.d > 1)) continue;
+          const ks = indice.solas.get(x.v);
+          if (ks) for (const k of ks) solos.push({ k: k, i: i, v: x.v, mal: x.d > 0 });
+        }
+      }
       const entre = (i, a, b) => (i < a ? a - i - 1 : i > b ? i - b - 1 : -1); // palabras entre la suelta y el rango (-1 = cae dentro)
       const sueltas = [];
       for (const so of solos) {
         const pares = cand0.filter((c) => c.k === so.k && !c.solo);
         if (pares.some((c) => entre(so.i, c.ia, c.ib) === -1)) continue; // ya está dentro de un par encontrado
         const conPar = pares.some((c) => entre(so.i, c.ia, c.ib) < 5);
-        const conOtra = solos.some((o) => o.k === so.k && T[o.i].w !== T[so.i].w && Math.abs(o.i - so.i) - 1 < 5);
-        if (conPar || conOtra) sueltas.push({ start: T[so.i].s, end: T[so.i].e, tok: 1, cancion: indice.nombres[so.k], k: so.k, ia: so.i, ib: so.i, solo: true });
+        const conOtra = solos.some((o) => o.k === so.k && o.v !== so.v && Math.abs(o.i - so.i) - 1 < 5);
+        if (conPar || conOtra || activa(so.k)) sueltas.push({ start: T[so.i].s, end: T[so.i].e, tok: 1, cancion: indice.nombres[so.k], k: so.k, ia: so.i, ib: so.i, solo: true, fix: so.mal ? [{ s: T[so.i].s, e: T[so.i].e, v: so.v }] : [] });
       }
       for (const c of sueltas) cand0.push(c);
       // UNA etiqueta por canción: los pedazos de la misma canción que quedan en la misma línea y cerca uno del otro («Nalguita y Teta» de «Neton Vega») se juntan en una sola cápsula
@@ -14641,7 +14781,7 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
         let cur = Object.assign({}, lista[0]);
         for (let n = 1; n < lista.length; n++) {
           const c = lista[n], hueco = texto.slice(cur.end, c.start), pal = c.ia - cur.ib - 1;
-          if (hueco.indexOf('\n') < 0 && (hueco.length <= 24 || ((c.solo || cur.solo) && pal < 5))) { cur.end = Math.max(cur.end, c.end); cur.tok += c.tok; cur.ib = Math.max(cur.ib, c.ib); cur.solo = false; }
+          if (hueco.indexOf('\n') < 0 && (hueco.length <= 24 || ((c.solo || cur.solo) && pal < 5))) { cur.end = Math.max(cur.end, c.end); cur.tok += c.tok; cur.ib = Math.max(cur.ib, c.ib); cur.solo = false; cur.fix = (cur.fix || []).concat(c.fix || []); }
           else { cand.push(cur); cur = Object.assign({}, c); }
         }
         cand.push(cur);
@@ -14658,8 +14798,39 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
     const NS = 'http://www.w3.org/2000/svg';
     function nota() { const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z'); s.appendChild(p); return s; }
     function desenvolver(pre) {
+      pre.querySelectorAll('.tg-letra-fix').forEach((f) => f.remove());
+      pre.querySelectorAll('.tg-letra-typo').forEach((t) => t.replaceWith(...Array.from(t.childNodes)));
       pre.querySelectorAll('.' + CLASE).forEach((sp) => { sp.querySelectorAll('svg').forEach((s) => s.remove()); sp.replaceWith(...Array.from(sp.childNodes)); });
       pre.normalize();
+    }
+    // La palabra mal escrita se ve CORREGIDA dentro de la cápsula, pero el texto del TXT sigue igual (copiar da lo que dice el archivo):
+    // la palabra original queda en un <span class="tg-letra-typo"> con tamaño 0 y, justo antes, un <span class="tg-letra-fix"> vacío que dibuja
+    // la palabra correcta con ::before (content: attr(data-fix)). Así textContent no cambia y no se reprocesa el documento.
+    function adaptarMayus(nueva, orig) {
+      if (orig.length > 1 && orig === orig.toUpperCase() && orig !== orig.toLowerCase()) return nueva.toUpperCase();
+      if (orig.charAt(0) !== orig.charAt(0).toLowerCase()) return nueva.charAt(0).toUpperCase() + nueva.slice(1);
+      return nueva;
+    }
+    function corregirVisual(sp, r) {
+      const nodos = []; let pos = 0;
+      const rec = document.createTreeWalker(sp, NodeFilter.SHOW_TEXT);
+      for (let n = rec.nextNode(); n; n = rec.nextNode()) { nodos.push({ n: n, i: pos, f: pos + n.data.length }); pos += n.data.length; }
+      const en = (p, fin) => { for (const x of nodos) if (fin ? (p > x.i && p <= x.f) : (p >= x.i && p < x.f)) return [x.n, p - x.i]; return null; };
+      const lista = r.fix.slice().sort((x, y) => y.s - x.s); // de atrás hacia delante
+      for (const f of lista) {
+        const a = en(f.s - r.start, false), b = en(f.e - r.start, true);
+        if (!a || !b) continue;
+        try {
+          const g = document.createRange(); g.setStart(a[0], a[1]); g.setEnd(b[0], b[1]);
+          const orig = g.toString();
+          const typo = document.createElement('span'); typo.className = 'tg-letra-typo';
+          const fixEl = document.createElement('span'); fixEl.className = 'tg-letra-fix'; fixEl.setAttribute('aria-hidden', 'true');
+          fixEl.setAttribute('data-fix', adaptarMayus(indice.mostrar.get(f.v) || f.v, orig));
+          typo.appendChild(g.extractContents());
+          g.insertNode(typo);
+          typo.parentNode.insertBefore(fixEl, typo);
+        } catch (e) { console.warn('[Gemini Vibes] corrección de palabra', e); }
+      }
     }
     function envolver(pre, rangos) {
       const nodos = []; let pos = 0;
@@ -14675,10 +14846,14 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
           sp.className = CLASE; sp.setAttribute('role', 'button'); sp.tabIndex = 0;
           sp.setAttribute('data-tg-cancion', r.cancion);
           const tit = r.cancion.replace(/\.[^.]+$/, '');
-          sp.title = 'Reproducir: ' + tit; sp.setAttribute('aria-label', 'Reproducir ' + tit);
+          const escrito = rg.toString().replace(/\s+/g, ' ').trim(); // lo que dice el TXT (el texto no se modifica)
+          const mal = !!(r.fix && r.fix.length);
+          sp.title = 'Reproducir: ' + tit + (mal ? ' · corregida por parecido (el texto dice «' + escrito + '»)' : ''); sp.setAttribute('aria-label', 'Reproducir ' + tit);
+          if (mal) sp.setAttribute('data-tg-aprox', '1');
           const cont = rg.extractContents();
           sp.appendChild(nota()); sp.appendChild(cont);
           rg.insertNode(sp);
+          if (mal) corregirVisual(sp, r);
         } catch (e) { console.warn('[Gemini Vibes] cápsula de canción', e); }
       }
     }
@@ -14689,6 +14864,8 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
     css.textContent = `
     html .${CLASE}:not(#_):not(#__) { display: inline; padding: 1px 9px 1px 6px; margin: 0 1px; border-radius: 12px; background-color: var(--tg-burbuja-bg, rgba(0, 89, 255, 0.7)) !important; color: var(--tg-burbuja-texto, #ffffff) !important; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-tap-highlight-color: transparent; }
     html .${CLASE} svg { width: 1em; height: 1em; margin-right: 4px; vertical-align: -0.12em; fill: currentColor; pointer-events: none; }
+    html .${CLASE} .tg-letra-typo { font-size: 0 !important; }
+    html .${CLASE} .tg-letra-fix::before { content: attr(data-fix); }
     html .${CLASE}:hover { filter: brightness(1.12); }
     html .${CLASE}:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
     html .${CLASE}.tg-letra-sonando { animation: tg-letra-late 1.4s ease-in-out infinite; }
@@ -14855,5 +15032,212 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
     new MutationObserver(() => { if (prog) return; prog = true; requestAnimationFrame(() => { prog = false; try { revisar(); } catch (e) { console.warn('[Gemini Vibes] visor txt', e); } }); }).observe(document.documentElement, { childList: true, subtree: true });
     setInterval(() => { if (!document.hidden) { try { revisar(); } catch (e) { /* nada */ } } }, 400);
     precargar();
+  })();
+  // ============================================================================================
+  // MÚSICA QUE MENCIONA GEMINI: si «Reproducir la música que mencione Gemini» está activo (Personalizar), al terminar
+  // la última respuesta se esperan 2 s y, si nombra una canción guardada en la caché, suena con el reproductor de Gemini Vibes.
+  // 1) las fuentes que cita Gemini (chips con el nombre del mp3)  2) si no, el texto: un pedazo del nombre del archivo (artista o canción) escrito en la respuesta
+  // ============================================================================================
+  (function tgMusicaGemini() {
+    const activo = () => { try { return localStorage.getItem('tg-musica-gemini') === '1'; } catch (e) { return false; } };
+    const SEL = '.markdown.markdown-main-panel';
+    const norm = (t) => ' ' + (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim() + ' ';
+    const RUIDO = /\b(official|oficial|video|videoclip|audio|lyrics?|letra|visualizer|hd|4k|remaster(ed)?|en vivo|live|spotisaver|mp3)\b/gi;
+    const vistas = new WeakSet(); // respuestas ya revisadas (las que había al cargar la página no suenan)
+    document.querySelectorAll(SEL).forEach((m) => vistas.add(m));
+    let pendiente = null, quieta = 0, textoAntes = '';
+    // solo después de que TÚ envías un mensaje: al aparecer un mensaje nuevo tuyo (la animación de enviar) se arma; la respuesta que llega después es la que puede sonar
+    const PREG = 'user-query';
+    let preguntas = document.querySelectorAll(PREG).length, armado = false;
+
+    function buscarCancion(md, nombres) {
+      // 1) chips de fuentes / citas con el nombre exacto del archivo
+      const host = md.closest('model-response, .response-container, message-content') || md.parentElement || md;
+      const citas = Array.from(host.querySelectorAll('.source-title, [aria-label*="fuente"], [aria-label*="source"]')).map((x) => (x.textContent || '') + ' ' + (x.getAttribute('aria-label') || '')).join(' \n ');
+      for (const n of nombres) if (citas.includes(n)) return n;
+      // 2) texto de la respuesta: la canción cuyo pedazo del nombre (≥ 2 palabras o ≥ 6 letras) aparece más temprano
+      const texto = norm(md.innerText || md.textContent || '');
+      let mejor = null, pos = Infinity, largo = 0;
+      for (const n of nombres) {
+        const segs = n.replace(/\.[^.]+$/, '').replace(RUIDO, ' ').split(/[-–—|()\[\]{}•·~:,]+/).map((x) => norm(x)).filter((x) => x.trim().split(' ').length >= 2 || x.trim().length >= 6);
+        for (const sg of segs) {
+          const i = texto.indexOf(sg);
+          if (i >= 0 && (i < pos || (i === pos && sg.length > largo))) { mejor = n; pos = i; largo = sg.length; }
+        }
+      }
+      return mejor;
+    }
+    async function sonar(md) {
+      const api = window.__tgMedios;
+      if (!activo() || !api || !api.nombres || !api.reproducirFondo || !md.isConnected) return;
+      let nombres = [];
+      try { nombres = await api.nombres(); } catch (e) { return; }
+      if (!nombres.length) return;
+      const n = buscarCancion(md, nombres);
+      if (!n) return;
+      const est = api.estadoPista && api.estadoPista();
+      if (est && est.nombre === n && est.sonando) return; // ya está sonando (si se llamara, se pausaría)
+      const tocar = () => {
+        api.reproducirFondo(n, '', true).catch((e) => console.warn('[Gemini Vibes] música de Gemini', e)); // con fade y sorpresa
+        let visto = false; try { visto = localStorage.getItem('tg-musica-gemini-info') === '1'; } catch (e) { /* nada */ }
+        if (!visto) setTimeout(() => { try { localStorage.setItem('tg-musica-gemini-info', '1'); } catch (e) { /* nada */ }
+          globo('Gemini Vibes detectó lo que estaban platicando y te puso en la vibra. Ve a Personalizar para cambiar esto.', [['Entendido', null]]); }, 2100);
+      };
+      if (est && est.sonando) globo('¿Gemini mencionó una canción, quieres cambiarla?', [['Sí', tocar, true], ['No', null]], n.replace(/\.[^.]+$/, '')); // ya suena otra: se pregunta
+      else tocar();
+    }
+    // globo flotante (abajo, encima de la caja de escribir)
+    let globoAct = null;
+    function globo(texto, botones, detalle) {
+      if (globoAct) globoAct.remove();
+      const g = globoAct = document.createElement('div'); g.className = 'tg-mg-globo'; g.setAttribute('role', 'dialog');
+      const tx = document.createElement('div'); tx.className = 'tg-mg-txt'; tx.textContent = texto; g.appendChild(tx);
+      if (detalle) { const d = document.createElement('div'); d.className = 'tg-mg-det'; d.textContent = '♪ ' + detalle; g.appendChild(d); }
+      const fila = document.createElement('div'); fila.className = 'tg-mg-fila';
+      const cerrar = () => { if (!g.isConnected) return; g.classList.add('tg-mg-fuera'); setTimeout(() => g.remove(), 300); if (globoAct === g) globoAct = null; };
+      for (const [et, fn, principal] of botones) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'tg-mg-btn' + (principal ? ' tg-mg-si' : ''); b.textContent = et;
+        b.addEventListener('click', () => { cerrar(); if (fn) fn(); });
+        fila.appendChild(b);
+      }
+      g.appendChild(fila);
+      document.body.appendChild(g);
+      setTimeout(cerrar, 15000);
+    }
+    const css = document.createElement('style');
+    css.textContent = `
+    .tg-mg-globo { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 2147482000; width: max-content; max-width: min(420px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px 12px; border-radius: 22px; color: #fff; font: 400 14px/1.4 "Google Sans", Roboto, Arial, sans-serif; background: rgba(20, 20, 24, 0.72); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); box-shadow: 0 10px 28px rgba(0,0,0,.4); animation: tg-mg-in .4s cubic-bezier(.22,1,.36,1); transition: opacity .3s ease, transform .3s ease; }
+    html.tg-blur-baja .tg-mg-globo { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(28, 28, 32, 0.97); }
+    .tg-mg-globo.tg-mg-fuera { opacity: 0; transform: translate(-50%, 10px); }
+    .tg-mg-txt { font-weight: 500; }
+    .tg-mg-det { margin-top: 4px; font-size: 12.5px; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tg-mg-fila { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .tg-mg-btn { border: 0; border-radius: 999px; padding: 7px 16px; font: 500 13px/1 "Google Sans", Roboto, Arial, sans-serif; color: #fff; background: rgba(255,255,255,.14); cursor: pointer; }
+    .tg-mg-btn.tg-mg-si { background: var(--tg-burbuja-bg, rgba(0, 89, 255, 0.8)); color: var(--tg-burbuja-texto, #fff); }
+    .tg-mg-btn:active { transform: scale(.95); }
+    @keyframes tg-mg-in { from { opacity: 0; transform: translate(-50%, 14px) scale(.96); } to { opacity: 1; transform: translate(-50%, 0); } }
+    .tg-gc-velo { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: tg-gc-velo .25s ease; }
+    @keyframes tg-gc-velo { from { opacity: 0; } }
+    .tg-gc { width: min(480px, calc(100vw - 32px)); max-height: min(620px, calc(100vh - 64px)); display: flex; flex-direction: column; border-radius: 26px; color: #fff; font: 400 14px/1.4 "Google Sans", Roboto, Arial, sans-serif; background: rgba(28, 28, 32, 0.72); -webkit-backdrop-filter: blur(40px) saturate(1.6); backdrop-filter: blur(40px) saturate(1.6); box-shadow: 0 16px 40px rgba(0,0,0,.5); overflow: hidden; animation: tg-mg-in2 .35s cubic-bezier(.22,1,.36,1); }
+    @keyframes tg-mg-in2 { from { opacity: 0; transform: scale(.95); } }
+    .tg-gc-cab { display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 10px 22px; font-size: 17px; font-weight: 500; }
+    .tg-gc-x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff; font-size: 20px; cursor: pointer; }
+    .tg-gc-lista { overflow-y: auto; padding: 4px 10px 14px; scrollbar-width: thin; }
+    .tg-gc-fila { position: relative; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 16px; }
+    .tg-gc-fila:hover { background: rgba(255,255,255,.06); }
+    .tg-gc-play, .tg-gc-mas { flex: none; width: 38px; height: 38px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #fff; background: rgba(255,255,255,.12); padding: 0; }
+    .tg-gc-play { background: var(--tg-burbuja-bg, rgba(0, 89, 255, 0.8)); }
+    .tg-gc-mas { background: transparent; }
+    .tg-gc-play svg, .tg-gc-mas svg { width: 20px; height: 20px; fill: currentColor; pointer-events: none; }
+    .tg-gc-nom { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    html.tg-blur-baja .tg-gc-velo { -webkit-backdrop-filter: none; backdrop-filter: none; }
+    html.tg-blur-baja .tg-gc { background: rgba(28, 28, 32, 0.97); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .tg-gc-por { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: rgba(255,255,255,.1) center/cover no-repeat; overflow: hidden; }
+    .tg-gc-por img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tg-gc-por svg { width: 22px; height: 22px; fill: rgba(255,255,255,.75); }
+    .tg-gc-cab > span { flex: 1; }
+    .tg-gc-sub { height: 36px; margin-right: 8px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--tg-burbuja-bg, rgba(0, 89, 255, 0.8)); color: #fff; font: 500 13.5px/1 "Google Sans", Roboto, Arial, sans-serif; cursor: pointer; }
+    .tg-gc-sub:disabled { opacity: .6; cursor: default; }
+    .tg-gc-vacio { text-align: center; opacity: .7; padding: 30px 10px; }
+    .tg-gc-menu { position: absolute; right: 10px; top: 44px; z-index: 2; min-width: 140px; padding: 6px; border-radius: 14px; background: rgba(40, 40, 46, 0.98); box-shadow: 0 8px 22px rgba(0,0,0,.45); animation: tg-mg-in2 .2s ease; }
+    .tg-gc-menu button { width: 100%; text-align: left; border: 0; border-radius: 10px; padding: 9px 12px; background: transparent; color: #ff8a80; font: 500 13.5px/1 "Google Sans", Roboto, Arial, sans-serif; cursor: pointer; }
+    .tg-gc-menu button:hover { background: rgba(255,255,255,.08); }
+    .tg-gc-conf { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: rgba(0,0,0,.45); border-radius: inherit; }
+    .tg-gc-conf > div { width: min(320px, calc(100% - 40px)); padding: 18px; border-radius: 20px; background: rgba(40, 40, 46, 0.98); box-shadow: 0 10px 28px rgba(0,0,0,.5); animation: tg-mg-in2 .25s ease; }
+    .tg-gc-conf p { margin: 0 0 6px; font-weight: 500; }
+    .tg-gc-conf small { display: block; opacity: .7; word-break: break-word; }
+    .tg-gc-conf .tg-mg-fila .tg-mg-si { background: #d93025; }
+    `;
+    (document.head || document.documentElement).appendChild(css);
+
+    // GESTIONAR CANCIONES RECONOCIDAS (Personalizar): todas las canciones guardadas, con reproducir y ⋮ → Borrar (con confirmación)
+    const NS = 'http://www.w3.org/2000/svg';
+    const ico = (d) => { const sv = document.createElementNS(NS, 'svg'), pa = document.createElementNS(NS, 'path'); sv.setAttribute('viewBox', '0 0 24 24'); pa.setAttribute('d', d); sv.appendChild(pa); return sv; };
+    const D_NOTA = 'M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z', D_PLAY = 'M8 5v14l11-7z', D_PAUSA = 'M6 5h4v14H6zm8 0h4v14h-4z', D_MAS = 'M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z';
+    window.tgGestionarCanciones = async function () {
+      const api = window.__tgMedios;
+      if (!api || document.querySelector('.tg-gc-velo')) return;
+      const velo = document.createElement('div'); velo.className = 'tg-gc-velo';
+      const caja = document.createElement('div'); caja.className = 'tg-gc'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Canciones reconocidas');
+      const cab = document.createElement('div'); cab.className = 'tg-gc-cab'; const ct = document.createElement('span'); ct.textContent = 'Canciones reconocidas'; cab.appendChild(ct);
+      const sub = document.createElement('button'); sub.type = 'button'; sub.className = 'tg-gc-sub'; sub.textContent = 'Cargar audio'; cab.appendChild(sub);
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true; inp.style.display = 'none'; cab.appendChild(inp);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'tg-gc-x'; x.textContent = '×'; x.setAttribute('aria-label', 'Cerrar'); cab.appendChild(x);
+      const lista = document.createElement('div'); lista.className = 'tg-gc-lista'; lista.setAttribute('data-lenis-prevent', '');
+      caja.append(cab, lista); velo.appendChild(caja); document.body.appendChild(velo);
+      let reloj = null;
+      const salir = () => { clearInterval(reloj); velo.remove(); };
+      x.addEventListener('click', salir);
+      velo.addEventListener('click', (e) => { if (e.target === velo) salir(); });
+      sub.addEventListener('click', () => inp.click());
+      inp.addEventListener('change', async () => {
+        const fs = Array.from(inp.files || []); inp.value = ''; if (!fs.length) return;
+        sub.disabled = true; sub.textContent = 'Cargando…';
+        for (const f of fs) { try { await api.guardarArchivo(f); } catch (e) { /* nada */ } }
+        await new Promise((ok) => setTimeout(ok, 300));
+        sub.disabled = false; sub.textContent = 'Cargar audio'; llenar();
+      });
+      const pintarPlays = () => {
+        const est = api.estadoPista && api.estadoPista();
+        lista.querySelectorAll('.tg-gc-fila').forEach((f) => { const on = !!(est && est.sonando && est.nombre === f.dataset.n); const b = f.querySelector('.tg-gc-play'); if (b.dataset.on !== String(on)) { b.dataset.on = String(on); b.replaceChildren(ico(on ? D_PAUSA : D_PLAY)); b.setAttribute('aria-label', on ? 'Pausar' : 'Reproducir'); } });
+      };
+      const llenar = async () => {
+        let nombres = [];
+        try { nombres = (await api.nombres()).sort((a, b) => a.localeCompare(b)); } catch (e) { /* sin caché */ }
+        lista.replaceChildren();
+        if (!nombres.length) { const v = document.createElement('div'); v.className = 'tg-gc-vacio'; v.textContent = 'Todavía no hay canciones guardadas. Sube un audio a Gemini y aparecerá aquí.'; lista.appendChild(v); return; }
+        for (const n of nombres) {
+          const f = document.createElement('div'); f.className = 'tg-gc-fila'; f.dataset.n = n;
+          const bp = document.createElement('button'); bp.type = 'button'; bp.className = 'tg-gc-play';
+          const nom = document.createElement('div'); nom.className = 'tg-gc-nom'; nom.textContent = n.replace(/\.[^.]+$/, ''); nom.title = n;
+          const bm = document.createElement('button'); bm.type = 'button'; bm.className = 'tg-gc-mas'; bm.setAttribute('aria-label', 'Más opciones'); bm.appendChild(ico(D_MAS));
+          bp.addEventListener('click', () => { api.reproducirFondo(n).then(pintarPlays).catch(() => {}); });
+          bm.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const ya = caja.querySelector('.tg-gc-menu'); if (ya) { const mismo = ya.parentElement === f; ya.remove(); if (mismo) return; }
+            const menu = document.createElement('div'); menu.className = 'tg-gc-menu';
+            const bb = document.createElement('button'); bb.type = 'button'; bb.textContent = 'Borrar'; menu.appendChild(bb);
+            f.appendChild(menu);
+            bb.addEventListener('click', () => {
+              menu.remove();
+              const conf = document.createElement('div'); conf.className = 'tg-gc-conf';
+              const d = document.createElement('div'), p = document.createElement('p'), sm = document.createElement('small'), fila = document.createElement('div');
+              p.textContent = '¿Borrar esta canción?'; sm.textContent = n; fila.className = 'tg-mg-fila';
+              const no = document.createElement('button'); no.type = 'button'; no.className = 'tg-mg-btn'; no.textContent = 'Cancelar';
+              const si = document.createElement('button'); si.type = 'button'; si.className = 'tg-mg-btn tg-mg-si'; si.textContent = 'Borrar';
+              fila.append(no, si); d.append(p, sm, fila); conf.appendChild(d); caja.appendChild(conf);
+              no.addEventListener('click', () => conf.remove());
+              si.addEventListener('click', async () => { si.disabled = true; try { await api.borrar(n); } catch (e) { /* nada */ } conf.remove(); llenar(); });
+            });
+          });
+          const por = document.createElement('div'); por.className = 'tg-gc-por'; por.appendChild(ico(D_NOTA));
+          if (api.portadaId3) api.portadaId3(n).then((u) => { if (!u) return; const im = document.createElement('img'); im.src = u; im.alt = ''; por.replaceChildren(im); }).catch(() => {});
+          f.append(por, nom, bp, bm); lista.appendChild(f);
+        }
+        pintarPlays();
+      };
+      caja.addEventListener('click', (e) => { if (!e.target.closest('.tg-gc-menu, .tg-gc-mas')) caja.querySelectorAll('.tg-gc-menu').forEach((m) => m.remove()); });
+      await llenar();
+      reloj = setInterval(pintarPlays, 500);
+    };
+    let vioCarga = false; // la respuesta se vio escribiéndose (las de un chat viejo que se abre ya vienen completas y no suenan)
+    setInterval(() => {
+      if (document.hidden) return;
+      const np = document.querySelectorAll(PREG).length;
+      if (np === preguntas + 1) { armado = activo(); pendiente = null; } // acabas de enviar (aparece tu mensaje nuevo)
+      else if (np !== preguntas) { armado = false; pendiente = null; document.querySelectorAll(SEL).forEach((m) => vistas.add(m)); } // cambiaste de chat
+      preguntas = np;
+      const todas = document.querySelectorAll(SEL);
+      const md = todas[todas.length - 1];
+      if (!md || vistas.has(md)) return;
+      if (!activo() || !armado) { vistas.add(md); return; } // respuestas sin que hayas enviado no suenan
+      const cargando = md.getAttribute('aria-busy') === 'true' || !!document.querySelector('.stop-icon, button[aria-label*="Detener"], button[aria-label*="Stop"]');
+      const t = md.textContent || '';
+      if (pendiente !== md) { pendiente = md; quieta = 0; textoAntes = t; vioCarga = cargando || !t.trim(); return; }
+      if (cargando || t !== textoAntes || !t.trim()) { quieta = 0; textoAntes = t; vioCarga = true; return; }
+      if (++quieta < 2) return; // terminó de cargar y el texto ya no cambia (~1 s)
+      vistas.add(md); pendiente = null; armado = false;
+      if (vioCarga) setTimeout(() => sonar(md), 1000); // respuesta completa: se espera 1 s
+    }, 500);
   })();
 })();
