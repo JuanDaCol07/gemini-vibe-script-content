@@ -24,7 +24,7 @@
   // - Debe seguir en una sola declaración, empezando la línea con const.
   // ============================================================================================
 
-  const TG_FIX = 129; // Reiniciar a cero si yo cambio TG_KERNEL 
+  const TG_FIX = 130; // Reiniciar a cero si yo cambio TG_KERNEL 
 
 
 
@@ -42,6 +42,7 @@
 
   // NOTAS DE VERSIÓN: cada línea empieza con "•" (bullet) y un espacio; no uses comillas invertidas ni el signo de dólar seguido de llave, lo iras implementando cada vez que actualizes el codigo.
   const TG_NOTAS_VERSION = `
+• Mini reproductor del menú lateral: al tocarlo se abre una ventana en el centro de la pantalla con la portada en medio, la barra con tiempos y los controles ordenados, con transición y blur según la calidad (Alta: ventana y fondo; Media: solo la ventana).
 • Visor de TXT: si el documento repite 3 veces el artista o parte del nombre de una canción, también se detectan sus palabras sueltas (por ejemplo «TQM» de «TQM - Fuerza Regida»).
 • Visor de TXT: las canciones también se detectan si el nombre está mal escrito en el texto (por parecido de palabras), sin volver a subir el TXT, y la cápsula muestra la palabra ya corregida.
 • Visor de TXT: las canciones guardadas en la caché se resaltan en el texto (por el nombre del archivo) con una cápsula del color de tu burbuja y una nota; al tocarla suena en segundo plano.
@@ -595,6 +596,8 @@ html[data-tema="claro"].tg-panel-seguro immersive-panel .drive-viewer .drive-vie
       '#tg-cubo .tgc-velo',
       // reproductor flotante de música (cápsula, disco y aviso): conservan el blur en Media
       '.tg-rp-in', '.tg-rp-disco', '.tg-rp-aviso',
+      // ventana del reproductor grande (abre al tocar el mini del menú lateral): el marco conserva el blur en Media; el fondo de atrás (.tg-mm) solo en Alta
+      '.tg-mm-card',
       // globo de «Gemini mencionó una canción» y el gestor de canciones reconocidas
       '.tg-mg-globo', '.tg-gc', '.tg-gc-velo',
     ];
@@ -14221,6 +14224,7 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       oyentes.delete(p.rep);
       if (p.mini) p.mini.remove();
       if (p.flot) p.flot.remove();
+      if (p.modal) p.modal.remove();
     }
     function cerrarPista() { quitarMini(); vaciarAudio(); } // cierra la música por completo
     I.cerrar = 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z';
@@ -14284,11 +14288,67 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       ['click', 'pointerdown', 'mousedown', 'touchstart'].forEach((t) => raiz.addEventListener(t, (e) => e.stopPropagation())); // que el visor no lo tome como toque
       return { raiz: raiz, rep: rep };
     }
+    // ---- REPRODUCTOR GRANDE: al tocar el mini del menú lateral se abre una ventana en el CENTRO de la pantalla (fuera del menú) con la portada en medio,
+    //      título, artista, barra con tiempos y controles. Se cierra con la flechita, tocando fuera, o con Esc. Transición de entrada y salida.
+    //      Calidad de blur (igual que el resto de la extensión):
+    //      · ALTA : la ventana lleva blur + fondo teñido semitransparente + marco, Y el fondo de atrás (la página) también se difumina. Sin oscurecerlo.
+    //      · MEDIA: solo la ventana (marco con fondo teñido y semitransparente + su blur); la página de atrás queda nítida.
+    //      · BAJA : ventana sólida, sin ningún blur. ----
+    I.abajo = 'M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z';
+    function abrirMini(p, v) {
+      p.abierto = !!v;
+      if (!p.modal) return;
+      p.modal.classList.toggle('tg-mm-abierto', p.abierto);
+      p.modal.setAttribute('aria-hidden', p.abierto ? 'false' : 'true');
+      if (p.abierto) { const b = p.modal.querySelector('.tg-mm-play'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* nada */ } } }
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && pista && pista.abierto) { e.stopPropagation(); abrirMini(pista, false); } }, true);
+    function crearModal(m, p) {
+      const raiz = el('div', 'tg-mm'); raiz.setAttribute('aria-hidden', 'true');
+      const card = el('div', 'tg-mm-card'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', 'Reproductor de música');
+      raiz.appendChild(card);
+      const boton = (d, label, cls) => { const b = el('button', 'tg-mm-btn' + (cls ? ' ' + cls : '')); b.type = 'button'; b.setAttribute('aria-label', label); b.appendChild(icono(d)); return b; };
+      const bAbajo = boton(I.abajo, 'Cerrar ventana', 'tg-mm-chico'), bX = boton(I.cerrar, 'Detener y cerrar la música', 'tg-mm-chico');
+      const top = el('div', 'tg-mm-top'); top.append(bAbajo, el('span', 'tg-mm-lbl', 'Sonando'), bX);
+      const art = el('div', 'tg-mm-art'); portadaEn(art); art.dataset.f = unico.urlPortada || 'nota';
+      const tit = el('div', 'tg-mm-tit', unico.titulo), sub = el('div', 'tg-mm-sub', unico.artista || '');
+      const barra = el('div', 'tg-mm-barra'), prog = el('div', 'tg-mm-prog'); barra.appendChild(prog);
+      const t1 = el('span', null, '0:00'), t2 = el('span', null, '0:00'), tiempos = el('div', 'tg-mm-tiempos'); tiempos.append(t1, t2);
+      const bAtras = boton(I.atras, 'Retroceder 10 segundos'), bPlay = boton(I.play, 'Reproducir', 'tg-mm-play'), bAdel = boton(I.adelante, 'Adelantar 10 segundos');
+      const ctl = el('div', 'tg-mm-ctl'); ctl.append(bAtras, bPlay, bAdel);
+      card.append(top, art, tit, sub, barra, tiempos, ctl);
+      let arr = false, suenaAntes = null;
+      const rep = () => {
+        const suena = !m.paused && !m.ended;
+        if (suena !== suenaAntes) { suenaAntes = suena; bPlay.replaceChildren(icono(suena ? I.pausa : I.play)); bPlay.setAttribute('aria-label', suena ? 'Pausar' : 'Reproducir'); }
+        const d = m.duration, ok = isFinite(d) && d > 0;
+        if (!arr) { prog.style.width = (ok ? Math.min(100, m.currentTime / d * 100) : 0) + '%'; t1.textContent = reloj(m.currentTime); }
+        t2.textContent = reloj(d);
+        if (tit.textContent !== unico.titulo) tit.textContent = unico.titulo;
+        if (sub.textContent !== (unico.artista || '')) sub.textContent = unico.artista || '';
+        const f = unico.urlPortada || 'nota'; // la portada puede llegar después
+        if (art.dataset.f !== f) { art.dataset.f = f; art.replaceChildren(); portadaEn(art); }
+      };
+      const frac = (e) => { const r = barra.getBoundingClientRect(); return r.width ? Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) : 0; };
+      barra.addEventListener('pointerdown', (e) => { arr = true; try { barra.setPointerCapture(e.pointerId); } catch (x) { /* sin captura */ } prog.style.width = frac(e) * 100 + '%'; });
+      barra.addEventListener('pointermove', (e) => { if (arr) { prog.style.width = frac(e) * 100 + '%'; const d = m.duration; if (isFinite(d)) t1.textContent = reloj(frac(e) * d); } });
+      barra.addEventListener('pointerup', (e) => { if (!arr) return; arr = false; const d = m.duration; if (isFinite(d) && d > 0) m.currentTime = frac(e) * d; rep(); });
+      barra.addEventListener('pointercancel', () => { arr = false; rep(); });
+      bPlay.addEventListener('click', () => { if (m.paused) m.play().catch(() => {}); else m.pause(); });
+      bAtras.addEventListener('click', () => { m.currentTime = Math.max(0, m.currentTime - 10); });
+      bAdel.addEventListener('click', () => { const d = m.duration; m.currentTime = isFinite(d) ? Math.min(d, m.currentTime + 10) : m.currentTime + 10; });
+      bAbajo.addEventListener('click', () => abrirMini(p, false));
+      bX.addEventListener('click', () => { if (pista === p) cerrarPista(); });
+      raiz.addEventListener('click', (e) => { if (e.target === raiz) abrirMini(p, false); }); // tocar fuera de la ventana la cierra
+      ['pointerdown', 'mousedown', 'touchstart', 'wheel'].forEach((t) => raiz.addEventListener(t, (e) => e.stopPropagation(), { passive: true })); // que la página de atrás no lo tome como toque
+      return { raiz: raiz, rep: rep };
+    }
     function pasarAFondo() {
       const oculto = !!(pista && pista.flotOculto && pista.nombre === unico.nombre); // si se rearma (llegan metadatos) sigue oculto
+      const abierto = !!(pista && pista.abierto && pista.nombre === unico.nombre);   // y también sigue abierta la ventana grande
       quitarMini();
       const m = unico.media; if (!m || !unico.nombre) return;
-      const p = pista = { nombre: unico.nombre, media: m, mini: null, flot: null, rep: null, flotOculto: oculto };
+      const p = pista = { nombre: unico.nombre, media: m, mini: null, flot: null, rep: null, modal: null, flotOculto: oculto, abierto: abierto };
       // mini del menú lateral
       const mini = p.mini = el('div', 'tg-mini'); mini.setAttribute('role', 'region'); mini.setAttribute('aria-label', 'Mini reproductor');
       const art = el('div', 'tg-mini-art'); portadaEn(art);
@@ -14302,9 +14362,13 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       bX.addEventListener('click', () => { if (pista === p) cerrarPista(); });
       barra.addEventListener('click', (e) => { const d = m.duration, r = barra.getBoundingClientRect(); if (isFinite(d) && d > 0 && r.width) m.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; });
       mini.append(art, info, bPlay, bX);
+      mini.classList.add('tg-mini-tocable');
+      mini.addEventListener('click', (e) => { if (e.target.closest('button, .tg-mini-barra')) return; abrirMini(p, true); }); // tocar el mini abre el reproductor grande
+      const mod = crearModal(m, p); p.modal = mod.raiz; document.body.appendChild(mod.raiz);
+      if (abierto) abrirMini(p, true);
       // mini flotante sobre el documento
       const fl = crearFlotante(m); p.flot = fl.raiz; document.body.appendChild(fl.raiz);
-      p.rep = (t) => { if (t === 'ended') { if (pista === p) cerrarPista(); return; } pintarPlay(); pintarProg(); fl.rep(); };
+      p.rep = (t) => { if (t === 'ended') { if (pista === p) cerrarPista(); return; } pintarPlay(); pintarProg(); fl.rep(); mod.rep(); };
       oyentes.add(p.rep);
       p.rep(); colocarMini(); ubicarFlot();
     }
@@ -14405,7 +14469,39 @@ const s = document.createElementNS(NS, 'svg'), p = document.createElementNS(NS, 
       '@keyframes tg-rp-disco-in{from{opacity:0;transform:scale(.6);}to{opacity:1;transform:none;}}',
       '@media (prefers-reduced-motion:reduce){.tg-rp-disco img,.tg-rp-disco svg{animation:none;}}',
       '@keyframes tg-rp-entra{from{opacity:0;transform:translate(-50%,14px);}to{opacity:1;transform:translate(-50%,0);}}',
-      '@media (prefers-reduced-motion:reduce){.tg-rp{animation:none;}}'
+      '@media (prefers-reduced-motion:reduce){.tg-rp{animation:none;}}',
+      '.tg-mini-tocable{cursor:pointer;}',
+      'html.tg-rp-sorpresa .tg-mm{display:none !important;}',
+      // reproductor grande al centro de la pantalla. Fondo de atrás: SIN teñir (transparente); su blur solo en calidad Alta
+      '.tg-mm{position:fixed;inset:0;z-index:2147481500;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:transparent;opacity:0;visibility:hidden;pointer-events:none;color:#fff;font:400 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .32s ease,visibility 0s linear .32s;}',
+      '.tg-mm.tg-mm-abierto{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .32s ease,visibility 0s linear 0s;}',
+      'html:not(.tg-blur-baja):not(.tg-blur-media) .tg-mm{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}',
+      // ventana: baja = sólida; media y alta = marco con fondo teñido semitransparente + blur
+      '.tg-mm-card{display:flex;flex-direction:column;width:min(92vw,380px);max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;padding:12px 18px 20px;border-radius:30px;background:var(--tg-panel-gris,#1e1f22);border:1px solid rgba(255,255,255,.16);box-shadow:0 18px 50px rgba(0,0,0,.4),0 3px 12px rgba(0,0,0,.25);transform:translateY(18px) scale(.92);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.25,1.05),opacity .3s ease;}',
+      '.tg-mm-abierto .tg-mm-card{transform:none;opacity:1;}',
+      'html:not(.tg-blur-baja) .tg-mm-card{background:rgba(20,20,24,.5);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);}',
+      'html[data-tema="claro"]:not(.tg-blur-baja) .tg-mm-card{background:rgba(255,255,255,.7);color:#1f1f1f;border-color:rgba(0,0,0,.12);}',
+      'html[data-tema="claro"].tg-blur-baja .tg-mm-card{background:#f4f4f6;color:#1f1f1f;border-color:rgba(0,0,0,.12);}',
+      'html.tg-blur-media .tg-mm-card:not(#_):not(#__){background:rgba(20,20,24,.5) !important;-webkit-backdrop-filter:blur(14px) !important;backdrop-filter:blur(14px) !important;}',
+      'html[data-tema="claro"].tg-blur-media .tg-mm-card:not(#_):not(#__){background:rgba(255,255,255,.7) !important;}',
+      '.tg-mm-top{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+      '.tg-mm-lbl{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;}',
+      '.tg-mm-art{align-self:center;width:min(100%,300px,42vh);aspect-ratio:1;margin:10px 0 18px;border-radius:22px;overflow:hidden;background:rgba(128,128,128,.3);display:grid;place-items:center;box-shadow:0 12px 32px rgba(0,0,0,.4);transform:scale(.75);transition:transform .55s cubic-bezier(.2,.9,.25,1.12) .05s;}',
+      '.tg-mm-abierto .tg-mm-art{transform:scale(1);}',
+      '.tg-mm-art img{width:100%;height:100%;object-fit:cover;}.tg-mm-art svg{width:42%;height:42%;fill:currentColor;opacity:.9;}',
+      '.tg-mm-tit{text-align:center;font-weight:600;font-size:18px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}',
+      '.tg-mm-sub{text-align:center;font-size:14px;opacity:.7;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.tg-mm-sub:empty{display:none;}',
+      '.tg-mm-barra{position:relative;height:26px;margin-top:14px;cursor:pointer;touch-action:none;}',
+      '.tg-mm-barra::before{content:"";position:absolute;left:0;right:0;top:50%;height:5px;margin-top:-2.5px;border-radius:3px;background:rgba(128,128,128,.4);}',
+      '.tg-mm-prog{position:absolute;left:0;top:50%;height:5px;margin-top:-2.5px;width:0;border-radius:3px;background:currentColor;pointer-events:none;}',
+      '.tg-mm-tiempos{display:flex;justify-content:space-between;font-size:12px;opacity:.75;font-variant-numeric:tabular-nums;margin-top:-2px;}',
+      '.tg-mm-ctl{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:14px;}',
+      '.tg-mm-btn{flex:none;width:48px;height:48px;border:0;border-radius:50%;background:rgba(128,128,128,.28);color:inherit;display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .15s ease,filter .15s ease;}',
+      '.tg-mm-btn:hover{filter:brightness(1.15);}.tg-mm-btn:active{transform:scale(.93);}.tg-mm-btn:focus-visible{outline:2px solid currentColor;outline-offset:2px;}',
+      '.tg-mm-btn svg{width:24px;height:24px;fill:currentColor;pointer-events:none;}',
+      '.tg-mm-play{width:66px;height:66px;background:var(--tg-burbuja-bg,rgba(0,89,255,.7));color:var(--tg-burbuja-texto,#fff);}.tg-mm-play svg{width:32px;height:32px;}',
+      '.tg-mm-chico{width:38px;height:38px;background:transparent;}.tg-mm-chico svg{width:20px;height:20px;}',
+      '@media (prefers-reduced-motion:reduce){.tg-mm,.tg-mm-card,.tg-mm-art{transition:none !important;}}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(cssRp);
     setInterval(colocarMini, 1000);
