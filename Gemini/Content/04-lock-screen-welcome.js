@@ -673,15 +673,16 @@ html[data-tema="claro"].tg-blur-baja input-area-v2 .text-input-field:focus-withi
         color: var(--tg-texto-suave) !important;
       }
 
-      /* BLUR EN ADJUNTOS / CHIPS (gem-attachment) Y ARCHIVOS (new-file-preview-file) */
-      gem-attachment,
-      gem-attachment.gem-attachment-tile {
+      /* BLUR EN ADJUNTOS / CHIPS (gem-attachment) Y ARCHIVOS (new-file-preview-file) — solo fuera de calidad baja */
+      html:not(.tg-blur-baja) gem-attachment,
+      html:not(.tg-blur-baja) gem-attachment.gem-attachment-tile {
         overflow: hidden !important;
         border-radius: 20px !important;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25) !important;
         background: transparent !important;
       }
-      .new-file-preview-file, .new-file-preview-container {
+      html:not(.tg-blur-baja) .new-file-preview-file,
+      html:not(.tg-blur-baja) .new-file-preview-container {
         Z-index: -1 !important;
         overflow: hidden !important;
         border-radius: 20px !important;
@@ -692,30 +693,7 @@ html[data-tema="claro"].tg-blur-baja input-area-v2 .text-input-field:focus-withi
         border: 0 !important;
       }
 
-      /* CALIDAD BAJA (sin blur): efecto cristal falso en archivos adjuntos y chips.
-         Base azul grisácea más opaca (no blanca) + brillo diagonal + borde de luz arriba, que simulan el vidrio sin backdrop-filter. */
-      html.tg-blur-baja .new-file-preview-file,
-      html.tg-blur-baja .new-file-preview-container,
-      html.tg-blur-baja gem-attachment,
-      html.tg-blur-baja gem-attachment.gem-attachment-tile {
-        background: linear-gradient(180deg,
-          rgba(196, 202, 212, calc(0.80 + var(--tg-sb-extra, 0))) 0%,
-          rgba(160, 168, 181, calc(0.80 + var(--tg-sb-extra, 0))) 55%,
-          rgba(116, 125, 141, calc(0.84 + var(--tg-sb-extra, 0))) 100%) !important;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.55),
-          inset 0 0 0 1px rgba(255, 255, 255, 0.28),
-          0 8px 24px rgba(0, 0, 0, 0.26) !important;
-        -webkit-backdrop-filter: saturate(1.2) !important;
-        backdrop-filter: saturate(1.2) !important;
-      }
-      /* lo de adentro no repite el fondo (si no, el vidrio se duplica y se ve más claro) */
-      html.tg-blur-baja .new-file-preview-container .new-file-preview-file,
-      html.tg-blur-baja gem-attachment mat-basic-chip,
-      html.tg-blur-baja gem-attachment .mat-mdc-chip {
-        background: transparent !important;
-        box-shadow: none !important;
-      }
+      /* CALIDAD BAJA (sin blur): sin estilos propios en archivos/adjuntos para que se vean como en Gemini normal. */
       /* lo de adentro (ícono, nombre, etiqueta) siempre al frente y a opacidad completa sobre el degradado */
       .new-file-preview-file > *,
       .new-file-preview-file .luminous-file-icon,
