@@ -186,6 +186,81 @@ class AlmacenPrefs {
 
   // ---- caché del script OTA (archivo, no SharedPreferences) ----
   File get _archivoScript => File('${_dir.path}/content_cache.js');
+  Directory get _dirModulos => Directory('${_dir.path}/content_modules');
+  File get _archivoShasModulos =>
+      File('${_dir.path}/content_modules_shas.json');
+
+  Future<Map<String, String>> leerShasModulos() async {
+    try {
+      if (!_listo) await init();
+      final f = _archivoShasModulos;
+      if (await f.exists()) {
+        final raw = jsonDecode(await f.readAsString());
+        if (raw is Map) {
+          return raw.map((k, v) => MapEntry(k.toString(), v.toString()));
+        }
+      }
+    } catch (e) {
+      debugPrint('[tg] shas de módulos ilegibles: $e');
+    }
+    return {};
+  }
+
+  Future<void> guardarShasModulos(Map<String, String> shas) async {
+    try {
+      if (!_listo) await init();
+      await _archivoShasModulos.writeAsString(jsonEncode(shas), flush: true);
+    } catch (e) {
+      debugPrint('[tg] no se pudieron guardar shas de módulos: $e');
+    }
+  }
+
+  Future<void> guardarModulo(String nombre, String contenido) async {
+    try {
+      if (!_listo) await init();
+      if (!await _dirModulos.exists()) {
+        await _dirModulos.create(recursive: true);
+      }
+      final f = File('${_dirModulos.path}/$nombre');
+      await f.writeAsString(contenido, flush: true);
+    } catch (e) {
+      debugPrint('[tg] no se pudo guardar módulo $nombre: $e');
+    }
+  }
+
+  Future<void> borrarModulo(String nombre) async {
+    try {
+      if (!_listo) await init();
+      final f = File('${_dirModulos.path}/$nombre');
+      if (await f.exists()) await f.delete();
+    } catch (e) {
+      debugPrint('[tg] no se pudo borrar módulo $nombre: $e');
+    }
+  }
+
+  Future<String?> leerModulosCombinados() async {
+    try {
+      if (!_listo) await init();
+      if (!await _dirModulos.exists()) return null;
+      final archivos =
+          _dirModulos
+              .listSync()
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.js'))
+              .toList()
+            ..sort((a, b) => a.path.compareTo(b.path));
+      if (archivos.isEmpty) return null;
+      final partes = <String>[];
+      for (final f in archivos) {
+        partes.add(await f.readAsString());
+      }
+      final combinado = partes.join('\n');
+      return combinado.isEmpty ? null : combinado;
+    } catch (e) {
+      debugPrint('[tg] error leyendo módulos locales: $e');
+      return null;
+    }
+  }
 
   Future<String?> leerScriptCache() async {
     try {
@@ -422,12 +497,15 @@ class _ContentScreenState extends State<ContentScreen>
 
   String _origenScript = 'ninguno'; // 'github' | 'cache' | 'asset' | 'ninguno'
 
+  static const String _urlContenidoCarpeta =
+      'https://api.github.com/repos/JuanDaCol07/gemini-vibe-script-content/contents/Gemini/Content?ref=main';
+
   static const String _urlScript =
       'https://raw.githubusercontent.com/JuanDaCol07/gemini-vibe-script-content/refs/heads/main/Gemini/content.js';
 
-  // fecha del último commit que tocó content.js (GitHub API, sin token: 60 consultas/hora)
+  // fecha del último commit que tocó Gemini/Content (GitHub API, sin token: 60 consultas/hora)
   static const String _urlUltimoCommit =
-      'https://api.github.com/repos/JuanDaCol07/gemini-vibe-script-content/commits?sha=main&path=Gemini/content.js&per_page=1';
+      'https://api.github.com/repos/JuanDaCol07/gemini-vibe-script-content/commits?sha=main&path=Gemini/Content&per_page=1';
 
   // ---- ACTUALIZACIONES (solo móvil) ----
   // El menú "Actualizaciones Gemini Vibes" de content.js habla con estos métodos por el handler 'tgActualizaciones'.
@@ -436,7 +514,7 @@ class _ContentScreenState extends State<ContentScreen>
   // KERNEL de la app: súbelo (1, 2, 3...) cuando cambies este Dart o agregues algo que el script necesite.
   // Debe coincidir con TG_KERNEL de content.js; si no coinciden, content.js no activa nada y pide instalar la app nueva.
   static const int _kernel =
-      6; // OJO: si cambias esto, también cambia TG_KERNEL en content.js
+      6; // OJO: si cambias esto, también cambia TG_KERNEL en Content/01-core-state.js
 
   // Lee TG_KERNEL del texto de un script (null si no existe)
   static int? _kernelDeScript(String? script) {
@@ -877,27 +955,79 @@ class _ContentScreenState extends State<ContentScreen>
 
   // Descarga el script de GitHub. Devuelve null si no hay conexión / la respuesta no parece JS.
   Future<String?> _descargarScript({
-    Duration timeout = const Duration(seconds: 6),
+    Duration timeout = const Duration(seconds: 10),
   }) async {
     try {
-      // el parámetro t evita que la CDN de GitHub (≈5 min de caché) te devuelva una versión vieja
-      final uri = Uri.parse(
-        '$_urlScript?t=${DateTime.now().millisecondsSinceEpoch}',
-      );
-      final response = await http
-          .get(uri, headers: const {'Cache-Control': 'no-cache'})
+      final resLista = await http
+          .get(
+            Uri.parse(_urlContenidoCarpeta),
+            headers: const {
+              'Accept': 'application/vnd.github+json',
+              'Cache-Control': 'no-cache',
+            },
+          )
           .timeout(timeout);
+      if (resLista.statusCode != 200) return null;
+      final listaRaw = jsonDecode(resLista.body);
+      if (listaRaw is! List) return null;
 
-      // validación básica: que no sea una página de error / HTML
-      // OJO: response.body decodifica en latin1 si el servidor no manda charset (acentos, "¿", "•" quedaban rotos al guardarlos).
-      // Se decodifica SIEMPRE como UTF-8 y se normalizan los saltos de línea, así lo descargado, lo guardado y lo comparado es idéntico.
-      final cuerpo = utf8
-          .decode(response.bodyBytes, allowMalformed: false)
-          .replaceAll('\r\n', '\n');
-      final pareceJs = cuerpo.length > 1000 && cuerpo.contains('(function');
-      if (response.statusCode == 200 && pareceJs) return cuerpo;
+      final remotos =
+          listaRaw
+              .whereType<Map>()
+              .where(
+                (e) =>
+                    e['type'] == 'file' &&
+                    (e['name']?.toString().endsWith('.js') ?? false) &&
+                    e['download_url'] != null,
+              )
+              .toList()
+            ..sort(
+              (a, b) => a['name'].toString().compareTo(b['name'].toString()),
+            );
+      if (remotos.isEmpty) return null;
+
+      final almacen = AlmacenPrefs.instancia;
+      final shasLocales = await almacen.leerShasModulos();
+      final nuevosShas = <String, String>{};
+      final nombresRemotos = <String>{};
+
+      for (final item in remotos) {
+        final nombre = item['name'].toString();
+        final sha = item['sha']?.toString() ?? '';
+        final downloadUrl = item['download_url'].toString();
+        nombresRemotos.add(nombre);
+
+        final archivoLocal = File('${almacen._dirModulos.path}/$nombre');
+        final existeLocal = await archivoLocal.exists();
+        if (!existeLocal || shasLocales[nombre] != sha) {
+          final rFile = await http
+              .get(
+                Uri.parse(
+                  '$downloadUrl?t=${DateTime.now().millisecondsSinceEpoch}',
+                ),
+                headers: const {'Cache-Control': 'no-cache'},
+              )
+              .timeout(timeout);
+          if (rFile.statusCode != 200) return null;
+          final cuerpo = utf8
+              .decode(rFile.bodyBytes, allowMalformed: false)
+              .replaceAll('\r\n', '\n');
+          await almacen.guardarModulo(nombre, cuerpo);
+        }
+        nuevosShas[nombre] = sha;
+      }
+
+      for (final viejo in shasLocales.keys) {
+        if (!nombresRemotos.contains(viejo)) {
+          await almacen.borrarModulo(viejo);
+        }
+      }
+      await almacen.guardarShasModulos(nuevosShas);
+
+      final combinado = await almacen.leerModulosCombinados();
+      if (combinado != null && combinado.length > 1000) return combinado;
     } catch (e) {
-      debugPrint('[tg] no se pudo descargar el script de GitHub: $e');
+      debugPrint('[tg] no se pudo descargar la carpeta Content de GitHub: $e');
     }
     return null;
   }

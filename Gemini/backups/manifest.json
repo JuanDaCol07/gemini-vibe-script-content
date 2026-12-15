@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Custom Background",
+  "version": "1.0",
+  "description": "Cambia el fondo de Gemini cargando una imagen desde tus archivos locales.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "downloads"
+  ],
+  "host_permissions": [
+    "https://gemini.google.com/*",
+    "https://contribution.usercontent.google.com/*",
+    "https://*.usercontent.google.com/*",
+    "https://drive.google.com/*",
+    "https://*.googleusercontent.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["lenis.min.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["img/*", "*.mp3", "*.png"],
+      "matches": ["https://gemini.google.com/*"]
+    }
+  ]
+}

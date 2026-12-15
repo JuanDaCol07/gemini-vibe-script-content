@@ -16,19 +16,39 @@
     "https://*.googleusercontent.com/*"
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "Background.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://gemini.google.com/*"],
-      "js": ["lenis.min.js", "content.js"],
+      "matches": [
+        "https://gemini.google.com/*"
+      ],
+     "js": [
+  "lenis.min.js",
+  "Content/01-core-state.js",
+  "Content/03-theme-background.js",
+  "Content/04-lock-screen-welcome.js",
+  "Content/05-personalization-panel.js",
+  "Content/06-cube-shortcuts.js",
+  "Content/07-music-editor.js",
+  "Content/08-music-player-lyrics.js",
+  "Content/09-media-doc-viewers.js",
+  "Content/10-sidebar-menus-cards.js",
+  "Content/11-dom-observers-init.js"
+],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["img/*", "*.mp3", "*.png"],
-      "matches": ["https://gemini.google.com/*"]
+      "resources": [
+        "img/*",
+        "*.mp3",
+        "*.png"
+      ],
+      "matches": [
+        "https://gemini.google.com/*"
+      ]
     }
   ]
 }
