@@ -3284,6 +3284,17 @@
     '}',
     'top-bar-actions gem-button.persistent-share-button button.mat-tonal-button .mat-icon {',
     '  color: inherit !important;',
+    '}',
+    '@media (max-width: 959.98px) {',
+    '  user-query-file-carousel .scrollable-area, .query-file-carousel .scrollable-area {',
+    '    display: flex !important;',
+    '    flex-direction: row !important;',
+    '    flex-wrap: nowrap !important;',
+    '    justify-content: flex-end !important;',
+    '    align-items: flex-end !important;',
+    '    gap: 8px !important;',
+    '    overflow-x: auto !important;',
+    '  }',
     '}'
   ].join('\n');
   (document.head || document.documentElement).appendChild(css);
