@@ -1816,6 +1816,7 @@
     // 3) escrituras
     cambios.forEach(([el, dx]) => el.style.setProperty('translate', dx + 'px 0', 'important'));
   }
+  cada(alinearMultimedia, 500);
   // FONDO DIFUMINADO EN LA PANTALLA DE INICIO ("¿Por dónde empezamos?", chat nuevo sin mensajes)
   // SIN crear ninguna capa ni fondo nuevo: se usa tu mismo fondo del body.
   // - se detecta el estado cero: existe .zero-state-container y todavía no hay ningún user-query / model-response
