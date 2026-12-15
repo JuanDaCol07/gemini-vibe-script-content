@@ -3261,7 +3261,7 @@
 (function tgOcultarTarjetasPropias() {
   if (window.__tgOcultarTarjetasPropias) return; window.__tgOcultarTarjetasPropias = true;
   const css = document.createElement('style'); css.id = 'tg-ocultar-tarjetas-propias';
-  css.textContent = '#tg-documentos,#tg-borradores{display:none !important;}';
+  css.textContent = '#tg-documentos,#tg-borradores,chat-app-banners,get-app-banner,.app-upsell-banner,button[aria-label="Probar app"],button:has(mat-icon[fonticon="install_mobile"]){display:none !important;}';
   (document.head || document.documentElement).appendChild(css);
 })();
 
