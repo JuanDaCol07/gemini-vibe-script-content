@@ -514,7 +514,7 @@ class _ContentScreenState extends State<ContentScreen>
   // KERNEL de la app: súbelo (1, 2, 3...) cuando cambies este Dart o agregues algo que el script necesite.
   // Debe coincidir con TG_KERNEL de content.js; si no coinciden, content.js no activa nada y pide instalar la app nueva.
   static const int _kernel =
-      6; // OJO: si cambias esto, también cambia TG_KERNEL en Content/01-core-state.js
+      7; // OJO: si cambias esto, también cambia TG_KERNEL en Content/01-core-state.js
 
   // Lee TG_KERNEL del texto de un script (null si no existe)
   static int? _kernelDeScript(String? script) {
